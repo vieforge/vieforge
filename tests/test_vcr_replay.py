@@ -65,11 +65,31 @@ def test_vcr_redacts_secrets_and_verifies_clean(tmp_path: Path):
     assert report["interaction_count"] == 1
     assert report["secret_leaks_detected"] == []
 
-    # Fingerprint determinism regardless of dict key order
-    fp1 = compute_request_fingerprint("Ollama", "Qwen2.5:7B", {"a": 1, "b": 2})
-    fp2 = compute_request_fingerprint("ollama", "qwen2.5:7b", {"b": 2, "a": 1})
+    # Fingerprint determinism regardless of dict key order, and distinct max_tokens do NOT collide
+    fp1 = compute_request_fingerprint("Ollama", "Qwen2.5:7B", {"a": 1, "b": 2, "max_tokens": 128})
+    fp2 = compute_request_fingerprint("ollama", "qwen2.5:7b", {"b": 2, "max_tokens": 128, "a": 1})
+    fp3 = compute_request_fingerprint("ollama", "qwen2.5:7b", {"a": 1, "b": 2, "max_tokens": 512})
     assert fp1 == fp2
-    assert redact_vcr_secrets({"token": "abc"})["token"] == "[REDACTED]"
+    assert fp1 != fp3
+
+    redacted = redact_vcr_secrets(
+        {
+            "token": "abc",
+            "access_token": "xyz",
+            "prompt_tokens": 100,
+            "completion_tokens": 50,
+            "total_tokens": 150,
+            "max_tokens": 384,
+            "token_count": 150,
+        }
+    )
+    assert redacted["token"] == "[REDACTED]"
+    assert redacted["access_token"] == "[REDACTED]"
+    assert redacted["prompt_tokens"] == 100
+    assert redacted["completion_tokens"] == 50
+    assert redacted["total_tokens"] == 150
+    assert redacted["max_tokens"] == 384
+    assert redacted["token_count"] == 150
 
 
 def test_vcr_cli_inspect_and_verify(tmp_path: Path, capsys):

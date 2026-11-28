@@ -29,14 +29,14 @@ class VCRCacheMissError(KeyError):
 
 
 _SECRET_KEY_EXACT = {"token", "api_key", "apikey", "secret", "password", "passwd", "authorization", "auth"}
-_SECRET_KEY_PARTS = ("_token", "token_", "api_key", "secret", "password", "passwd", "authorization")
+_SECRET_KEY_CONTAINS = ("api_key", "secret", "password", "passwd", "authorization")
 
 
 def _is_secret_key(key: str) -> bool:
     kl = key.strip().lower()
-    if kl in _SECRET_KEY_EXACT:
+    if kl in _SECRET_KEY_EXACT or kl.endswith("_token"):
         return True
-    return any(part in kl for part in _SECRET_KEY_PARTS)
+    return any(part in kl for part in _SECRET_KEY_CONTAINS)
 
 
 def redact_vcr_secrets(value: Any) -> Any:
