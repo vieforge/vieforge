@@ -9,7 +9,7 @@ from __future__ import annotations
 import importlib
 from typing import Any
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
 
 _EXPORTS: dict[str, tuple[str, str]] = {
     "BrowserCandidate": ("core.cdp_bridge", "BrowserCandidate"),
@@ -136,6 +136,12 @@ _EXPORTS: dict[str, tuple[str, str]] = {
     "archive_and_reset": ("core.telemetry", "archive_and_reset"),
     "compute_rollup_kpis": ("core.telemetry", "compute_rollup_kpis"),
     "get_archive_history": ("core.telemetry", "get_archive_history"),
+    "VCRCacheMissError": ("core.vcr_replay", "VCRCacheMissError"),
+    "VCRCassette": ("core.vcr_replay", "VCRCassette"),
+    "VCRInteraction": ("core.vcr_replay", "VCRInteraction"),
+    "compute_request_fingerprint": ("core.vcr_replay", "compute_request_fingerprint"),
+    "redact_vcr_secrets": ("core.vcr_replay", "redact_vcr_secrets"),
+    "verify_cassette_file": ("core.vcr_replay", "verify_cassette_file"),
     "run_isolated": ("core.subprocess_runner", "run_isolated"),
     "GPUStatus": ("core.vram_manager", "GPUStatus"),
     "VRAMPhaseRecord": ("core.vram_manager", "VRAMPhaseRecord"),

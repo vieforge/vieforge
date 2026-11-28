@@ -45,6 +45,7 @@ SUBCOMMANDS: dict[str, tuple[str, str]] = {
     "bridge": ("scripts.extension_bridge_server", "Manage optional Layer-3 localhost Browser Extension Bridge"),
     "gatekeeper": ("scripts.gatekeeper_cli", "Tier-3 untrusted payload gatekeeper & free/pro/ultra plan advisor"),
     "telemetry": ("scripts.telemetry_cli", "Active telemetry reset to 0 with immutable SQLite/CSV archive & 8 KPIs"),
+    "vcr": ("scripts.vcr_cli", "Offline $0 VCR replay cassette inspector & secret-leak verifier"),
 }
 
 
