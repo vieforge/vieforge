@@ -191,7 +191,7 @@ def lint_license_and_os_safety(
         if leaf in {"file_path", "target_path", "path", "output_path"} and isinstance(val, str) and val.strip():
             path_candidates.append((full_key, val.strip()))
     if isinstance(payload.get("files"), dict):
-        for fname in payload["files"].keys():
+        for fname in payload["files"]:
             if isinstance(fname, str) and fname.strip():
                 path_candidates.append((f"files[{fname}]", fname.strip()))
 

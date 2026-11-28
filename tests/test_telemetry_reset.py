@@ -83,9 +83,11 @@ class TestTelemetryResetAndArchive(unittest.TestCase):
             store = TelemetryStore(db_path=db_p, csv_path=csv_p)
             store.record_metrics(tasks=4, tier0_calls=4, tokens_saved_estimated=4000)
 
-            with mock.patch.object(store, "_append_csv_row", side_effect=OSError("disk full")):
-                with self.assertRaises(OSError):
-                    store.archive_and_reset(reason="Should rollback")
+            with (
+                mock.patch.object(store, "_append_csv_row", side_effect=OSError("disk full")),
+                self.assertRaises(OSError),
+            ):
+                store.archive_and_reset(reason="Should rollback")
 
             # Active counters MUST NOT be wiped on archive failure
             still_alive = store.get_active()

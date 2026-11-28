@@ -92,7 +92,7 @@ class VCRInteraction:
         return asdict(self)
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "VCRInteraction":
+    def from_dict(cls, data: dict[str, Any]) -> VCRInteraction:
         return cls(
             fingerprint=str(data["fingerprint"]),
             provider=str(data.get("provider", "unknown")),
