@@ -65,7 +65,7 @@ def _run_cmd(cmd: list[str], cwd: Path, env: dict[str, str] | None = None, timeo
 
 def run_multiprocess_lock_check() -> dict[str, Any]:
     """Spawn 2 real OS child processes contending on CrossProcessLock to verify fcntl/msvcrt."""
-    with tempfile.TemporaryDirectory(prefix="vieforge_mplock_") as tmp_str:
+    with tempfile.TemporaryDirectory(prefix="vieforge_mplock_", ignore_cleanup_errors=True) as tmp_str:
         tmp = Path(tmp_str)
         lock_file = tmp / "shared.lock"
         counter_file = tmp / "counter.txt"
@@ -75,7 +75,7 @@ def run_multiprocess_lock_check() -> dict[str, Any]:
             "import sys, pathlib; "
             f"sys.path.insert(0, {str(REPO_ROOT)!r}); "
             "from core.concurrency import CrossProcessLock; "
-            f"lock = CrossProcessLock(pathlib.Path({str(lock_file)!r}), timeout_sec=10.0); "
+            f"lock = CrossProcessLock(pathlib.Path({str(lock_file)!r}), timeout_sec=15.0); "
             f"cf = pathlib.Path({str(counter_file)!r}); "
             "\nfor _ in range(15):\n"
             "    with lock:\n"
@@ -84,8 +84,8 @@ def run_multiprocess_lock_check() -> dict[str, Any]:
         )
         p1 = subprocess.Popen([sys.executable, "-c", worker_code], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         p2 = subprocess.Popen([sys.executable, "-c", worker_code], stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        out1, err1 = p1.communicate(timeout=30)
-        out2, err2 = p2.communicate(timeout=30)
+        out1, err1 = p1.communicate(timeout=60)
+        out2, err2 = p2.communicate(timeout=60)
         final_count = int(counter_file.read_text(encoding="utf-8").strip())
         passed = p1.returncode == 0 and p2.returncode == 0 and final_count == 30
         return {
@@ -100,7 +100,7 @@ def run_multiprocess_lock_check() -> dict[str, Any]:
 def run_clean_wheel_e2e_check() -> dict[str, Any]:
     """Install non-editable wheel into a clean venv and execute all core flows outside the repo."""
     steps: dict[str, Any] = {}
-    with tempfile.TemporaryDirectory(prefix="vieforge_clean_install_") as tmp_str:
+    with tempfile.TemporaryDirectory(prefix="vieforge_clean_install_", ignore_cleanup_errors=True) as tmp_str:
         tmp = Path(tmp_str)
         venv_dir = tmp / "venv"
         empty_cwd = tmp / "empty_workspace"

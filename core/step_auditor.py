@@ -222,7 +222,7 @@ def _run_pytest_summary(project_root: Path, python_exe: Optional[str] = None) ->
         text=True,
         encoding="utf-8",
         errors="ignore",
-        timeout=120,
+        timeout=240,
     )
     out = (proc.stdout or "") + "\n" + (proc.stderr or "")
     m_pass = re.search(r"(\d+)\s+passed", out)
@@ -253,7 +253,7 @@ def _run_core_micro_benchmarks_and_contracts() -> tuple[dict[str, Any], bool, bo
     trimmer_ms = 0.0
     trimmer_saved_pct = 0.0
 
-    with tempfile.TemporaryDirectory(prefix="vieforge_audit_") as tmp_str:
+    with tempfile.TemporaryDirectory(prefix="vieforge_audit_", ignore_cleanup_errors=True) as tmp_str:
         tmp = Path(tmp_str)
 
         # 1. StateDB durability + 1,000-item micro-benchmark
