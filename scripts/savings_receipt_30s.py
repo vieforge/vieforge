@@ -30,6 +30,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from core import __version__
+from core.telemetry import ActiveTelemetry, verify_telemetry_integrity
 from scripts.benchmark_token_savings import run_all_benchmarks
 from scripts.savings_report import collect_project_savings
 
@@ -62,12 +63,24 @@ def build_receipt_payload(
             local_summary = local_report
 
     elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+    integrity_audit = (
+        local_summary.get("integrity_audit")
+        if (local_summary and isinstance(local_summary.get("integrity_audit"), dict))
+        else verify_telemetry_integrity(
+            ActiveTelemetry(
+                total_tasks_processed=len(workloads),
+                tokens_saved_estimated=saved_tokens,
+                tokens_consumed_cloud=with_tokens,
+            )
+        )
+    )
 
     return {
         "schema_version": "1.0",
         "vieforge_version": __version__,
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "elapsed_ms": elapsed_ms,
+        "integrity_audit": integrity_audit,
         "benchmark": {
             "without_tokens": without_tokens,
             "with_tokens": with_tokens,
@@ -134,6 +147,7 @@ def render_ascii_receipt(payload: dict[str, Any]) -> str:
         )
 
     lines.append(sep)
+    lines.append(row("Scope Guard: VieForge-routed only (excludes IDE chat & thinking)"))
     lines.append(row("Reproduce: pip install vieforge && vieforge receipt"))
     lines.append(row("Website  : https://vieforge.dev  |  GitHub: vieforge/vieforge"))
     lines.append(sep)
@@ -182,6 +196,8 @@ def render_markdown_receipt(payload: dict[str, Any]) -> str:
 
     lines.extend(
         [
+            "",
+            "> **Scope Guard (`core/telemetry.py`):** Measures **ONLY** VieForge-routed workloads — does NOT include closed IDE chat replay, subagents, or hidden cloud thinking tokens (High mode).",
             "",
             "Reproduce on your own machine in 30 seconds (`$0`):",
             "```bash",
@@ -254,9 +270,10 @@ def render_svg_receipt(payload: dict[str, Any]) -> str:
   <line x1="56" y1="268" x2="744" y2="268" stroke="#1e293b" stroke-width="1"/>
 {wl_svg}
 
-  <line x1="56" y1="372" x2="744" y2="372" stroke="#1e293b" stroke-width="1"/>
-  <text x="56" y="400" fill="#94a3b8" font-size="13" font-family="ui-monospace,SFMono-Regular,Consolas,monospace">$ pip install vieforge &amp;&amp; vieforge receipt</text>
-  <text x="744" y="400" text-anchor="end" fill="#64748b" font-size="12" font-family="system-ui,sans-serif">vieforge.dev</text>
+  <line x1="56" y1="366" x2="744" y2="366" stroke="#1e293b" stroke-width="1"/>
+  <text x="56" y="388" fill="#fbbf24" font-size="10.5" font-family="system-ui,sans-serif">Scope Guard: Measures VieForge-routed workloads only (excludes closed IDE chat &amp; hidden thinking tokens)</text>
+  <text x="56" y="408" fill="#94a3b8" font-size="13" font-family="ui-monospace,SFMono-Regular,Consolas,monospace">$ pip install vieforge &amp;&amp; vieforge receipt</text>
+  <text x="744" y="408" text-anchor="end" fill="#64748b" font-size="12" font-family="system-ui,sans-serif">vieforge.dev</text>
 </svg>
 """
 

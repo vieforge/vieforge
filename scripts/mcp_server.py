@@ -529,6 +529,7 @@ def tool_open_vieforge_panel(project_dir: str = "") -> dict[str, Any]:
     return {
         "panel": "vieforge-lens",
         "savings": savings,
+        "integrity_audit": savings.get("integrity_audit"),
         "user_plan": user_plan,
         "account_balance": account_balance,
         "window_summaries": window_summaries,

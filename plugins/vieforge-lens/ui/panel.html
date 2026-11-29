@@ -85,7 +85,9 @@
     .w-fill-ok { height: 100%; width: 0%; background: linear-gradient(90deg, #22c55e, #38bdf8); transition: width 0.3s ease; }
     .w-fill-no { height: 100%; width: 0%; background: linear-gradient(90deg, #f59e0b, #ef4444); transition: width 0.3s ease; }
     .bal-note { font-size: 11px; color: var(--text); opacity: 0.9; }
-    .bal-disc { font-size: 10px; color: var(--muted); margin-top: 4px; opacity: 0.85; }
+    .bal-disc { font-size: 10px; color: var(--muted); margin-top: 4px; opacity: 0.9; }
+    .scope-pill { display: inline-block; font-size: 9.5px; font-weight: 700; padding: 1px 6px; border-radius: 999px; margin-right: 5px; background: rgba(250, 204, 21, 0.14); color: var(--warn); border: 1px solid rgba(250, 204, 21, 0.35); vertical-align: middle; }
+    .scope-pill.ok { background: rgba(52, 211, 153, 0.14); color: var(--ok); border-color: rgba(52, 211, 153, 0.35); }
     .win-tabs { display: flex; gap: 4px; margin-bottom: 8px; }
     .win-btn { flex: 1 1 0; padding: 3px 6px; font-size: 10.5px; border-radius: 7px; font-weight: 700; color: var(--muted); background: rgba(0,0,0,0.16); border: 1px solid var(--border); }
     .win-btn.active { color: var(--text); background: rgba(56, 189, 248, 0.18); border-color: rgba(56, 189, 248, 0.55); }
@@ -215,7 +217,7 @@
         </div>
         <div>
           <div class="bal-note" id="valBalNote">—</div>
-          <div class="bal-disc" id="valBalDisclaimer">—</div>
+          <div class="bal-disc"><span class="scope-pill" id="valScopeGuardBadge">Scope Guard</span><span id="valBalDisclaimer">—</span></div>
         </div>
       </div>
     </div>
@@ -289,8 +291,8 @@
         work: "Free local runs", workUnit: "runs",
         tasksWord: "tasks", checksWord: "auto-checks", cacheWord: "cached",
         sourcesTitle: "Where savings come from",
-        srcLocal: "On your computer (Code & local AI)",
-        srcBridge: "External browser AI (Extension)",
+        srcLocal: "Local offload (Estimated · Code/AI)",
+        srcBridge: "Browser bridge (Measured · Extension)",
         srcBridgeRuns: "web chats",
         health: "Your computer status",
         hStorage: "Progress memory", hStorageOk: "Ready", hStorageWarn: "Needs check",
@@ -328,8 +330,8 @@
         work: "Việc chạy miễn phí", workUnit: "lượt",
         tasksWord: "tác vụ", checksWord: "lần kiểm lỗi", cacheWord: "dùng lại đệm",
         sourcesTitle: "Nguồn tiết kiệm (tách bạch)",
-        srcLocal: "Xử lý tại máy (Code & AI cục bộ)",
-        srcBridge: "Trình duyệt AI ngoài (Extension)",
+        srcLocal: "Xử lý tại máy (Ước tính quy đổi)",
+        srcBridge: "Trình duyệt AI ngoài (Đo trực tiếp)",
         srcBridgeRuns: "phiên web",
         health: "Trạng thái máy của bạn",
         hStorage: "Bộ nhớ lưu tiến độ", hStorageOk: "Sẵn sàng", hStorageWarn: "Cần kiểm tra",
@@ -360,15 +362,15 @@
         walletDepleted: "100%超（上限超過！）",
         walletNoteSaved: "{Q}枠（{WIN}）に対し、{NP}%ではなく{WP}%の消費に抑制（+{S}節約）。",
         walletNoteDepleted: "VieForgeなしでは{Q}枠を超過（{NP}%）していました！VieForgeなら{WP}%のみ。",
-        balDisclaimer: "VieForge経由の処理のみ集計。IDE側のアカウント残高は読み取りません。",
+        balDisclaimer: "錯覚防止ガード: VieForge経由の処理のみ計測。IDE側の再送履歴・サブエージェント・非公開Thinking推論トークン（Highモード）は含まれません。",
         balWarmup: "この期間にはまだVieForge経由の記録がありません。",
         tokUnit: "トークン", lighterSuffix: "軽量",
         savedTok: "節約トークン数", usdPrefix: "推定節約 約",
         work: "ローカル無料実行", workUnit: "回",
         tasksWord: "件の作業", checksWord: "回の自動検査", cacheWord: "キャッシュ",
-        sourcesTitle: "削減の内訳（透明表示）",
-        srcLocal: "PCローカル処理（コード・ローカルAI）",
-        srcBridge: "外部ブラウザAI連携（拡張機能）",
+        sourcesTitle: "削減の内訳（実測・推定を分離）",
+        srcLocal: "PCローカル処理（推定換算・コード/AI）",
+        srcBridge: "外部ブラウザ連携（実測・拡張機能）",
         srcBridgeRuns: "回のWeb実行",
         health: "PCの動作状態",
         hStorage: "進捗保存メモリ", hStorageOk: "正常", hStorageWarn: "要確認",
@@ -399,15 +401,15 @@
         walletDepleted: ">100% (ÜBER LIMIT!)",
         walletNoteSaved: "Bei {Q} ({WIN}) nur {WP}% statt {NP}% belegt (+{S} Tokens vermieden).",
         walletNoteDepleted: "Ohne VieForge wäre dein {Q}-Limit überschritten ({NP}%)! Mit VieForge nur {WP}%.",
-        balDisclaimer: "Zählt nur VieForge-Läufe; liest keinen privaten IDE-Kontostand aus.",
+        balDisclaimer: "Scope Guard: Misst NUR VieForge-Läufe. Erfasst keinen geschlossenen IDE-Chat-Replay, Subagenten oder versteckte Cloud-Thinking-Tokens (High-Modus).",
         balWarmup: "Noch keine VieForge-Läufe in diesem Zeitraum.",
         tokUnit: "Tokens", lighterSuffix: "leichter",
         savedTok: "Gesparte Tokens", usdPrefix: "Geschätzt ~",
         work: "Kostenlose lokale Läufe", workUnit: "Läufe",
         tasksWord: "Aufgaben", checksWord: "Prüfungen", cacheWord: "Cache",
         sourcesTitle: "Woher die Ersparnis kommt",
-        srcLocal: "Lokal auf dem PC (Code & lokale KI)",
-        srcBridge: "Externer Browser (Extension)",
+        srcLocal: "Lokal auf dem PC (Geschätzt · Code/KI)",
+        srcBridge: "Browser-Bridge (Gemessen · Extension)",
         srcBridgeRuns: "Web-Läufe",
         health: "Status deines Rechners",
         hStorage: "Fortschrittsspeicher", hStorageOk: "Bereit", hStorageWarn: "Prüfen",
@@ -438,15 +440,15 @@
         walletDepleted: "100% 초과!",
         walletNoteSaved: "{Q} 한도({WIN}) 중 {NP}% 대신 {WP}%만 사용 (+{S} 토큰 절감).",
         walletNoteDepleted: "VieForge 없이는 {Q} 한도를 초과({NP}%)했습니다! VieForge는 {WP}%만 사용.",
-        balDisclaimer: "VieForge 경유 작업만 집계하며 개인 IDE 계정 잔액은 읽지 않습니다.",
+        balDisclaimer: "착시 방지 가드: VieForge 경유 작업만 측정합니다. 닫힌 IDE 채팅 재전송, 서브에이전트, 숨겨진 클라우드 Thinking 토큰(High 모드)은 포함되지 않습니다.",
         balWarmup: "이 기간에는 아직 VieForge 경유 기록이 없습니다.",
         tokUnit: "토큰", lighterSuffix: "가벼움",
         savedTok: "아낀 토큰 수", usdPrefix: "예상 절감 약 ",
         work: "무료 로컬 실행", workUnit: "회",
         tasksWord: "작업", checksWord: "자동 점검", cacheWord: "캐시",
-        sourcesTitle: "절감 출처 (투명 분리)",
-        srcLocal: "내 PC 처리 (코드 & 로컬 AI)",
-        srcBridge: "외부 브라우저 AI (확장 프로그램)",
+        sourcesTitle: "절감 출처 (실측/추정 분리)",
+        srcLocal: "내 PC 처리 (추정 환산 · 코드/AI)",
+        srcBridge: "브라우저 브리지 (직접 실측 · 확장)",
         srcBridgeRuns: "회 웹 실행",
         health: "내 컴퓨터 상태",
         hStorage: "진행 저장 메모리", hStorageOk: "준비됨", hStorageWarn: "확인 필요",
@@ -652,6 +654,14 @@
         balSaved > 0
           ? fmtNote(noSharePct >= 100 ? t.walletNoteDepleted : t.walletNoteSaved)
           : t.balWarmup;
+      const audit = data.integrity_audit || sav.integrity_audit || {};
+      const badgeEl = document.getElementById("valScopeGuardBadge");
+      if (badgeEl) {
+        const risk = String(audit.illusion_risk || "HIGH").toUpperCase();
+        const safeFull = Boolean(audit.safe_to_claim_total_machine_usage);
+        badgeEl.textContent = safeFull ? "Scope: FULL" : ("Scope Guard · " + risk);
+        badgeEl.className = "scope-pill" + (safeFull ? " ok" : "");
+      }
       document.getElementById("valBalDisclaimer").textContent = t.balDisclaimer;
 
       document.getElementById("valSavedTok").textContent = savedTokens.toLocaleString();

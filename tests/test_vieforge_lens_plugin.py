@@ -23,14 +23,17 @@ def test_vieforge_lens_plugin_manifest_and_csp_safe_html() -> None:
     assert "--color-background-primary" in html
     for label in ("English", "Tiếng Việt", "日本語", "Deutsch", "한국어"):
         assert label in html
-    for elem_id in ("balanceCard", "valBalSpent", "valBalSaved", "valBalNet", "valSessionDelta", "quotaSelect", "customQuotaInput", "winTabs", "valRemWith", "valRemWithout", "valBalDisclaimer"):
+    for elem_id in ("balanceCard", "valBalSpent", "valBalSaved", "valBalNet", "valSessionDelta", "quotaSelect", "customQuotaInput", "winTabs", "valRemWith", "valRemWithout", "valBalDisclaimer", "valScopeGuardBadge"):
         assert elem_id in html
+    for scope_hint in ("High mode", "chế độ High", "Highモード", "High-Modus", "High 모드"):
+        assert scope_hint in html
 
 
 def test_tool_open_vieforge_panel_returns_structured_telemetry(tmp_path: Path) -> None:
     data = tool_open_vieforge_panel(project_dir=str(tmp_path))
     assert data["panel"] == "vieforge-lens"
     assert "savings" in data and "totals" in data["savings"]
+    assert "integrity_audit" in data and data["integrity_audit"]["measurement_scope"] == "vieforge_bridge_and_local_offload_only"
     assert "user_plan" in data and int(data["user_plan"]["quota_tokens"]) >= 10_000
     assert "account_balance" in data
     assert "window_summaries" in data

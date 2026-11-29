@@ -26,10 +26,12 @@ def test_receipt_ascii_markdown_and_svg_outputs(tmp_path: Path) -> None:
 
     ascii_out = savings_receipt_30s.render_ascii_receipt(payload)
     assert "30-SECOND SAVINGS RECEIPT" in ascii_out
+    assert "Scope Guard:" in ascii_out
     assert "pip install vieforge && vieforge receipt" in ascii_out
 
     md_out = savings_receipt_30s.render_markdown_receipt(payload)
     assert "| Metric | Cloud-Only | With VieForge | Net Savings |" in md_out
+    assert "Scope Guard" in md_out
     assert "```bash" in md_out
 
     svg_path = tmp_path / "receipt.svg"
@@ -40,6 +42,8 @@ def test_receipt_ascii_markdown_and_svg_outputs(tmp_path: Path) -> None:
     root = ET.fromstring(svg_text)
     assert root.tag.endswith("svg")
     assert "Savings Receipt" in svg_text
+    assert "Scope Guard:" in svg_text
+    assert payload["integrity_audit"]["measurement_scope"] == "vieforge_bridge_and_local_offload_only"
 
 
 def test_receipt_cli_json_and_discipline_subcommands(capsys) -> None:
