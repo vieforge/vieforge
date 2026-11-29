@@ -107,7 +107,9 @@ python scripts/benchmark_token_savings.py
 | Job 50 item bị sập ở item 30/50 + chạy tiếp bằng Checkpoint SQLite | 17,920 | 457 | **39.2x** | **-97.4%** |
 | **TỔNG THỰC CHI (đã cộng 1,459 token nền)** | **52,732** | **3,114** | **16.9x** | **-94.1%** |
 
-> **Minh bạch điểm hòa vốn:** VieForge hoàn vốn 1,459 token nền chỉ sau **1 lần nén log lỗi** hoặc **3–5 mục xử lý lô**. Với câu hỏi chat ngắn 1–2 lượt, không cần bật VieForge.
+> **Minh bạch điểm hòa vốn:** VieForge hoàn vốn 1,459 token nền chỉ sau **1 lần nén log lỗi** hoặc **3–5 mục xử lý lô**.
+>
+> **Phạm vi đo & Cơ chế chống ảo giác số liệu (`core/telemetry.py`):** Đồng hồ VieForge *chỉ đo* phần khối lượng đi qua công cụ/cầu nối của VieForge. Lịch sử chat gửi lặp của IDE chủ, lệnh gọi trực tiếp ngoài VieForge và token suy luận ẩn trên máy chủ (chế độ High/Thinking) không thể đọc trực tiếp từ máy cục bộ và luôn được `verify_telemetry_integrity()` gắn cờ cảnh báo minh bạch để tránh ảo tưởng số liệu. Với câu hỏi chat ngắn 1–2 lượt, không cần bật VieForge.
 
 ---
 

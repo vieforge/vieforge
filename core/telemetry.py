@@ -166,6 +166,61 @@ def compute_rollup_kpis(
     }
 
 
+def verify_telemetry_integrity(
+    active: ActiveTelemetry,
+    *,
+    host_ide_tokens_observed: int | None = None,
+    includes_hidden_thinking_tokens: bool = False,
+) -> dict[str, Any]:
+    """Audit telemetry counters to prevent "low-token illusion" when host IDE / thinking tokens are unmeasured.
+
+    Local harnesses can accurately measure payloads routed through VieForge tools/bridges,
+    but cannot directly read proprietary host IDE quota or hidden cloud reasoning/thinking tokens.
+    """
+    warnings: list[str] = []
+    illusion_risk = "LOW"
+
+    if not includes_hidden_thinking_tokens:
+        warnings.append(
+            "EXCLUDES_HIDDEN_THINKING_TOKENS: Cloud high-reasoning/thinking tokens are billed server-side "
+            "and are not visible to local telemetry."
+        )
+        illusion_risk = "MEDIUM"
+
+    if host_ide_tokens_observed is None:
+        warnings.append(
+            "UNMEASURED_HOST_IDE_CONTEXT: Multi-turn chat replay, system prompts, and direct IDE tool calls "
+            "outside VieForge are NOT included in bridge-only counters."
+        )
+        illusion_risk = "HIGH"
+    elif host_ide_tokens_observed > max(active.tokens_consumed_cloud, 1) * 5:
+        ratio = round(host_ide_tokens_observed / max(active.tokens_consumed_cloud, 1), 1)
+        warnings.append(
+            f"HOST_IDE_BLINDSPOT_DETECTED: Observed host IDE context ({host_ide_tokens_observed:,} tokens) "
+            f"is {ratio}x higher than VieForge-tracked cloud tokens ({active.tokens_consumed_cloud:,})."
+        )
+        illusion_risk = "HIGH"
+
+    if active.tokens_saved_estimated > 0 and active.tokens_consumed_cloud == 0 and host_ide_tokens_observed is None:
+        warnings.append(
+            "ZERO_CLOUD_COUNTER_WITH_SAVINGS: Do not report net machine-wide savings without measuring host IDE usage."
+        )
+        illusion_risk = "HIGH"
+
+    return {
+        "measurement_scope": "vieforge_bridge_and_local_offload_only",
+        "safe_to_claim_total_machine_usage": (
+            host_ide_tokens_observed is not None and includes_hidden_thinking_tokens and illusion_risk == "LOW"
+        ),
+        "illusion_risk": illusion_risk,
+        "includes_hidden_thinking_tokens": includes_hidden_thinking_tokens,
+        "host_ide_tokens_observed": host_ide_tokens_observed,
+        "vieforge_tracked_cloud_tokens": int(active.tokens_consumed_cloud),
+        "vieforge_estimated_saved_tokens": int(active.tokens_saved_estimated),
+        "warnings": warnings,
+    }
+
+
 class TelemetryStore:
     """Atomic active metrics tracker + immutable SQLite/CSV reset archive."""
 

@@ -107,6 +107,33 @@ class TestTelemetryResetAndArchive(unittest.TestCase):
             self.assertNotIn(",=CMD|", raw_csv)
             self.assertIn("'=CMD|", raw_csv)
 
+    def test_verify_telemetry_integrity_flags_unmeasured_host_ide_and_thinking_illusion(self) -> None:
+        from core.telemetry import ActiveTelemetry, verify_telemetry_integrity
+
+        # Case 1: Bridge-only counter without host IDE observation -> HIGH illusion risk
+        active = ActiveTelemetry(tokens_saved_estimated=5000, tokens_consumed_cloud=0)
+        rep = verify_telemetry_integrity(active)
+        self.assertEqual(rep["illusion_risk"], "HIGH")
+        self.assertFalse(rep["safe_to_claim_total_machine_usage"])
+        self.assertTrue(any("UNMEASURED_HOST_IDE_CONTEXT" in w for w in rep["warnings"]))
+        self.assertTrue(any("EXCLUDES_HIDDEN_THINKING_TOKENS" in w for w in rep["warnings"]))
+
+        # Case 2: Host IDE observed usage >> VieForge tracked cloud tokens -> blindspot detected
+        active2 = ActiveTelemetry(tokens_saved_estimated=2000, tokens_consumed_cloud=500)
+        rep2 = verify_telemetry_integrity(active2, host_ide_tokens_observed=300000)
+        self.assertEqual(rep2["illusion_risk"], "HIGH")
+        self.assertTrue(any("HOST_IDE_BLINDSPOT_DETECTED" in w for w in rep2["warnings"]))
+
+        # Case 3: Full visibility (both host IDE and thinking tokens accounted for) -> LOW risk
+        rep3 = verify_telemetry_integrity(
+            active2,
+            host_ide_tokens_observed=600,
+            includes_hidden_thinking_tokens=True,
+        )
+        self.assertEqual(rep3["illusion_risk"], "LOW")
+        self.assertTrue(rep3["safe_to_claim_total_machine_usage"])
+        self.assertEqual(rep3["warnings"], [])
+
 
 if __name__ == "__main__":
     unittest.main()
