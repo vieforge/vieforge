@@ -12,7 +12,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from core.telemetry import TelemetryStore, compute_rollup_kpis
+from core.telemetry import TelemetryStore, compute_rollup_kpis, verify_telemetry_integrity
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -42,7 +42,12 @@ def main(argv: list[str] | None = None) -> int:
     if args.action == "status":
         active = store.get_active()
         kpis = compute_rollup_kpis(active)
-        out = {"active": active.to_dict(), "rollup_kpis": kpis}
+        integrity = verify_telemetry_integrity(active)
+        out = {
+            "active": active.to_dict(),
+            "rollup_kpis": kpis,
+            "integrity_audit": integrity,
+        }
         print(json.dumps(out, indent=2, ensure_ascii=False))
         return 0
 

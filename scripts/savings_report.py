@@ -273,6 +273,15 @@ def collect_project_savings(project_dirs: list[Path], since_ts: float | None = N
     saved_usd = round(max(0.0, cloud_usd - vieforge_usd), 4)
 
     tier = classify_usage_tier(effective_units, tiers_cfg)
+    from core.telemetry import ActiveTelemetry, verify_telemetry_integrity
+
+    integrity_audit = verify_telemetry_integrity(
+        ActiveTelemetry(
+            total_tasks_processed=effective_units,
+            tokens_saved_estimated=saved_tokens,
+            tokens_consumed_cloud=vieforge_tokens,
+        )
+    )
 
     return {
         "schema_version": "1.1",
@@ -298,6 +307,7 @@ def collect_project_savings(project_dirs: list[Path], since_ts: float | None = N
             "saved_usd": saved_usd,
         },
         "usage_tier": tier,
+        "integrity_audit": integrity_audit,
         "per_project": per_project,
     }
 
@@ -324,6 +334,15 @@ def format_terminal_report(report: dict[str, Any]) -> str:
     ]
     if tier.get("recommendation"):
         lines.append(f"Recommendation   : {tier['recommendation']}")
+    audit = report.get("integrity_audit") or {}
+    if audit:
+        lines.append(
+            f"Scope Guard      : {audit.get('measurement_scope')} "
+            f"(illusion_risk={audit.get('illusion_risk')} | excludes_hidden_thinking=True)"
+        )
+        lines.append(
+            "                   Note: Measures ONLY VieForge-routed workloads, NOT closed IDE chat replay or High-mode thinking tokens."
+        )
     if report["per_project"]:
         lines.append("\nPer-Project Breakdown:")
         for proj in report["per_project"]:
