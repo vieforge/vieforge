@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>VieForge — 3-Tier Hybrid AI Agent Harness (16.9x Fewer Cloud Tokens)</title>
-  <meta name="description" content="Code First, Local LLM Second, Cloud Last. Verified reproducible benchmarks: 1,459-token session overhead, 16.9x net Cloud token reduction (-94.1%) on real batch, CI log, and resume workloads." />
+  <title>VieForge — 3-Tier Hybrid AI Agent Harness (16.8x Fewer Cloud Tokens)</title>
+  <meta name="description" content="Code First, Local LLM Second, Cloud Last. Verified reproducible benchmarks: 1,488-token session overhead, 16.8x net Cloud token reduction (-94.0%) on real batch, CI log, and resume workloads." />
   <meta name="theme-color" content="#050811" />
   <link rel="canonical" href="https://vieforge.dev/" />
   <link rel="alternate" hreflang="en" href="https://vieforge.dev/?lang=en" />
@@ -16,16 +16,16 @@
   <meta property="og:site_name" content="VieForge" />
   <meta property="og:locale" content="en_US" />
   <meta property="og:locale:alternate" content="vi_VN" />
-  <meta property="og:title" content="VieForge — 3-Tier Hybrid AI Agent Harness (16.9x Fewer Cloud Tokens)" />
+  <meta property="og:title" content="VieForge — 3-Tier Hybrid AI Agent Harness (16.8x Fewer Cloud Tokens)" />
   <meta property="og:description" content="Cut Cloud AI Agent token burn by 11x–118x on real batch, CI log, and resume workloads. 100% Python stdlib, MIT clean-room, reproducible $0 benchmark included." />
   <meta property="og:url" content="https://vieforge.dev/" />
   <meta property="og:type" content="website" />
   <meta property="og:image" content="https://vieforge.dev/assets/og-card.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="VieForge — Code First, Local LLM Second, Cloud Last. 16.9x fewer Cloud tokens (-94.1%)." />
+  <meta property="og:image:alt" content="VieForge — Code First, Local LLM Second, Cloud Last. 16.8x fewer Cloud tokens (-94.0%)." />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="VieForge — 3-Tier Hybrid AI Agent Harness (16.9x Fewer Cloud Tokens)" />
+  <meta name="twitter:title" content="VieForge — 3-Tier Hybrid AI Agent Harness (16.8x Fewer Cloud Tokens)" />
   <meta name="twitter:description" content="Cut Cloud AI Agent token burn by 11x–118x on real workloads. 100% Python stdlib, MIT clean-room, reproducible $0 benchmark." />
   <meta name="twitter:image" content="https://vieforge.dev/assets/og-card.png" />
   <link rel="icon" type="image/png" href="assets/logo-512.png?v=2" />
@@ -38,12 +38,13 @@
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "name": "VieForge",
+    "softwareVersion": "0.6.0",
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "Windows, macOS, Linux",
     "url": "https://vieforge.dev/",
     "codeRepository": "https://github.com/vieforge/vieforge",
     "license": "https://opensource.org/licenses/MIT",
-    "description": "Code First, Local LLM Second, Cloud Last. 3-Tier Hybrid AI Agent Harness for checkpointed, budget-guarded local execution with 16.9x net Cloud token reduction.",
+    "description": "Code First, Local LLM Second, Cloud Last. 3-Tier Hybrid AI Agent Harness for checkpointed, budget-guarded local execution with 16.8x net Cloud token reduction.",
     "offers": {
       "@type": "Offer",
       "price": "0",
@@ -1092,7 +1093,7 @@
       <h1 data-i18n="heroTitle">Code First. Local LLM Second.<br /><span class="accent-grad">Cloud Last.</span></h1>
       <p class="lead" data-i18n="heroLead">
         Stop burning Cloud AI Agent quota on repetitive loops, raw CI logs, and crashed retries.
-        VieForge adds only <strong>1,459 tokens</strong> of one-time overhead and cuts real Cloud token burn by <strong>11x–118x</strong> across Antigravity, Claude Code, Cursor, Windsurf, and Codex CLI.
+        VieForge adds only <strong>1,488 tokens</strong> of one-time overhead and cuts real Cloud token burn by <strong>11x–118x</strong> across Antigravity, Claude Code, Cursor, Windsurf, and Codex CLI.
       </p>
       <div class="cta-row">
         <a class="btn btn-primary" href="https://github.com/vieforge/vieforge" target="_blank" rel="noopener" data-i18n="ctaGithub">Star on GitHub</a>
@@ -1147,7 +1148,7 @@
               <div><span class="c-cyan">$</span> vieforge setup &amp;&amp; vieforge savings</div>
               <div><span class="c-cyan">$</span> vieforge bench</div>
               <div class="c-dim"># Output (0.3s deterministic local run):</div>
-              <div>COMBINED (incl. 1,459 overhead) : 52,732 -&gt; <span class="c-green">3,114 tokens (16.9x fewer | -94.1%)</span></div>
+              <div>COMBINED (incl. 1,488 overhead) : 52,732 -&gt; <span class="c-green">3,143 tokens (16.8x fewer | -94.0%)</span></div>
             </div>
           </div>
 
@@ -1163,8 +1164,8 @@
                 <div style="font-size:13px;color:var(--muted);" data-i18n="diffBadDesc">Cloud Agent reads every document, raw traceback, and re-runs failed items from scratch.</div>
               </div>
               <div class="compare-box good-box">
-                <div class="compare-tag" style="color:var(--success-soft);" data-i18n="diffGoodTag">With VieForge (incl. 1,459 overhead)</div>
-                <div class="compare-num" style="color:var(--success);">3,114 tok <span style="font-size:14px;">(-94.1%)</span></div>
+                <div class="compare-tag" style="color:var(--success-soft);" data-i18n="diffGoodTag">With VieForge (incl. 1,488 overhead)</div>
+                <div class="compare-num" style="color:var(--success);">3,143 tok <span style="font-size:14px;">(-94.0%)</span></div>
                 <div style="font-size:13px;color:var(--text-soft);" data-i18n="diffGoodDesc">Local Python + SQLite WAL + Ollama handle bulk loops &amp; log trimming; Cloud sees compact JSON.</div>
               </div>
             </div>
@@ -1193,11 +1194,11 @@
       <!-- 4 Verified KPI Cards -->
       <div class="kpi-grid">
         <div class="kpi">
-          <div class="kpi-val cyan">1,459 <span class="kpi-sub">tok</span></div>
+          <div class="kpi-val cyan">1,488 <span class="kpi-sub">tok</span></div>
           <div class="kpi-label" data-i18n="kpi1">Exact one-time session overhead (SKILL.md + AGENTS.md + 5 MCP tools)</div>
         </div>
         <div class="kpi">
-          <div class="kpi-val">16.9x <span class="kpi-sub">(-94.1%)</span></div>
+          <div class="kpi-val">16.8x <span class="kpi-sub">(-94.0%)</span></div>
           <div class="kpi-label" data-i18n="kpi2">Net Cloud token reduction across all 3 real workloads (overhead included)</div>
         </div>
         <div class="kpi">
@@ -1231,9 +1232,9 @@
           </thead>
           <tbody>
             <tr>
-              <td data-i18n="w0Name">One-time Session Overhead (SKILL.md 691 + AGENTS.md 448 + MCP 320)</td>
+              <td data-i18n="w0Name">One-time Session Overhead (SKILL.md 691 + AGENTS.md 477 + MCP 320)</td>
               <td class="num" data-label="Cloud-Only">0</td>
-              <td class="num" data-label="VieForge">1,459</td>
+              <td class="num" data-label="VieForge">1,488</td>
               <td class="num" data-label="Reduction">—</td>
               <td class="num" data-label="Saved" data-i18n="w0Note">Paid once</td>
             </tr>
@@ -1259,11 +1260,11 @@
               <td class="num good" data-label="Saved">-97.4%</td>
             </tr>
             <tr class="total-row">
-              <td data-i18n="wTotal">NET TOTAL (Including 1,459-token session overhead)</td>
+              <td data-i18n="wTotal">NET TOTAL (Including 1,488-token session overhead)</td>
               <td class="num" data-label="Cloud-Only">52,732</td>
-              <td class="num" data-label="VieForge">3,114</td>
-              <td class="num good" data-label="Reduction">16.9x</td>
-              <td class="num good" data-label="Saved">-94.1%</td>
+              <td class="num" data-label="VieForge">3,143</td>
+              <td class="num good" data-label="Reduction">16.8x</td>
+              <td class="num good" data-label="Saved">-94.0%</td>
             </tr>
           </tbody>
         </table>
@@ -1279,10 +1280,10 @@
         </div>
         <div class="bar-row">
           <div class="bar-meta">
-            <strong data-i18n="barVfLabel">With VieForge (incl. 1,459-token one-time session overhead)</strong>
-            <span class="num good" data-i18n="barVfVal">3,114 tokens (5.9% — 16.9x less)</span>
+            <strong data-i18n="barVfLabel">With VieForge (incl. 1,488-token one-time session overhead)</strong>
+            <span class="num good" data-i18n="barVfVal">3,143 tokens (6.0% — 16.8x less)</span>
           </div>
-          <div class="bar-track"><div class="bar-fill bar-vf" style="width:5.9%;"></div></div>
+          <div class="bar-track"><div class="bar-fill bar-vf" style="width:6.0%;"></div></div>
         </div>
         <div data-i18n="scopeGuard" style="margin-top:16px;padding:12px 14px;border-radius:10px;border:1px solid rgba(251,191,36,0.35);background:rgba(251,191,36,0.08);font-size:13px;color:var(--text);line-height:1.6;">
           <strong>Anti-Illusion Telemetry Guard (v0.6.0):</strong> Local telemetry measures <em>only</em> workloads routed through VieForge tools and bridges. Closed host IDE conversation replay, subagents, and server-side hidden reasoning/thinking tokens (High mode) are outside local visibility and are explicitly flagged by <code>verify_telemetry_integrity()</code> so reported numbers never masquerade as total machine quota.
@@ -1542,9 +1543,9 @@
         <div class="card" style="border-color:rgba(248,113,113,0.28);">
           <h3 style="color:var(--danger-soft);" data-i18n="noTitle">Minimal Benefit (Skip VieForge Here)</h3>
           <ul class="list-clean no">
-            <li data-i18n="no1">Quick 1-turn Q&amp;A or editing a single 50-line file (the 1,459-token session overhead won't pay back in 1 short chat).</li>
+            <li data-i18n="no1">Quick 1-turn Q&amp;A or editing a single 50-line file (the 1,488-token session overhead won't pay back in 1 short chat).</li>
             <li data-i18n="no2">Purely novel architecture brainstorming that requires a frontier Cloud model for every sentence anyway.</li>
-            <li data-i18n="no3"><strong>Break-even rule:</strong> VieForge pays off its 1,459-token overhead after just <strong>1 noisy log</strong> or <strong>3–5 batch items</strong>.</li>
+            <li data-i18n="no3"><strong>Break-even rule:</strong> VieForge pays off its 1,488-token overhead after just <strong>1 noisy log</strong> or <strong>3–5 batch items</strong>.</li>
           </ul>
         </div>
       </div>
@@ -1651,7 +1652,7 @@
         navHonest: "Honest Scope",
         heroPill: "v0.6.0 · Anti-Illusion Telemetry Guard · VCR Replay · MIT 100% Python Stdlib",
         heroTitle: 'Code First. Local LLM Second.<br /><span class="accent-grad">Cloud Last.</span>',
-        heroLead: "Stop burning Cloud AI Agent quota on repetitive loops, raw CI logs, and crashed retries. VieForge adds only <strong>1,459 tokens</strong> of one-time overhead and cuts real Cloud token burn by <strong>11x–118x</strong> across Antigravity, Claude Code, Cursor, Windsurf, and Codex CLI.",
+        heroLead: "Stop burning Cloud AI Agent quota on repetitive loops, raw CI logs, and crashed retries. VieForge adds only <strong>1,488 tokens</strong> of one-time overhead and cuts real Cloud token burn by <strong>11x–118x</strong> across Antigravity, Claude Code, Cursor, Windsurf, and Codex CLI.",
         ctaGithub: "Star on GitHub",
         ctaBench: "See Verified Benchmarks",
         ctaGuide: "Zero-Knowledge Install",
@@ -1668,7 +1669,7 @@
         diffLabel: "Real token consumption across 100-doc batch + 390-line CI log + 50-item crash/resume:",
         diffBadTag: "Without VieForge (Cloud-Only)",
         diffBadDesc: "Cloud Agent reads every document, raw traceback, and re-runs failed items from scratch.",
-        diffGoodTag: "With VieForge (incl. 1,459 overhead)",
+        diffGoodTag: "With VieForge (incl. 1,488 overhead)",
         diffGoodDesc: "Local Python + SQLite WAL + Ollama handle bulk loops & log trimming; Cloud sees compact JSON.",
         ecoLabel: "Works seamlessly with your AI Agents & Local LLM Stack",
         kpi1: "Exact one-time session overhead (SKILL.md + AGENTS.md + 5 MCP tools)",
@@ -1683,16 +1684,16 @@
         thVf: "VieForge Cloud Tokens",
         thFactor: "Reduction Factor",
         thSaved: "Saved",
-        w0Name: "One-time Session Overhead (SKILL.md 691 + AGENTS.md 448 + MCP 320)",
+        w0Name: "One-time Session Overhead (SKILL.md 691 + AGENTS.md 477 + MCP 320)",
         w0Note: "Paid once",
         w1Name: "100-Document Batch Classification & JSON Extraction",
         w2Name: "Noisy CI / Pytest Log + Traceback Compression (390 lines)",
         w3Name: "50-Item Job Crashed at 30/50 + SQLite Checkpoint Resume",
-        wTotal: "NET TOTAL (Including 1,459-token session overhead)",
+        wTotal: "NET TOTAL (Including 1,488-token session overhead)",
         barCloudLabel: "Without VieForge (Cloud Agent reads every item, raw log & retry)",
         barCloudVal: "52,732 tokens (100%)",
-        barVfLabel: "With VieForge (incl. 1,459-token one-time session overhead)",
-        barVfVal: "3,114 tokens (5.9% — 16.9x less)",
+        barVfLabel: "With VieForge (incl. 1,488-token one-time session overhead)",
+        barVfVal: "3,143 tokens (6.0% — 16.8x less)",
         scopeGuard: "<strong>Anti-Illusion Telemetry Guard (v0.6.0):</strong> Local telemetry measures <em>only</em> workloads routed through VieForge tools and bridges. Closed host IDE conversation replay, subagents, and server-side hidden reasoning/thinking tokens (High mode) are outside local visibility and are explicitly flagged by <code>verify_telemetry_integrity()</code> so reported numbers never masquerade as total machine quota.",
         kickerCalc: "Interactive Estimator",
         calcTitle: "Interactive Workload Savings Calculator",
@@ -1743,9 +1744,9 @@
         yes3: "Long multi-stage pipelines where crashes/interrupts normally force expensive full re-runs.",
         yes4: "Running 2–4 projects simultaneously on one 8 GB+ GPU machine without VRAM OOM crashes.",
         noTitle: "Minimal Benefit (Skip VieForge Here)",
-        no1: "Quick 1-turn Q&A or editing a single 50-line file (the 1,459-token session overhead won't pay back in 1 short chat).",
+        no1: "Quick 1-turn Q&A or editing a single 50-line file (the 1,488-token session overhead won't pay back in 1 short chat).",
         no2: "Purely novel architecture brainstorming that requires a frontier Cloud model for every sentence anyway.",
-        no3: "<strong>Break-even rule:</strong> VieForge pays off its 1,459-token overhead after just <strong>1 noisy log</strong> or <strong>3–5 batch items</strong>.",
+        no3: "<strong>Break-even rule:</strong> VieForge pays off its 1,488-token overhead after just <strong>1 noisy log</strong> or <strong>3–5 batch items</strong>.",
         calcSupportNote: "100% MIT & free forever. Saved you API budget?",
         calcSupportCta: "Buy a coffee on Ko-fi",
         footSupport: "Support",
@@ -1795,7 +1796,7 @@
         navHonest: "Giới hạn thật",
         heroPill: "v0.6.0 · Khiên Chống Ảo Giác Số Liệu · VCR Replay · MIT 100% Python Stdlib",
         heroTitle: 'Code trước. Local LLM thứ hai.<br /><span class="accent-grad">Cloud sau cùng.</span>',
-        heroLead: "Đừng đốt hạn mức Cloud AI Agent vào vòng lặp hàng loạt, log rác hay chạy lại từ đầu khi lỗi. VieForge chỉ tốn đúng <strong>1.459 token</strong> chi phí nền 1 lần mỗi phiên, nhưng giảm lượng token Cloud tiêu thụ thực tế tới <strong>11x–118x lần</strong> trên Antigravity, Claude Code, Cursor, Windsurf và Codex CLI.",
+        heroLead: "Đừng đốt hạn mức Cloud AI Agent vào vòng lặp hàng loạt, log rác hay chạy lại từ đầu khi lỗi. VieForge chỉ tốn đúng <strong>1.488 token</strong> chi phí nền 1 lần mỗi phiên, nhưng giảm lượng token Cloud tiêu thụ thực tế tới <strong>11x–118x lần</strong> trên Antigravity, Claude Code, Cursor, Windsurf và Codex CLI.",
         ctaGithub: "Xem trên GitHub",
         ctaBench: "Xem bảng đo Token thật",
         ctaGuide: "Cài đặt cho người mới",
@@ -1812,10 +1813,10 @@
         diffLabel: "Tổng token Cloud thực chi cho lô 100 tài liệu + nén log CI 390 dòng + job 50 item bị ngắt:",
         diffBadTag: "Không dùng VieForge (Chỉ Cloud)",
         diffBadDesc: "Cloud Agent phải đọc từng tài liệu, toàn bộ log lỗi thô và chạy lại từ đầu khi bị sập.",
-        diffGoodTag: "Dùng VieForge (gồm 1.459 token nền)",
+        diffGoodTag: "Dùng VieForge (gồm 1.488 token nền)",
         diffGoodDesc: "Python + SQLite WAL + Ollama xử lý toàn bộ vòng lặp & nén log; Cloud chỉ đọc bản tóm tắt JSON gọn.",
         ecoLabel: "Tương thích mượt với hệ sinh thái AI Agent & Local LLM",
-        kpi1: "Chi phí nền 1 lần/phiên (SKILL.md 691 + AGENTS.md 448 + 5 MCP tools 320)",
+        kpi1: "Chi phí nền 1 lần/phiên (SKILL.md 691 + AGENTS.md 477 + 5 MCP tools 320)",
         kpi2: "Mức giảm thực ròng trên cả 3 khối lượng việc thật (đã cộng chi phí nền)",
         kpi3: "Mức giảm khi xử lý lô 100 tài liệu (23.662 → chỉ còn 200 token Cloud)",
         kpi4: "Chi phí chạy Tầng 2 Local (SQLite WAL tự nối tiếp $0 khi bị ngắt)",
@@ -1827,17 +1828,17 @@
         thVf: "Dùng VieForge (Cloud)",
         thFactor: "Giảm số lần",
         thSaved: "Tiết kiệm",
-        w0Name: "Chi phí nền 1 lần mỗi phiên (SKILL.md 691 + AGENTS.md 448 + MCP 320)",
+        w0Name: "Chi phí nền 1 lần mỗi phiên (SKILL.md 691 + AGENTS.md 477 + MCP 320)",
         w0Note: "Tính 1 lần",
         w1Name: "Phân loại & trích xuất JSON cho lô 100 tài liệu thực tế",
         w2Name: "Nén log CI / Pytest + Traceback lỗi dài 390 dòng",
         w3Name: "Job 50 item bị sập ở item 30/50 + chạy tiếp bằng Checkpoint SQLite",
-        wTotal: "TỔNG THỰC CHI (Đã cộng đủ 1.459 token chi phí nền)",
+        wTotal: "TỔNG THỰC CHI (Đã cộng đủ 1.488 token chi phí nền)",
         barCloudLabel: "Không dùng VieForge (Cloud Agent đọc từng tài liệu, log thô & chạy lại từ đầu)",
         barCloudVal: "52.732 token (100%)",
         scopeGuard: "<strong>Khiên Chống Ảo Giác Số Liệu (v0.6.0):</strong> Đồng hồ VieForge <em>chỉ đo</em> phần khối lượng đi qua công cụ/cầu nối của VieForge. Lịch sử hội thoại gửi lặp của IDE đóng, trợ lý con và token suy luận ẩn trên máy chủ (chế độ High/Thinking) không thể nhìn thấy từ máy cục bộ và luôn được <code>verify_telemetry_integrity()</code> gắn cờ cảnh báo minh bạch để không bị nhầm là tổng hạn mức cả máy.",
-        barVfLabel: "Dùng VieForge (đã bao gồm 1.459 token nền cố định)",
-        barVfVal: "3.114 token (5,9% — giảm 16,9x)",
+        barVfLabel: "Dùng VieForge (đã bao gồm 1.488 token nền cố định)",
+        barVfVal: "3.143 token (6,0% — giảm 16,8x)",
         kickerCalc: "Ước tính tương tác",
         calcTitle: "Máy tính Ước lượng Token & Chi phí Theo Khối lượng Của Bạn",
         calcSub: "Chọn nhanh cấu hình mẫu hoặc kéo thanh trượt theo khối lượng việc thực tế để xem mức tiết kiệm hàng tháng.",
@@ -1887,9 +1888,9 @@
         yes3: "Pipeline nhiều bước dễ bị ngắt giữa chừng — SQLite checkpoint giúp nối tiếp giá $0.",
         yes4: "Mở song song 2–4 dự án trên cùng 1 máy GPU 8 GB+ mà không bị tràn VRAM.",
         noTitle: "Ít tác dụng (Không cần bật VieForge)",
-        no1: "Hỏi đáp ngắn 1–2 câu hoặc sửa nhanh 1 file 50 dòng (1.459 token nền chưa kịp hoàn vốn).",
+        no1: "Hỏi đáp ngắn 1–2 câu hoặc sửa nhanh 1 file 50 dòng (1.488 token nền chưa kịp hoàn vốn).",
         no2: "Sáng tạo nội dung hoàn toàn mới mà từng câu chữ đều bắt buộc dùng model Cloud đầu bảng.",
-        no3: "<strong>Điểm hòa vốn:</strong> VieForge hoàn vốn 1.459 token nền chỉ sau <strong>1 lần nén log lỗi</strong> hoặc <strong>3–5 mục xử lý lô</strong>.",
+        no3: "<strong>Điểm hòa vốn:</strong> VieForge hoàn vốn 1.488 token nền chỉ sau <strong>1 lần nén log lỗi</strong> hoặc <strong>3–5 mục xử lý lô</strong>.",
         calcSupportNote: "Miễn phí vĩnh viễn (MIT). Giúp bạn tiết kiệm tiền API?",
         calcSupportCta: "Mời ly cà phê trên Ko-fi",
         footSupport: "Ủng hộ",
