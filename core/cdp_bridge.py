@@ -232,8 +232,8 @@ def _scan_process_cdp_ports() -> list[int]:
                 p = int(m.group(1))
                 if p not in ports:
                     ports.append(p)
-        except Exception:
-            pass
+        except (OSError, subprocess.SubprocessError, ValueError):
+            return ports
     else:
         try:
             out = subprocess.check_output(["ps", "-eo", "args"], text=True, timeout=5)
@@ -241,8 +241,8 @@ def _scan_process_cdp_ports() -> list[int]:
                 p = int(m.group(1))
                 if p not in ports:
                     ports.append(p)
-        except Exception:
-            pass
+        except (OSError, subprocess.SubprocessError, ValueError):
+            return ports
     return ports
 
 
@@ -405,7 +405,7 @@ class ThreeTierRouter:
         preferred_browser: Optional[str] = None,
     ) -> None:
         self.ollama_base_url = (
-            ollama_base_url or os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434")
+            ollama_base_url or os.getenv("OLLAMA_BASE_URL") or "http://127.0.0.1:11434"
         ).rstrip("/")
         if self.ollama_base_url.endswith("/v1"):
             self.ollama_base_url = self.ollama_base_url[:-3]
@@ -491,8 +491,8 @@ class ThreeTierRouter:
             if ext_h and ext_h.get("ok"):
                 ext_ready = int(ext_h.get("connected_count", 0)) > 0
                 ext_browsers = [str(b.get("browser", "")) for b in ext_h.get("browsers", [])]
-        except Exception:
-            pass
+        except (OSError, ValueError, ImportError):
+            ext_ready = False
         return {
             "tier0_local": True,
             "tier05_ollama": self.check_tier05_ollama(),

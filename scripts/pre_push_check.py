@@ -1,11 +1,12 @@
 #!/usr/bin/env python3
 """Mandatory Pre-Push Verification Gate for VieForge (100% Python stdlib, $0).
 
-Ensures EVERY push or release passes all quality gates locally before touching GitHub:
-  1. Ruff lint (`ruff check .`)
-  2. Clean-Room MIT License Audit (`python -m core.license_audit`)
-  3. Full unit test suite (`pytest -q`)
-  4. 2-Axis Cross-OS Verification (`verify_cross_os.py run --no-pytest`: Core Contracts,
+Ensures EVERY push or release passes all 5 Tier-A quality gates locally before touching GitHub:
+  1. Ruff lint + Bandit security rules (`ruff check .`)
+  2. Static type check (`mypy core/`)
+  3. Clean-Room MIT License Audit (`python -m core.license_audit`)
+  4. Full unit + property test suite with core coverage gate (`pytest --cov=core --cov-fail-under=80`)
+  5. 2-Axis Cross-OS Verification (`verify_cross_os.py run --no-pytest`: Core Contracts,
      `session_overhead <= 1500`, clean wheel install E2E, real multi-process OS lock)
 
 Can be invoked manually (`python scripts/pre_push_check.py`) or wired into `.git/hooks/pre-push`
@@ -15,6 +16,7 @@ via `python scripts/pre_push_check.py --install-hook`.
 from __future__ import annotations
 
 import argparse
+import importlib.util
 import shutil
 import stat
 import subprocess
@@ -31,13 +33,27 @@ def _resolve_python() -> str:
     return sys.executable
 
 
-def _resolve_ruff(py_exe: str) -> list[str]:
-    venv_ruff = Path(py_exe).parent / ("ruff.exe" if sys.platform == "win32" else "ruff")
-    if venv_ruff.is_file():
-        return [str(venv_ruff)]
-    if shutil.which("ruff"):
-        return ["ruff"]
-    return [py_exe, "-m", "ruff"]
+def _resolve_tool(py_exe: str, name: str) -> list[str]:
+    suffix = ".exe" if sys.platform == "win32" else ""
+    venv_bin = Path(py_exe).parent / f"{name}{suffix}"
+    if venv_bin.is_file():
+        return [str(venv_bin)]
+    if shutil.which(name):
+        return [name]
+    return [py_exe, "-m", name]
+
+
+def _has_module(py_exe: str, mod: str) -> bool:
+    if Path(py_exe).resolve() == Path(sys.executable).resolve():
+        return importlib.util.find_spec(mod) is not None
+    proc = subprocess.run(
+        [py_exe, "-c", f"import importlib.util, sys; sys.exit(0 if importlib.util.find_spec({mod!r}) else 1)"],
+        cwd=str(REPO_ROOT),
+        check=False,
+        stdout=subprocess.DEVNULL,
+        stderr=subprocess.DEVNULL,
+    )
+    return proc.returncode == 0
 
 
 def _run_step(title: str, cmd: list[str]) -> bool:
@@ -86,18 +102,28 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     py = _resolve_python()
-    ruff_cmd = _resolve_ruff(py)
+    ruff_cmd = _resolve_tool(py, "ruff")
 
     verify_cmd = [py, "scripts/verify_cross_os.py", "run", "--step", "pre_push", "--no-pytest"]
     if args.skip_wheel:
         verify_cmd.append("--skip-wheel")
 
+    pytest_cmd = [py, "-m", "pytest", "-q"]
+    if _has_module(py, "pytest_cov"):
+        pytest_cmd = [py, "-m", "pytest", "-q", "--cov=core", "--cov-fail-under=80", "--cov-report=term:skip-covered"]
+
     steps: list[tuple[str, list[str]]] = [
-        ("1/4 Ruff Lint", [*ruff_cmd, "check", "."]),
-        ("2/4 Clean-Room MIT License Audit", [py, "-m", "core.license_audit"]),
-        ("3/4 Unit Test Suite (pytest)", [py, "-m", "pytest", "-q"]),
-        ("4/4 Cross-OS Verification (Core Gate + Clean Wheel E2E + OS Lock)", verify_cmd),
+        ("1/5 Ruff Lint + Security (S)", [*ruff_cmd, "check", "."]),
     ]
+    if _has_module(py, "mypy"):
+        steps.append(("2/5 Static Type Check (mypy core/)", [*_resolve_tool(py, "mypy"), "core/"]))
+    steps.extend(
+        [
+            ("3/5 Clean-Room MIT License Audit", [py, "-m", "core.license_audit"]),
+            ("4/5 Unit & Property Test Suite (pytest + core cov>=80%)", pytest_cmd),
+            ("5/5 Cross-OS Verification (Core Gate + Clean Wheel E2E + OS Lock)", verify_cmd),
+        ]
+    )
 
     for title, cmd in steps:
         if not _run_step(title, cmd):

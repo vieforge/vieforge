@@ -403,7 +403,7 @@ def run_step_telemetry(
                 rec = json.loads(line)
                 if rec.get("leak_detected"):
                     vram_leaks += 1
-            except Exception:
+            except (json.JSONDecodeError, TypeError, AttributeError):
                 continue
     if vram_leaks > 0:
         findings.append(

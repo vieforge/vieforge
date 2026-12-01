@@ -13,7 +13,7 @@ import re
 import sys
 from dataclasses import asdict, dataclass, field
 from pathlib import Path
-from typing import Optional
+from typing import Any, Optional
 
 BANNED_CODE_PATTERNS: list[tuple[str, str, str]] = [
     (r"\bimport\s+depthflow\b|\bfrom\s+depthflow\b", "DepthFlow", "AGPL-3.0 (Code)"),
@@ -84,7 +84,7 @@ def run_license_audit(
     for fp in files_to_scan:
         try:
             text = fp.read_text(encoding="utf-8", errors="ignore")
-        except Exception:
+        except OSError:
             continue
         for lineno, line in enumerate(text.splitlines(), start=1):
             stripped = line.strip()
@@ -110,8 +110,9 @@ def run_license_audit(
 
     if check_installed_pkgs:
         for dist in ilm.distributions():
-            name = (dist.metadata.get("Name") or "").strip().lower()
-            lic_str = (dist.metadata.get("License") or "").strip().lower()
+            meta: Any = dist.metadata
+            name = str(meta.get("Name") or "").strip().lower()
+            lic_str = str(meta.get("License") or "").strip().lower()
             if name in BANNED_DIST_NAMES:
                 findings.append(
                     LicenseFinding(

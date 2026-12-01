@@ -11,7 +11,8 @@ TierForge Harness is designed as a **localhost-only, zero OS-mutation** develope
 
 | Version | Supported |
 | :--- | :---: |
-| `0.1.x` | Yes |
+| `0.6.x` | Yes |
+| `< 0.6.0` | No |
 
 ## Reporting a Vulnerability
 If you discover a security issue (e.g., command injection, path traversal, localhost bridge auth bypass, or license violation), please **do not** open a public issue with exploit details.

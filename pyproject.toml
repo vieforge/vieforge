@@ -43,7 +43,10 @@ mcp = [
 ]
 dev = [
   "hatchling>=1.25.0",
+  "hypothesis>=6.100.0",
+  "mypy>=1.11.0",
   "pytest>=8.0.0",
+  "pytest-cov>=5.0.0",
   "ruff>=0.6.0",
 ]
 
@@ -81,5 +84,13 @@ line-length = 120
 target-version = "py310"
 
 [tool.ruff.lint]
-select = ["E", "F", "I", "UP", "B", "C4", "SIM"]
-ignore = ["E402", "E501", "UP045", "UP035"]
+select = ["E", "F", "I", "UP", "B", "C4", "SIM", "S"]
+ignore = ["E402", "E501", "UP045", "UP035", "S101", "S310", "S603", "S607"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*.py" = ["S105", "S106", "S314"]
+
+[tool.mypy]
+python_version = "3.10"
+ignore_missing_imports = true
+warn_unused_ignores = false

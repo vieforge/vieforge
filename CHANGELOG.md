@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.6.0] - 2026-12-01
+
+### Added
+- **VieForge Lens Compact Bento UI & Honest Plan-Impact Telemetry (`plugins/vieforge-lens/ui/panel.html`, `scripts/mcp_server.py`, `scripts/savings_report.py`):** 2-column Bento layout with 5-language support (EN/VI/JA/DE/KO), honest 5h/7d/30d/all rolling windows, persisted user plan selector (`~/.tierforge/user_plan.json`), and Anti-Illusion Scope Guard badge (`integrity_audit`).
+- **Anti-Illusion Scope Guard in 30s Receipt & Japanese Docs (`scripts/savings_receipt_30s.py`, `README.ja.md`):** Added explicit `Scope Guard` scope disclosures across ASCII/Markdown/SVG/JSON receipts and aligned Japanese documentation with EN/VI.
+- **Tier-A P0/P1 Engineering Hardening (`scripts/mcp_server.py`, `core/extension_bridge.py`, `core/cost_tracker.py`, `core/llm_router.py`, `scripts/pre_push_check.py`, `pyproject.toml`, `.github/workflows/ci.yml`):**
+  - Wired `PolicyGuard` RBAC + `sandbox_root` enforcement into MCP `tool_run_trimmed_command`.
+  - Protected `POST /setup/launch-browser` with auth token or same-origin CSRF setup nonce, returned `413 Payload Too Large` on >1 MiB bodies, and bounded `ExtensionBridgeState._jobs`.
+  - Fixed TOCTOU race in cross-process `DAILY_USD_CAP` enforcement (atomic check-and-add inside `CrossProcessLock`) and wired `require_dry_run_for_paid` + `abort_on_consecutive_failures`.
+  - Added exponential backoff + jitter for transient HTTP 429/5xx/timeout errors and direct `VCRCassette` transport integration in `LLMRouter`.
+  - Added Ruff Bandit security rules (`S`), static type checking (`mypy core/`), Hypothesis property-based tests, coverage reporting (`pytest-cov`), and mandatory pre-push verification hook (`scripts/pre_push_check.py`).
+
+### Fixed
+- **Dockerfile Wheel Build Parity (`Dockerfile`):** Added missing `COPY plugins/ ./plugins/` matching `pyproject.toml` force-include assets, guarded by an automated fitness-function test.
+- **Windows CI Stability (`scripts/verify_cross_os.py`, `core/step_auditor.py`):** Added `ignore_cleanup_errors=True` for Windows temp cleanup and tuned clean-wheel subprocess timeouts.
+
 ## [0.5.0] - 2026-11-28
 
 ### Added

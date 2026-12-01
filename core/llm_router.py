@@ -21,6 +21,7 @@ from __future__ import annotations
 import hashlib
 import json
 import os
+import random
 import re
 import sqlite3
 import time
@@ -34,7 +35,10 @@ from pathlib import Path
 from typing import Any, Callable, Iterator
 
 from core.concurrency import OllamaLeaseManager
+from core.vcr_replay import VCRCassette, VCRMode
 from core.vram_manager import unload_ollama_model
+
+_RETRYABLE_HTTP_CODES = frozenset({429, 500, 502, 503, 504})
 
 CODE_FENCE_RE = re.compile(r"```(?:json)?\s*(.*?)\s*```", re.DOTALL | re.IGNORECASE)
 THINK_BLOCK_RE = re.compile(r"<think>.*?</think>", re.DOTALL | re.IGNORECASE)
@@ -313,8 +317,13 @@ class LLMRouter:
         cache_db_path: Path | str | None = None,
         provider: str | None = None,
         auto_discover: bool = False,
+        max_network_retries: int | None = None,
+        backoff_base_sec: float = 0.25,
+        vcr_cassette: VCRCassette | Path | str | None = None,
+        vcr_mode: VCRMode = "auto",
+        _sleeper: Callable[[float], None] = time.sleep,
     ) -> None:
-        raw_provider = (provider or os.getenv("TIERFORGE_LLM_PROVIDER", "")).strip().lower()
+        raw_provider = (provider or os.getenv("TIERFORGE_LLM_PROVIDER") or "").strip().lower()
         preset: ProviderPreset | None = None
         discovered: dict[str, Any] | None = None
 
@@ -377,6 +386,23 @@ class LLMRouter:
         self._active_keep_alive: int | str | None = None
         self.mock = mock
         self.mock_handler = mock_handler
+        self.max_network_retries = max(
+            0,
+            int(
+                max_network_retries
+                if max_network_retries is not None
+                else os.getenv("TIERFORGE_LLM_NETWORK_RETRIES", "2")
+            ),
+        )
+        self.backoff_base_sec = max(0.0, float(backoff_base_sec))
+        self._sleeper = _sleeper
+        if isinstance(vcr_cassette, VCRCassette):
+            self.vcr_cassette: VCRCassette | None = vcr_cassette
+        elif vcr_cassette is not None:
+            self.vcr_cassette = VCRCassette(vcr_cassette, mode=vcr_mode)
+        else:
+            env_vcr = os.getenv("TIERFORGE_VCR_CASSETTE", "").strip()
+            self.vcr_cassette = VCRCassette(env_vcr, mode=vcr_mode) if env_vcr else None
         raw_cache = cache_db_path or os.getenv("TIERFORGE_LLM_CACHE_DB")
         self.cache_db_path: Path | None = Path(raw_cache).expanduser() if raw_cache else None
         if self.cache_db_path is not None:
@@ -429,15 +455,64 @@ class LLMRouter:
             return self._active_keep_alive
         return self.default_keep_alive
 
+    def _retry_delay_sec(self, attempt: int, retry_after_header: str | None = None) -> float:
+        if retry_after_header:
+            try:
+                parsed = float(retry_after_header.strip())
+                if parsed >= 0:
+                    return min(parsed, 10.0)
+            except ValueError:
+                pass
+        cap = min(10.0, self.backoff_base_sec * (2**attempt))
+        return random.uniform(0.0, cap) if cap > 0 else 0.0  # noqa: S311
+
+    def _post_json_http(self, url: str, payload: dict[str, Any], headers: dict[str, str]) -> dict[str, Any]:
+        encoded = json.dumps(payload).encode("utf-8")
+        last_exc: Exception | None = None
+        for attempt in range(self.max_network_retries + 1):
+            req = urllib.request.Request(url, data=encoded, headers=headers, method="POST")
+            try:
+                with urllib.request.urlopen(req, timeout=self.timeout_sec) as resp:
+                    return json.loads(resp.read().decode("utf-8", errors="replace"))
+            except urllib.error.HTTPError as exc:
+                if exc.code in _RETRYABLE_HTTP_CODES and attempt < self.max_network_retries:
+                    retry_after = exc.headers.get("Retry-After") if exc.headers else None
+                    delay = self._retry_delay_sec(attempt, retry_after)
+                    if delay > 0:
+                        self._sleeper(delay)
+                    last_exc = exc
+                    continue
+                raise
+            except TimeoutError as exc:
+                if attempt < self.max_network_retries:
+                    delay = self._retry_delay_sec(attempt)
+                    if delay > 0:
+                        self._sleeper(delay)
+                    last_exc = exc
+                    continue
+                raise urllib.error.URLError(str(exc)) from exc
+            except urllib.error.URLError as exc:
+                if isinstance(exc.reason, TimeoutError) and attempt < self.max_network_retries:
+                    delay = self._retry_delay_sec(attempt)
+                    if delay > 0:
+                        self._sleeper(delay)
+                    last_exc = exc
+                    continue
+                raise
+        if last_exc is not None:
+            raise last_exc
+        raise RuntimeError(f"Unexpected empty retry loop for {url}")
+
     def _post_json(self, url: str, payload: dict[str, Any], headers: dict[str, str]) -> dict[str, Any]:
-        req = urllib.request.Request(
-            url,
-            data=json.dumps(payload).encode("utf-8"),
-            headers=headers,
-            method="POST",
-        )
-        with urllib.request.urlopen(req, timeout=self.timeout_sec) as resp:
-            return json.loads(resp.read().decode("utf-8", errors="replace"))
+        if self.vcr_cassette is not None:
+            vcr_req = {"url": url, "payload": payload}
+            return self.vcr_cassette.call(
+                provider=self.provider,
+                model=self.model,
+                request_payload=vcr_req,
+                live_fn=lambda _req: self._post_json_http(url, payload, headers),
+            )
+        return self._post_json_http(url, payload, headers)
 
     def _generate_openai(
         self,

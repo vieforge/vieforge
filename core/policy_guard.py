@@ -45,8 +45,8 @@ DANGEROUS_COMMAND_TOKENS = (
     "rm -rf /",
     "format c:",
     "reg delete",
-    "netsh ",  # noqa: VCM-010
-    "sc config",  # noqa: VCM-010
+    "netsh ",
+    "sc config",
     "mkfs.",
     "dd if=",
 )

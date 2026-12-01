@@ -131,16 +131,17 @@ def unload_ollama_model(
         or os.getenv("SCRIPT_LLM_MODEL")
         or os.getenv("OLLAMA_MODEL", "qwen2.5:7b")
     )
-    base_url = (
+    resolved_url = (
         base_url
         or os.getenv("TIERFORGE_LLM_BASE_URL")
-        or os.getenv("OLLAMA_BASE_URL", "http://127.0.0.1:11434")
+        or os.getenv("OLLAMA_BASE_URL")
+        or "http://127.0.0.1:11434"
     ).rstrip("/")
-    if base_url.endswith("/v1"):
-        base_url = base_url[:-3]
+    if resolved_url.endswith("/v1"):
+        resolved_url = resolved_url[:-3]
     try:
         status = _post_json(
-            f"{base_url}/api/generate",
+            f"{resolved_url}/api/generate",
             {"model": model, "keep_alive": 0},
             timeout=timeout,
         )
@@ -171,10 +172,10 @@ def free_comfyui_vram(
     timeout: float = 10.0,
 ) -> bool:
     """Ask local ComfyUI server to unload models and free CUDA cache."""
-    base_url = (base_url or os.getenv("COMFYUI_BASE_URL", "http://127.0.0.1:8188")).rstrip("/")
+    resolved_comfy = (base_url or os.getenv("COMFYUI_BASE_URL") or "http://127.0.0.1:8188").rstrip("/")
     try:
         status = _post_json(
-            f"{base_url}/free",
+            f"{resolved_comfy}/free",
             {"unload_models": True, "free_memory": True},
             timeout=timeout,
         )

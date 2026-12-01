@@ -552,7 +552,8 @@ def _make_handler(state: ExtensionBridgeState):
             if route == "/extension/heartbeat":
                 cid = str(body.get("client_id") or "default")
                 browser = str(body.get("browser") or "chromium")
-                tabs = body.get("tabs") if isinstance(body.get("tabs"), list) else []
+                raw_tabs = body.get("tabs")
+                tabs: list[str] = [str(t) for t in raw_tabs] if isinstance(raw_tabs, list) else []
                 next_job = state.register_heartbeat(cid, browser, tabs)
                 self._send_json(200, {"ok": True, "job": next_job})
                 return

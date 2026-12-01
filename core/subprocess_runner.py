@@ -13,7 +13,7 @@ import subprocess
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any, Mapping, Sequence
 
 from core.concurrency import exclusive_gpu_lock
 from core.output_trimmer import trim_output
@@ -32,8 +32,8 @@ _SECRET_ENV_KEY_RE = re.compile(
 
 
 def sanitize_child_env(
-    base_env: dict[str, str],
-    explicit_overrides: dict[str, str] | None = None,
+    base_env: Mapping[str, str],
+    explicit_overrides: Mapping[str, str] | None = None,
     *,
     strip_secrets: bool = True,
 ) -> dict[str, str]:

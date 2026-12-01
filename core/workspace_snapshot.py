@@ -21,7 +21,7 @@ import uuid
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Any
+from typing import Any, Sequence
 
 from core.concurrency import atomic_write_json
 
@@ -101,7 +101,7 @@ class WorkspaceSnapshotManager:
 
     def create_snapshot(
         self,
-        files: list[Path | str],
+        files: Sequence[Path | str],
         *,
         label: str = "manual",
         note: str = "",

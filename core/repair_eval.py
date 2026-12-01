@@ -1,8 +1,8 @@
-"""Offline 15-Case Self-Healing Eval Suite & Recurring Lesson Harvester ($0, 100% stdlib, MIT).
+"""Offline 16-Case Self-Healing Eval Suite & Recurring Lesson Harvester ($0, 100% stdlib, MIT).
 
 Measures VieForge's real debugging, fault localization, patch safety, approval-gate,
 rollback, impact-guard, and sandbox capabilities in < 1 second at $0:
-  - `run_repair_eval_suite()` : Executes 15 deterministic isolated scenarios in a tempdir
+  - `run_repair_eval_suite()` : Executes 16 deterministic isolated scenarios in a tempdir
     and reports pass rate, localization token efficiency, and ErrorMemory recall latency.
   - `harvest_recurring_lessons(repo_roots)` : Scans project-local `.vieforge/error_memory.db`
     and optional `qa_feedback.jsonl` logs to surface anonymized recurring failure patterns

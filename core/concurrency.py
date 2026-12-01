@@ -17,13 +17,14 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 import tempfile
 import time
 from contextlib import contextmanager, suppress
 from pathlib import Path
 from typing import Any, Iterator
 
-if os.name == "nt":
+if sys.platform == "win32":
     import msvcrt
 else:  # pragma: no cover - POSIX path
     import fcntl
@@ -68,7 +69,7 @@ class CrossProcessLock:
         deadline = time.monotonic() + self.timeout_sec
         while True:
             try:
-                if os.name == "nt":
+                if sys.platform == "win32":
                     fh.seek(0)
                     if self.lock_path.stat().st_size == 0:
                         fh.write(b"0")
@@ -91,7 +92,7 @@ class CrossProcessLock:
         if self._fh is None:
             return
         try:
-            if os.name == "nt":
+            if sys.platform == "win32":
                 self._fh.seek(0)
                 msvcrt.locking(self._fh.fileno(), msvcrt.LK_UNLCK, 1)
             else:  # pragma: no cover - POSIX path

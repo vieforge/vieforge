@@ -266,15 +266,15 @@ def extract_symbol_context(
 
             best_node: ast.AST | None = None
             best_span = total_lines + 1
-            for node in ast.walk(tree):
-                if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-                    n_start = getattr(node, "lineno", 0)
-                    n_end = getattr(node, "end_lineno", n_start) or n_start
+            for walk_node in ast.walk(tree):
+                if isinstance(walk_node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                    n_start = getattr(walk_node, "lineno", 0)
+                    n_end = getattr(walk_node, "end_lineno", n_start) or n_start
                     if n_start <= clamped_line <= n_end:
                         span = n_end - n_start
                         if span < best_span:
                             best_span = span
-                            best_node = node
+                            best_node = walk_node
 
             if best_node is not None:
                 symbol_name = getattr(best_node, "name", "<unknown>")
