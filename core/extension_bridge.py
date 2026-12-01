@@ -23,6 +23,8 @@ from typing import Any, Optional
 
 DEFAULT_BRIDGE_HOST = "127.0.0.1"
 DEFAULT_BRIDGE_PORT = 19876
+MAX_BODY_BYTES = 1_048_576
+DEFAULT_MAX_JOBS = 500
 
 SETUP_WIZARD_HTML = """<!doctype html>
 <html lang="en">
@@ -146,7 +148,9 @@ SETUP_WIZARD_HTML = """<!doctype html>
       btn.disabled = true;
       try {
         const r = await fetch('/setup/launch-browser', {
-          method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({service: 'gemini'})
+          method: 'POST',
+          headers: {'Content-Type': 'application/json', 'X-TierForge-Setup-Nonce': '__TIERFORGE_SETUP_NONCE__'},
+          body: JSON.stringify({service: 'gemini'})
         });
         const d = await r.json();
         out.textContent = d.ok ? ('Opened ' + d.browser + ' at ' + d.cdp_url) : ('Error: ' + (d.error || 'unknown'));
@@ -267,10 +271,13 @@ class ExtensionBridgeState:
         browser_ttl_sec: float = 15.0,
         allow_auto_pair: bool = True,
         offload_log_path: Path | str | None = None,
+        max_jobs: int = DEFAULT_MAX_JOBS,
     ) -> None:
         self.token = token
         self.browser_ttl_sec = browser_ttl_sec
         self.allow_auto_pair = allow_auto_pair
+        self.max_jobs = max(1, int(max_jobs))
+        self.setup_nonce: str = secrets.token_urlsafe(16)
         self.offload_log_path: Path | None = (
             Path(offload_log_path).expanduser()
             if offload_log_path is not None
@@ -280,6 +287,26 @@ class ExtensionBridgeState:
         self._lock = threading.Lock()
         self._browsers: dict[str, ConnectedBrowser] = {}
         self._jobs: dict[str, BridgeJob] = {}
+
+    def _prune_jobs_locked(self) -> None:
+        """Keep `_jobs` strictly bounded to `self.max_jobs` (evicting oldest completed jobs first)."""
+        if len(self._jobs) <= self.max_jobs:
+            return
+        completed = sorted(
+            (j for j in self._jobs.values() if j.status in ("done", "error")),
+            key=lambda j: j.created_at,
+        )
+        for j in completed:
+            if len(self._jobs) <= self.max_jobs:
+                return
+            self._jobs.pop(j.job_id, None)
+        if len(self._jobs) <= self.max_jobs:
+            return
+        oldest = sorted(self._jobs.values(), key=lambda j: j.created_at)
+        for j in oldest:
+            if len(self._jobs) <= self.max_jobs:
+                return
+            self._jobs.pop(j.job_id, None)
 
     def try_pair_origin(self, origin: str) -> tuple[bool, str]:
         """Trust-On-First-Use (TOFU) pinning: lock pairing to the first valid Extension Origin."""
@@ -338,6 +365,7 @@ class ExtensionBridgeState:
         job = BridgeJob(job_id=job_id, service=service.lower().strip(), prompt=prompt)
         with self._lock:
             self._jobs[job_id] = job
+            self._prune_jobs_locked()
         return job
 
     def complete_job(self, job_id: str, *, ok: bool, response_text: str = "", error: str = "") -> bool:
@@ -352,6 +380,7 @@ class ExtensionBridgeState:
             if ok:
                 recorded = (job.service, job.prompt, response_text, job.job_id)
             job.done_event.set()
+            self._prune_jobs_locked()
         if recorded is not None and self.offload_log_path is not None:
             record_bridge_offload(
                 recorded[0],
@@ -404,11 +433,22 @@ def _make_handler(state: ExtensionBridgeState):
             got = self.headers.get("X-TierForge-Token", "").strip()
             return secrets.compare_digest(got, state.token)
 
-        def _drain_body(self) -> bytes:
-            length = int(self.headers.get("Content-Length", "0") or "0")
+        def _drain_body(self) -> tuple[bytes, bool]:
+            try:
+                length = int(self.headers.get("Content-Length", "0") or "0")
+            except ValueError:
+                return b"", False
             if length <= 0:
-                return b""
-            return self.rfile.read(min(length, 1_048_576))
+                return b"", False
+            if length > MAX_BODY_BYTES:
+                remaining = length
+                while remaining > 0:
+                    chunk = self.rfile.read(min(remaining, 65_536))
+                    if not chunk:
+                        break
+                    remaining -= len(chunk)
+                return b"", True
+            return self.rfile.read(length), False
 
         def _parse_json_bytes(self, raw: bytes) -> dict[str, Any]:
             if not raw:
@@ -417,7 +457,8 @@ def _make_handler(state: ExtensionBridgeState):
             return data if isinstance(data, dict) else {}
 
         def _read_json(self) -> dict[str, Any]:
-            return self._parse_json_bytes(self._drain_body())
+            raw, _ = self._drain_body()
+            return self._parse_json_bytes(raw)
 
         def _send_html(self, status: int, html: str) -> None:
             raw = html.encode("utf-8")
@@ -433,7 +474,8 @@ def _make_handler(state: ExtensionBridgeState):
         def do_GET(self) -> None:  # noqa: N802
             route = self.path.split("?")[0]
             if route in ("/", "/setup"):
-                self._send_html(200, SETUP_WIZARD_HTML)
+                rendered = SETUP_WIZARD_HTML.replace("__TIERFORGE_SETUP_NONCE__", state.setup_nonce)
+                self._send_html(200, rendered)
                 return
             if route == "/health":
                 self._send_json(200, state.health_payload())
@@ -442,14 +484,29 @@ def _make_handler(state: ExtensionBridgeState):
 
         def do_POST(self) -> None:  # noqa: N802
             route = self.path.split("?")[0]
-            # Always drain POST body before any early 401/403/200 return so TCP never resets on Windows/POSIX
-            raw_body = self._drain_body()
+            # Always drain POST body before any early 401/403/413/200 return so TCP never resets on Windows/POSIX
+            raw_body, too_large = self._drain_body()
+            if too_large:
+                self._send_json(
+                    413,
+                    {"ok": False, "error": "payload_too_large", "max_bytes": MAX_BODY_BYTES},
+                )
+                return
 
-            # 1-Click Layer-2 browser launch from local /setup wizard (localhost same-origin only)
+            # 1-Click Layer-2 browser launch: requires valid X-TierForge-Token OR same-origin /setup CSRF nonce
             if route == "/setup/launch-browser":
                 origin = self.headers.get("Origin", "")
                 if origin and not origin.startswith(("http://127.0.0.1:", "http://localhost:")):
                     self._send_json(403, {"ok": False, "error": "localhost_origin_required"})
+                    return
+                nonce = self.headers.get("X-TierForge-Setup-Nonce", "").strip()
+                valid_wizard = (
+                    bool(nonce)
+                    and secrets.compare_digest(nonce, state.setup_nonce)
+                    and origin.startswith(("http://127.0.0.1:", "http://localhost:"))
+                )
+                if not (self._check_auth() or valid_wizard):
+                    self._send_json(401, {"ok": False, "error": "unauthorized"})
                     return
                 try:
                     body = self._parse_json_bytes(raw_body)

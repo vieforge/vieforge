@@ -20,6 +20,7 @@ COPY config/ ./config/
 COPY skills/ ./skills/
 COPY examples/ ./examples/
 COPY extensions/ ./extensions/
+COPY plugins/ ./plugins/
 
 RUN pip install --upgrade pip && pip install ".[mcp]"
 

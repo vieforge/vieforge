@@ -170,6 +170,7 @@ class CostTracker:
         pricing_path: Path | None = None,
         daily_spend_path: Path | None = None,
         budget_limits_path: Path | None = None,
+        enforce_dry_run_gate: bool = False,
     ) -> None:
         self.job_id = job_id
         self.pricing = load_pricing(pricing_path)
@@ -184,6 +185,15 @@ class CostTracker:
         self.require_approval_above_usd = float(
             self.limits.get("require_approval_above_usd", 1.0)
         )
+        self.require_dry_run_for_paid = bool(
+            self.limits.get("require_dry_run_for_paid", True)
+        )
+        self.abort_on_consecutive_failures = max(
+            1, int(self.limits.get("abort_on_consecutive_failures", 5))
+        )
+        self.enforce_dry_run_gate = bool(enforce_dry_run_gate)
+        self.dry_run_completed: bool = False
+        self.consecutive_failures: int = 0
         env_job = os.getenv("TIERFORGE_MAX_JOB_USD") or os.getenv("MAX_JOB_USD")
         self.max_job_usd = (
             max_job_usd
@@ -208,9 +218,15 @@ class CostTracker:
         data = json.loads(self.daily_spend_path.read_text(encoding="utf-8"))
         return float(data.get(self._today_key(), 0.0))
 
-    def _add_today_spend_usd(self, delta_usd: float) -> None:
+    def _reserve_and_add_today_spend_usd(self, delta_usd: float) -> None:
+        """Atomically verify DAILY_USD_CAP and commit spend inside CrossProcessLock (no TOCTOU)."""
         if delta_usd <= 0:
             return
+        projected_job = round(self.total_usd + delta_usd, 6)
+        if projected_job > self.max_job_usd:
+            raise BudgetExceededError(
+                f"MAX_JOB_USD BREACHED: projected ${projected_job:.3f} > ${self.max_job_usd:.2f}"
+            )
         self.daily_spend_path.parent.mkdir(parents=True, exist_ok=True)
         lock_path = self.daily_spend_path.with_suffix(self.daily_spend_path.suffix + ".lock")
         with CrossProcessLock(lock_path, timeout_sec=10.0):
@@ -220,8 +236,17 @@ class CostTracker:
                 else {}
             )
             key = self._today_key()
-            data[key] = round(float(data.get(key, 0.0)) + delta_usd, 4)
+            current_today = float(data.get(key, 0.0))
+            projected_day = round(current_today + delta_usd, 6)
+            if projected_day > self.daily_usd_cap:
+                raise BudgetExceededError(
+                    f"DAILY_USD_CAP BREACHED: projected daily ${projected_day:.3f} > ${self.daily_usd_cap:.2f}"
+                )
+            data[key] = round(current_today + delta_usd, 4)
             atomic_write_json(self.daily_spend_path, data)
+
+    def _add_today_spend_usd(self, delta_usd: float) -> None:
+        self._reserve_and_add_today_spend_usd(delta_usd)
 
     @property
     def total_usd(self) -> float:
@@ -269,6 +294,7 @@ class CostTracker:
             )
 
         requires_approval = base > self.require_approval_above_usd
+        self.dry_run_completed = True
         return DryRunEstimate(
             provider=provider,
             item_count=item_count,
@@ -322,13 +348,39 @@ class CostTracker:
             log_reduction_pct=log_pct,
         )
 
+    def assert_dry_run_ready(self, upcoming_cost_usd: float) -> None:
+        if (
+            upcoming_cost_usd > 0
+            and self.require_dry_run_for_paid
+            and not self.dry_run_completed
+        ):
+            raise BudgetExceededError(
+                "DRY_RUN_REQUIRED: call estimate_dry_run() before committing paid spend."
+            )
+
+    def record_failure(self, reason: str = "") -> int:
+        """Track consecutive failures and abort once `abort_on_consecutive_failures` is reached."""
+        self.consecutive_failures += 1
+        if self.consecutive_failures >= self.abort_on_consecutive_failures:
+            detail = f" ({reason})" if reason else ""
+            raise BudgetExceededError(
+                f"CONSECUTIVE_FAILURES BREACHED: {self.consecutive_failures}/"
+                f"{self.abort_on_consecutive_failures} consecutive failures{detail}"
+            )
+        return self.consecutive_failures
+
+    def reset_failures(self) -> None:
+        self.consecutive_failures = 0
+
     def check_budget_before_spend(self, upcoming_cost_usd: float) -> None:
-        projected_job = self.total_usd + upcoming_cost_usd
+        if self.enforce_dry_run_gate:
+            self.assert_dry_run_ready(upcoming_cost_usd)
+        projected_job = round(self.total_usd + upcoming_cost_usd, 6)
         if projected_job > self.max_job_usd:
             raise BudgetExceededError(
                 f"MAX_JOB_USD BREACHED: projected ${projected_job:.3f} > ${self.max_job_usd:.2f}"
             )
-        projected_day = self.get_today_spend_usd() + upcoming_cost_usd
+        projected_day = round(self.get_today_spend_usd() + upcoming_cost_usd, 6)
         if projected_day > self.daily_usd_cap:
             raise BudgetExceededError(
                 f"DAILY_USD_CAP BREACHED: projected daily ${projected_day:.3f} > ${self.daily_usd_cap:.2f}"
@@ -345,8 +397,10 @@ class CostTracker:
         notes: str = "",
     ) -> None:
         if cost_usd > 0:
-            self.check_budget_before_spend(cost_usd)
-            self._add_today_spend_usd(cost_usd)
+            if self.enforce_dry_run_gate:
+                self.assert_dry_run_ready(cost_usd)
+            self._reserve_and_add_today_spend_usd(cost_usd)
+        self.reset_failures()
         self.events.append(
             CostEvent(
                 stage=stage,

@@ -33,6 +33,7 @@ from core.impact_guard import assess_impact
 from core.llm_router import LLMRouter
 from core.output_trimmer import compact_job_summary, trim_output
 from core.paths import default_data_dir
+from core.policy_guard import PolicyGuard
 from core.repair_loop import RepairLoopManager
 from core.repo_map import build_repo_map
 from core.state_db import StateDB, compute_input_hash, scoped_job_id
@@ -64,8 +65,10 @@ def tool_run_trimmed_command(
     cwd: str = "",
     timeout_sec: float = 120.0,
     max_lines: int = 60,
+    role: str = "",
+    sandbox_root: str = "",
 ) -> str:
-    """Run a shell command in an isolated child process and return trimmed stdout/stderr + savings."""
+    """Run a shell command in an isolated child process guarded by PolicyGuard & sandbox_root."""
     raw_parts = shlex.split(command, posix=(os.name != "nt"))
     parts = [
         p[1:-1] if len(p) >= 2 and p[0] == p[-1] and p[0] in ('"', "'") else p
@@ -73,12 +76,48 @@ def tool_run_trimmed_command(
     ]
     if not parts:
         return compact_job_summary({"error": "Empty command."})
-    res = run_isolated(
-        parts,
-        cwd=cwd or str(REPO_ROOT),
-        timeout_sec=timeout_sec,
-        max_output_lines=max_lines,
+
+    effective_cwd = cwd or str(REPO_ROOT)
+    effective_role = (role or os.getenv("TIERFORGE_MCP_ROLE", "developer")).strip() or "developer"
+    guard = PolicyGuard()
+    decision = guard.authorize(
+        role=effective_role,
+        action="run_trimmed_command",
+        actor="mcp-worker",
+        command=command,
+        metadata={"cwd": effective_cwd},
     )
+    if not decision.allowed:
+        return compact_job_summary(
+            {
+                "error": "policy_denied",
+                "reason": decision.reason,
+                "role": decision.role,
+                "returncode": 126,
+            }
+        )
+
+    effective_sandbox = (
+        sandbox_root.strip()
+        or os.getenv("TIERFORGE_MCP_SANDBOX_ROOT", "").strip()
+        or effective_cwd
+    )
+    try:
+        res = run_isolated(
+            parts,
+            cwd=effective_cwd,
+            timeout_sec=timeout_sec,
+            max_output_lines=max_lines,
+            sandbox_root=effective_sandbox,
+        )
+    except PermissionError as exc:
+        return compact_job_summary(
+            {
+                "error": "sandbox_violation",
+                "reason": str(exc),
+                "returncode": 126,
+            }
+        )
     return compact_job_summary(res.to_dict())
 
 
