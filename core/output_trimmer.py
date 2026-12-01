@@ -380,27 +380,37 @@ def trim_output(
     tb_trimmed = tb_trimmed or py_tb_trimmed
 
     if len(lines) > max_lines:
-        head_n = max(4, max_lines // 3)
-        tail_n = max(5, max_lines - head_n - 1)
-        middle = lines[head_n : len(lines) - tail_n]
-
-        # Retain high-signal error lines from the omitted middle so root causes are never lost
-        max_retained = max(2, min(8, max_lines // 5))
-        retained_errors = [ln for ln in middle if HIGH_SIGNAL_ERROR_RE.search(ln)][:max_retained]
-        if retained_errors:
-            head_n = max(3, head_n - len(retained_errors) // 2)
-            tail_n = max(4, max_lines - head_n - len(retained_errors) - 2)
-            middle_count = max(0, len(lines) - head_n - tail_n - len(retained_errors))
-            lines = (
-                lines[:head_n]
-                + [f"[... {middle_count} non-error lines omitted; {len(retained_errors)} key error lines retained ...]"]
-                + retained_errors
-                + ["[... end of retained error lines ...]"]
-                + lines[-tail_n:]
-            )
+        budget = max(1, max_lines)
+        if budget <= 2:
+            lines = lines[-budget:]
         else:
-            omitted = len(lines) - head_n - tail_n
-            lines = lines[:head_n] + [f"[... {omitted} lines omitted ...]"] + lines[-tail_n:]
+            avail = budget - 1
+            head_n = max(1, min(max(1, budget // 3), avail - 1))
+            tail_n = max(1, avail - head_n)
+            middle = lines[head_n : len(lines) - tail_n]
+
+            # Retain high-signal error lines from the omitted middle so root causes are never lost
+            max_retained = min(max(0, avail - 4), max(2, min(8, budget // 5)))
+            retained_errors = (
+                [ln for ln in middle if HIGH_SIGNAL_ERROR_RE.search(ln)][:max_retained]
+                if max_retained > 0
+                else []
+            )
+            if retained_errors:
+                rem = max(2, avail - len(retained_errors) - 1)
+                head_n = max(1, min(head_n, rem - 1))
+                tail_n = max(1, rem - head_n)
+                middle_count = max(0, len(lines) - head_n - tail_n - len(retained_errors))
+                lines = (
+                    lines[:head_n]
+                    + [f"[... {middle_count} non-error lines omitted; {len(retained_errors)} key error lines retained ...]"]
+                    + retained_errors
+                    + ["[... end of retained error lines ...]"]
+                    + lines[-tail_n:]
+                )
+            else:
+                omitted = max(1, len(lines) - head_n - tail_n)
+                lines = lines[:head_n] + [f"[... {omitted} lines omitted ...]"] + lines[-tail_n:]
         truncated = True
 
     text = "\n".join(lines).strip()
@@ -409,10 +419,18 @@ def trim_output(
         text, secrets_redacted = redact_secrets_text(text)
 
     if len(text) > max_chars:
-        head_c = max(200, max_chars // 3)
-        tail_c = max(200, max_chars - head_c - 40)
-        omitted_c = len(text) - head_c - tail_c
-        text = f"{text[:head_c]}\n[... {omitted_c} chars omitted ...]\n{text[-tail_c:]}"
+        char_budget = max(1, max_chars)
+        if char_budget < 80:
+            text = text[:char_budget]
+        else:
+            avail_c = max(2, char_budget - 40)
+            head_c = max(1, avail_c // 3)
+            tail_c = max(1, avail_c - head_c)
+            if head_c + tail_c < len(text):
+                omitted_c = len(text) - head_c - tail_c
+                text = f"{text[:head_c]}\n[... {omitted_c} chars omitted ...]\n{text[-tail_c:]}"
+            else:
+                text = text[:char_budget]
         truncated = True
 
     trimmed_chars = len(text)

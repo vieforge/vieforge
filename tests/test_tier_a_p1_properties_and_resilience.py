@@ -33,8 +33,9 @@ def test_property_trim_output_never_crashes_and_respects_bounds(
     res = trim_output(raw, max_lines=max_lines, max_chars=max_chars)
     assert res.raw_chars == len(raw)
     assert res.trimmed_chars == len(res.text)
-    # Trimmed text stays bounded (allowing a small suffix notice when truncated)
-    assert res.trimmed_chars <= max(len(raw), max_chars) + 200
+    assert "[... -" not in res.text
+    # Trimmed text stays strictly bounded near max_chars (never inflated by negative omission)
+    assert res.trimmed_chars <= max(len(raw), max_chars) + 60
     assert 0.0 <= res.saved_pct <= 100.0
 
 
