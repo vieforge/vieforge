@@ -19,6 +19,7 @@ import os
 import shlex
 import sys
 import time
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
@@ -479,14 +480,47 @@ def _compact_window_balance(totals: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+VALID_WINDOWS = ("5h", "7d", "30d", "all")
+
+
+def _resolve_panel_target(project_dir: str = "") -> Path:
+    """Resolve the active project root (avoiding falling into a bare `data/` subdir)."""
+    if project_dir:
+        return Path(project_dir).expanduser().resolve()
+    cwd = Path.cwd().resolve()
+    if (cwd / "data").is_dir():
+        return cwd
+    data_dir = default_data_dir().resolve()
+    parent = data_dir.parent
+    if data_dir.name == "data" and (
+        (parent / ".vieforge").is_dir()
+        or (parent / "pyproject.toml").is_file()
+        or (parent / "core").is_dir()
+    ):
+        return parent
+    return data_dir
+
+
+def _normalize_window(win: str, plan_id: str = "") -> str:
+    clean = (win or "").strip().lower()
+    if clean in VALID_WINDOWS:
+        return clean
+    preset = DEFAULT_USER_PLANS.get(plan_id)
+    if preset and preset.get("window") in VALID_WINDOWS:
+        return str(preset["window"])
+    return "7d"
+
+
 def load_user_plan(plan_path: Path | None = None) -> dict[str, Any]:
     """Load the user's configured subscription/API token quota from ~/.tierforge/user_plan.json or env."""
     env_q = os.getenv("TIERFORGE_USER_QUOTA_TOKENS", "").strip()
     if env_q.isdigit() and int(env_q) >= 10_000:
+        plan_id = os.getenv("TIERFORGE_USER_PLAN_ID", "custom").strip() or "custom"
         return {
-            "plan_id": os.getenv("TIERFORGE_USER_PLAN_ID", "custom").strip() or "custom",
+            "plan_id": plan_id,
             "plan_label": os.getenv("TIERFORGE_USER_PLAN_LABEL", "Custom Plan").strip() or "Custom Plan",
             "quota_tokens": int(env_q),
+            "window": _normalize_window(os.getenv("TIERFORGE_USER_PLAN_WINDOW", ""), plan_id),
             "source": "env",
         }
     p = plan_path or USER_PLAN_PATH
@@ -495,10 +529,12 @@ def load_user_plan(plan_path: Path | None = None) -> dict[str, Any]:
             raw = json.loads(p.read_text(encoding="utf-8"))
             q = int(raw.get("quota_tokens", 0) or 0)
             if q >= 10_000:
+                pid = str(raw.get("plan_id") or "custom")
                 return {
-                    "plan_id": str(raw.get("plan_id") or "custom"),
+                    "plan_id": pid,
                     "plan_label": str(raw.get("plan_label") or "Custom Plan"),
                     "quota_tokens": q,
+                    "window": _normalize_window(str(raw.get("window") or ""), pid),
                     "source": "saved",
                 }
         except (OSError, ValueError, TypeError, json.JSONDecodeError):
@@ -512,10 +548,11 @@ def tool_app_set_user_plan(
     plan_id: str = "ag_claude_7d",
     quota_tokens: int = 2_000_000,
     plan_label: str = "",
+    window: str = "",
     project_dir: str = "",
     plan_path: Path | None = None,
 ) -> dict[str, Any]:
-    """App-only helper: persist the user's actual plan/token quota locally and return updated panel payload."""
+    """App-only helper: persist the user's actual plan/token quota & window locally and return updated panel payload."""
     clean_id = (plan_id or "custom").strip()[:40]
     preset = DEFAULT_USER_PLANS.get(clean_id)
     try:
@@ -524,11 +561,22 @@ def tool_app_set_user_plan(
         parsed_q = 0
     final_quota = parsed_q if parsed_q >= 10_000 else int(preset["quota_tokens"] if preset else 2_000_000)
     final_label = (plan_label or (preset["plan_label"] if preset else "Custom")).strip()[:40]
+    final_window = _normalize_window(window, clean_id)
     target_path = plan_path or USER_PLAN_PATH
     target_path.parent.mkdir(parents=True, exist_ok=True)
     tmp_path = target_path.with_suffix(".tmp")
     tmp_path.write_text(
-        json.dumps({"plan_id": clean_id, "plan_label": final_label, "quota_tokens": final_quota}, indent=2, ensure_ascii=False) + "\n",
+        json.dumps(
+            {
+                "plan_id": clean_id,
+                "plan_label": final_label,
+                "quota_tokens": final_quota,
+                "window": final_window,
+            },
+            indent=2,
+            ensure_ascii=False,
+        )
+        + "\n",
         encoding="utf-8",
     )
     tmp_path.replace(target_path)
@@ -537,7 +585,7 @@ def tool_app_set_user_plan(
 
 def tool_open_vieforge_panel(project_dir: str = "") -> dict[str, Any]:
     """Return structured live savings, repair health + 3-tier health payload for the VieForge Lens Side Pane."""
-    target = Path(project_dir).expanduser() if project_dir else (Path.cwd() if (Path.cwd() / "data").is_dir() else default_data_dir())
+    target = _resolve_panel_target(project_dir)
     url = os.getenv("TIERFORGE_LLM_BASE_URL", "http://127.0.0.1:11434")
     preflight = run_preflight(url)
     preflight["recommended_local_model"] = recommend_local_model()
@@ -567,6 +615,8 @@ def tool_open_vieforge_panel(project_dir: str = "") -> dict[str, Any]:
 
     return {
         "panel": "vieforge-lens",
+        "refreshed_at": datetime.now(timezone.utc).isoformat(),
+        "project_root": str(target),
         "savings": savings,
         "integrity_audit": savings.get("integrity_audit"),
         "user_plan": user_plan,
@@ -584,8 +634,12 @@ def tool_open_vieforge_panel(project_dir: str = "") -> dict[str, Any]:
 
 def tool_app_run_benchmark() -> dict[str, Any]:
     """App-only helper: run reproducible 0.3s benchmark and return updated panel telemetry."""
+    t0 = time.perf_counter()
+    bm = run_all_benchmarks()
+    elapsed_ms = round((time.perf_counter() - t0) * 1000.0, 1)
+    bm["elapsed_ms"] = elapsed_ms
     payload = tool_open_vieforge_panel()
-    payload["benchmark"] = run_all_benchmarks()
+    payload["benchmark"] = bm
     return payload
 
 

@@ -28,6 +28,7 @@
     .actions { display: flex; align-items: center; gap: 6px; }
     button { background: var(--card-alt); color: var(--text); border: 1px solid var(--border); border-radius: 9px; padding: 6px 11px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; transition: border-color 0.15s ease, background 0.15s ease; }
     button:hover { border-color: var(--accent); }
+    button:disabled { opacity: 0.6; cursor: wait; }
     button.primary { background: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.5); color: var(--text); }
     button.full { width: 100%; padding: 8px 12px; font-size: 12px; }
     select { background: var(--card-alt); color: var(--text); border: 1px solid var(--border); border-radius: 9px; padding: 5px 8px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; }
@@ -109,9 +110,16 @@
     .proj-name { font-weight: 700; font-size: 12px; color: var(--text); }
     .proj-meta { font-size: 11px; color: var(--muted); margin-top: 1px; }
 
-    .foot-bar { display: flex; flex-direction: column; gap: 5px; }
+    .foot-bar { display: flex; flex-direction: column; gap: 6px; }
+    .bench-box { display: none; background: rgba(52, 211, 153, 0.08); border: 1px solid rgba(52, 211, 153, 0.35); border-radius: 9px; padding: 8px 10px; }
+    .bench-box.open { display: block; }
+    .bench-head { display: flex; justify-content: space-between; align-items: baseline; gap: 6px; font-size: 11.5px; font-weight: 800; color: var(--ok); margin-bottom: 4px; flex-wrap: wrap; }
+    .bench-sub { font-size: 11px; color: var(--muted); margin-bottom: 5px; }
+    .bench-row { display: flex; justify-content: space-between; gap: 8px; font-size: 11px; padding: 3px 0; border-top: 1px solid var(--border); }
+    .bench-row-name { color: var(--text); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .bench-row-val { color: var(--ok); font-weight: 700; white-space: nowrap; }
     .helper { font-size: 11px; color: var(--muted); text-align: center; }
-    #statusLine { font-size: 11px; color: var(--muted); margin-top: 6px; text-align: center; }
+    #statusLine { font-size: 11px; color: var(--muted); margin-top: 4px; text-align: center; }
   </style>
 </head>
 <body>
@@ -261,6 +269,7 @@
       </div>
 
       <div class="card foot-bar">
+        <div class="bench-box" id="benchResult"></div>
         <button type="button" id="btnBench" class="primary full">Chạy thử kiểm tra nhanh (miễn phí, 0.3 giây)</button>
         <div class="helper" id="lblBenchHelp">Đo tốc độ xử lý ngay trên máy bạn — không tốn token Cloud.</div>
         <div id="statusLine"></div>
@@ -305,8 +314,11 @@
         projects: "Tracked projects",
         noProjects: "No project runs yet — click the button below to test right away.",
         benchBtn: "Run quick speed check (free, 0.3s)",
+        benchRunning: "Running local speed check ($0)...",
+        benchResultTitle: "Speed check passed",
         benchHelp: "Tests local speed on your computer — 100% free, 0 Cloud tokens.",
         loading: "Refreshing live data on your computer ($0)...",
+        rpcTimeout: "Timed out waiting for MCP server — try Refresh or restart vieforge-lens plugin.",
         ready: "Live data from your computer · 0 Cloud tokens used"
       },
       vi: {
@@ -344,8 +356,11 @@
         projects: "Các dự án đang theo dõi",
         noProjects: "Chưa có dữ liệu dự án — bấm nút bên dưới để chạy thử ngay.",
         benchBtn: "Chạy thử kiểm tra nhanh (miễn phí, 0.3 giây)",
+        benchRunning: "Đang chạy kiểm tra tốc độ tại máy ($0)...",
+        benchResultTitle: "Kết quả kiểm tra nhanh",
         benchHelp: "Đo tốc độ xử lý ngay trên máy bạn — hoàn toàn miễn phí, không tốn token Cloud.",
         loading: "Đang cập nhật dữ liệu trực tiếp trên máy ($0)...",
+        rpcTimeout: "Quá thời gian chờ máy chủ plugin — hãy bấm Làm mới hoặc tải lại vieforge-lens.",
         ready: "Dữ liệu đọc trực tiếp từ máy bạn · 0 token Cloud"
       },
       ja: {
@@ -383,8 +398,11 @@
         projects: "監視中のプロジェクト",
         noProjects: "まだ記録がありません — 下のボタンで今すぐ試せます。",
         benchBtn: "クイック速度テストを実行（無料・0.3秒）",
+        benchRunning: "ローカル速度テストを実行中 ($0)...",
+        benchResultTitle: "速度テスト完了",
         benchHelp: "PC上の処理速度を計測します（完全無料・クラウド消費0）。",
         loading: "PC上の最新データを読み込み中 ($0)...",
+        rpcTimeout: "MCPサーバー応答タイムアウト — 更新またはプラグイン再起動をお試しください。",
         ready: "PC上の実測データ · クラウドトークン消費 0"
       },
       de: {
@@ -422,8 +440,11 @@
         projects: "Überwachte Projekte",
         noProjects: "Noch keine Projektdaten — klicke unten für einen Schnelltest.",
         benchBtn: "Schnelltest starten (kostenlos, 0,3 Sek.)",
+        benchRunning: "Lokaler Schnelltest läuft ($0)...",
+        benchResultTitle: "Schnelltest bestanden",
         benchHelp: "Prüft die lokale Geschwindigkeit auf deinem Rechner — 0 Cloud-Tokens.",
         loading: "Lokale Live-Daten werden aktualisiert ($0)...",
+        rpcTimeout: "Zeitüberschreitung beim MCP-Server — bitte Aktualisieren oder Plugin neu laden.",
         ready: "Live-Daten von deinem Rechner · 0 Cloud-Tokens"
       },
       ko: {
@@ -461,8 +482,11 @@
         projects: "추적 중인 프로젝트",
         noProjects: "아직 기록이 없습니다 — 아래 버튼으로 바로 테스트해 보세요.",
         benchBtn: "빠른 속도 테스트 실행 (무료, 0.3초)",
+        benchRunning: "로컬 속도 테스트 실행 중 ($0)...",
+        benchResultTitle: "속도 테스트 완료",
         benchHelp: "내 컴퓨터에서 처리 속도를 측정합니다 — 100% 무료, 클라우드 토큰 0.",
         loading: "내 컴퓨터에서 최신 데이터를 불러오는 중 ($0)...",
+        rpcTimeout: "MCP 서버 응답 시간 초과 — 새로고침하거나 플러그인을 다시 시작해 주세요.",
         ready: "내 컴퓨터 실시간 데이터 · 클라우드 토큰 0 사용"
       }
     };
@@ -482,9 +506,72 @@
       if (savedWin && ["5h", "7d", "30d", "all"].includes(savedWin)) activeWin = savedWin;
     } catch (_) {}
     let lastData = null;
+    let lastBenchmark = null;
     let sessionBaseline = null;
     let rpcId = 1;
+    let inFlight = 0;
+    let busyManual = 0;
+    let planVersion = 0;
+    let autoRefreshErrors = 0;
     const pending = new Map();
+
+    function fmtClock(isoStr) {
+      const d = isoStr ? new Date(isoStr) : new Date();
+      if (Number.isNaN(d.getTime())) return "";
+      const pad = (n) => String(n).padStart(2, "0");
+      return pad(d.getHours()) + ":" + pad(d.getMinutes()) + ":" + pad(d.getSeconds());
+    }
+
+    function applyHostVars(ctx) {
+      const vars = (ctx && ctx.styles && ctx.styles.variables) || {};
+      Object.entries(vars).forEach(([k, v]) => document.documentElement.style.setProperty(k, String(v)));
+    }
+
+    function renderBenchmark(bm) {
+      const box = document.getElementById("benchResult");
+      if (!box) return;
+      if (!bm || !bm.combined_net) {
+        box.classList.remove("open");
+        box.replaceChildren();
+        return;
+      }
+      const t = tr();
+      const cn = bm.combined_net || {};
+      const pct = Number(cn.net_reduction_pct || 0);
+      const mult = Number(cn.net_multiplier || 1);
+      const withoutTok = Number(cn.without_vieforge_tokens || 0);
+      const withTok = Number(cn.with_vieforge_tokens_including_overhead || 0);
+      const ms = bm.elapsed_ms != null ? (" · " + Number(bm.elapsed_ms).toFixed(0) + " ms") : "";
+
+      box.replaceChildren();
+      const head = document.createElement("div");
+      head.className = "bench-head";
+      const hLeft = document.createElement("span");
+      hLeft.textContent = t.benchResultTitle + ms;
+      const hRight = document.createElement("span");
+      hRight.textContent = "-" + pct.toFixed(1) + "% · " + mult.toFixed(1) + "x";
+      head.append(hLeft, hRight);
+
+      const sub = document.createElement("div");
+      sub.className = "bench-sub";
+      sub.textContent = withoutTok.toLocaleString() + " -> " + withTok.toLocaleString() + " " + t.tokUnit;
+      box.append(head, sub);
+
+      const workloads = Array.isArray(bm.workloads) ? bm.workloads : [];
+      workloads.forEach((w) => {
+        const row = document.createElement("div");
+        row.className = "bench-row";
+        const nm = document.createElement("span");
+        nm.className = "bench-row-name";
+        nm.textContent = String(w.name || w.id || "workload");
+        const val = document.createElement("span");
+        val.className = "bench-row-val";
+        val.textContent = "-" + Number(w.reduction_pct || 0).toFixed(1) + "% (" + Number(w.multiplier || 1).toFixed(1) + "x)";
+        row.append(nm, val);
+        box.appendChild(row);
+      });
+      box.classList.add("open");
+    }
 
     function tr() {
       return TEXT[uiLang] || TEXT.en;
@@ -548,9 +635,12 @@
       parent.appendChild(r);
     }
 
-    function renderData(data) {
+    function renderData(data, opts) {
       if (!data) return;
+      const isFirstRender = !lastData;
+      const preserveLocalPlan = Boolean(opts && opts.preserveLocalPlan);
       lastData = data;
+      if (data.benchmark) lastBenchmark = data.benchmark;
       const t = tr();
       const sav = data.savings || {};
       const tot = sav.totals || {};
@@ -577,10 +667,13 @@
       document.getElementById("valWithVf").textContent = withVf.toLocaleString() + " " + t.tokUnit;
 
       const up = data.user_plan || {};
-      if (Number(up.quota_tokens || 0) >= 10000 && (up.source === "saved" || up.source === "env" || !lastData)) {
+      if (!preserveLocalPlan && Number(up.quota_tokens || 0) >= 10000 && (up.source === "saved" || up.source === "env" || isFirstRender)) {
         userQuota = Number(up.quota_tokens);
         userPlanId = String(up.plan_id || "custom");
         userPlanLabel = String(up.plan_label || "Custom");
+        if (up.window && ["5h", "7d", "30d", "all"].includes(String(up.window)) && (isFirstRender || up.source === "saved" || up.source === "env")) {
+          activeWin = String(up.window);
+        }
         const qSel = document.getElementById("quotaSelect");
         if (qSel) {
           const matchOpt = Array.from(qSel.options).find((o) => o.value.startsWith(userPlanId + ":" + userQuota + ":"));
@@ -760,13 +853,25 @@
         });
       }
 
-      document.getElementById("statusLine").textContent = t.ready;
+      renderBenchmark(lastBenchmark);
+      const clock = fmtClock(data.refreshed_at || sav.generated_at);
+      document.getElementById("statusLine").textContent = clock ? (t.ready + " · " + clock) : t.ready;
     }
 
-    function sendRpc(method, params) {
+    function sendRpc(method, params, timeoutMs) {
       return new Promise((resolve, reject) => {
         const id = rpcId++;
-        pending.set(id, { resolve, reject });
+        const ms = Number(timeoutMs || 15000);
+        const timer = setTimeout(() => {
+          if (pending.has(id)) {
+            pending.delete(id);
+            reject(new Error(tr().rpcTimeout));
+          }
+        }, ms);
+        pending.set(id, {
+          resolve: (v) => { clearTimeout(timer); resolve(v); },
+          reject: (e) => { clearTimeout(timer); reject(e); }
+        });
         window.parent.postMessage({ jsonrpc: "2.0", id, method, params: params || {} }, "*");
       });
     }
@@ -774,7 +879,11 @@
     window.addEventListener("message", (ev) => {
       const msg = ev.data;
       if (!msg || typeof msg !== "object") return;
-      if (msg.id && pending.has(msg.id)) {
+      if (msg.method === "ping" && msg.id != null) {
+        window.parent.postMessage({ jsonrpc: "2.0", id: msg.id, result: {} }, "*");
+        return;
+      }
+      if (msg.id != null && pending.has(msg.id)) {
         const p = pending.get(msg.id);
         pending.delete(msg.id);
         if (msg.error) p.reject(msg.error);
@@ -789,21 +898,47 @@
         }
       }
       if (msg.method === "ui/notifications/host-context-changed") {
-        const vars = (msg.params && msg.params.styles && msg.params.styles.variables) || {};
-        Object.entries(vars).forEach(([k, v]) => document.documentElement.style.setProperty(k, String(v)));
+        applyHostVars(msg.params);
       }
     });
 
-    async function callTool(name, args) {
-      document.getElementById("statusLine").textContent = tr().loading;
+    async function callTool(name, args, opts) {
+      const silent = Boolean(opts && opts.silent);
+      if (inFlight >= 3) return;
+      const reqPlanVersion = planVersion;
+      const btnRefresh = document.getElementById("btnRefresh");
+      const btnBench = document.getElementById("btnBench");
+      inFlight += 1;
+      if (!silent) {
+        busyManual += 1;
+        if (btnRefresh) btnRefresh.disabled = true;
+        if (btnBench) btnBench.disabled = true;
+        document.getElementById("statusLine").textContent = name === "app_run_benchmark" ? tr().benchRunning : tr().loading;
+      }
       try {
-        const res = await sendRpc("tools/call", { name, arguments: args || {} });
-        if (res && res.structuredContent) renderData(res.structuredContent);
+        const res = await sendRpc("tools/call", { name, arguments: args || {} }, 15000);
+        autoRefreshErrors = 0;
+        const isPlanWrite = name === "app_set_user_plan";
+        const renderOpts = { preserveLocalPlan: (reqPlanVersion !== planVersion) || (planVersion > 0 && !isPlanWrite) };
+        if (res && res.structuredContent) renderData(res.structuredContent, renderOpts);
         else if (res && res.content && res.content[0] && res.content[0].text) {
-          renderData(JSON.parse(res.content[0].text));
+          renderData(JSON.parse(res.content[0].text), renderOpts);
         }
       } catch (err) {
-        document.getElementById("statusLine").textContent = "Error: " + String(err && err.message ? err.message : err);
+        if (silent) {
+          autoRefreshErrors += 1;
+        } else {
+          document.getElementById("statusLine").textContent = "Error: " + String(err && err.message ? err.message : err);
+        }
+      } finally {
+        inFlight = Math.max(0, inFlight - 1);
+        if (!silent) {
+          busyManual = Math.max(0, busyManual - 1);
+        }
+        if (busyManual === 0) {
+          if (btnRefresh) btnRefresh.disabled = false;
+          if (btnBench) btnBench.disabled = false;
+        }
       }
     }
 
@@ -814,6 +949,7 @@
         uiLang = SUPPORTED.includes(langSelect.value) ? langSelect.value : "en";
         applyText();
         if (lastData) renderData(lastData);
+        else if (lastBenchmark) renderBenchmark(lastBenchmark);
       });
     }
     const quotaSelect = document.getElementById("quotaSelect");
@@ -821,16 +957,22 @@
     const customInp = document.getElementById("customQuotaInput");
     const btnSaveQuota = document.getElementById("btnSaveQuota");
 
-    function persistPlan(planId, label, quota) {
+    function persistPlan(planId, label, quota, win) {
+      planVersion += 1;
       userPlanId = planId;
       userPlanLabel = label;
       userQuota = quota;
+      if (win && ["5h", "7d", "30d", "all"].includes(win)) activeWin = win;
       try {
         localStorage.setItem("vieforge_lens_quota", String(userQuota));
         localStorage.setItem("vieforge_lens_plan_id", userPlanId);
+        localStorage.setItem("vieforge_lens_win", activeWin);
       } catch (_) {}
-      if (lastData) renderData(lastData);
-      callTool("app_set_user_plan", { plan_id: planId, plan_label: label, quota_tokens: quota });
+      if (lastData) {
+        lastData.user_plan = { plan_id: userPlanId, plan_label: userPlanLabel, quota_tokens: userQuota, window: activeWin, source: "saved" };
+        renderData(lastData);
+      }
+      callTool("app_set_user_plan", { plan_id: planId, plan_label: label, quota_tokens: quota, window: activeWin });
     }
 
     if (quotaSelect) {
@@ -850,23 +992,17 @@
           return;
         }
         if (customRow) customRow.classList.remove("open");
-        if (win && ["5h", "7d", "30d", "all"].includes(win)) {
-          activeWin = win;
-          try { localStorage.setItem("vieforge_lens_win", activeWin); } catch (_) {}
-        }
         const label = quotaSelect.options[quotaSelect.selectedIndex]
           ? quotaSelect.options[quotaSelect.selectedIndex].textContent
           : pid;
-        persistPlan(pid, label, q);
+        persistPlan(pid, label, q, win);
       });
     }
     document.querySelectorAll(".win-btn").forEach((btn) => {
       btn.addEventListener("click", () => {
         const w = btn.getAttribute("data-win");
         if (w && ["5h", "7d", "30d", "all"].includes(w)) {
-          activeWin = w;
-          try { localStorage.setItem("vieforge_lens_win", activeWin); } catch (_) {}
-          if (lastData) renderData(lastData);
+          persistPlan(userPlanId, userPlanLabel, userQuota, w);
         }
       });
     });
@@ -875,7 +1011,7 @@
         const q = Number(customInp.value);
         if (q >= 10000) {
           if (customRow) customRow.classList.remove("open");
-          persistPlan("custom", "Custom (" + q.toLocaleString() + ")", q);
+          persistPlan("custom", "Custom (" + q.toLocaleString() + ")", q, activeWin);
         }
       };
       btnSaveQuota.addEventListener("click", saveCustom);
@@ -889,10 +1025,17 @@
     applyText();
     (async () => {
       try {
-        await sendRpc("ui/initialize", { appInfo: { name: "VieForge Lens", version: "0.5.0" }, appCapabilities: {}, protocolVersion: "2026-01-26" });
+        const initRes = await sendRpc("ui/initialize", { appInfo: { name: "VieForge Lens", version: "0.6.1" }, appCapabilities: {}, protocolVersion: "2026-01-26" }, 8000);
+        if (initRes && initRes.hostContext) applyHostVars(initRes.hostContext);
         window.parent.postMessage({ jsonrpc: "2.0", method: "ui/notifications/initialized", params: {} }, "*");
       } catch (_) {}
     })();
+
+    setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
+      if (inFlight > 0 || autoRefreshErrors >= 3) return;
+      callTool("app_refresh_panel", {}, { silent: true });
+    }, 15000);
   </script>
 </body>
 </html>
