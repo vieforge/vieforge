@@ -709,11 +709,35 @@ class LLMRouter:
             "keep_alive": self._effective_keep_alive(keep_alive),
             "options": {"temperature": temperature},
         }
+        env_num_ctx = os.getenv("TIERFORGE_OLLAMA_NUM_CTX", "").strip()
+        if env_num_ctx.isdigit() and int(env_num_ctx) > 0:
+            payload["options"]["num_ctx"] = int(env_num_ctx)
+
+        from core.local_llm_guard import apply_think_policy
+
+        disable_think = os.getenv("TIERFORGE_DISABLE_THINKING", "1").strip().lower() not in {"0", "false", "no"}
+        payload, _think_meta = apply_think_policy(
+            payload,
+            endpoint_style="ollama",
+            disable_thinking=disable_think,
+            adaptive_thinking=True,
+        )
         if json_mode:
             payload["format"] = "json"
 
         try:
             data = self._post_json(self.chat_endpoint, payload, {"Content-Type": "application/json"})
+        except urllib.error.HTTPError as exc:
+            # Auto-recover from Ollama HTTP 500 (e.g. token repeat limit) triggered by strict format="json"
+            if json_mode and exc.code >= 500 and "format" in payload:
+                retry_payload = dict(payload)
+                retry_payload.pop("format", None)
+                try:
+                    data = self._post_json(self.chat_endpoint, retry_payload, {"Content-Type": "application/json"})
+                except urllib.error.URLError as retry_exc:
+                    raise RuntimeError(f"Ollama request failed ({self.base_url}): {retry_exc}") from retry_exc
+            else:
+                raise RuntimeError(f"Ollama request failed ({self.base_url}): {exc}") from exc
         except urllib.error.URLError as exc:
             raise RuntimeError(f"Ollama request failed ({self.base_url}): {exc}") from exc
 

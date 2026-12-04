@@ -26,7 +26,7 @@
   <img src="website/assets/vieforge-demo.gif" alt="VieForge Live Demo — 0.3s Benchmark, Browser Bridge Offload & VieForge Lens" width="760" />
 </p>
 
-Turn any consumer workstation into a **checkpointed, budget-guarded, multi-project local AI worker** to cut Cloud Agent quota and API spend by **70–90%**. Built on open **MCP (Model Context Protocol)** + **Agent Skill (`SKILL.md` / `AGENTS.md`)** standards for **Antigravity, Claude Code, Cursor, Codeium/Windsurf, Cline, VS Code Copilot, and Codex CLI**.
+Turn any consumer workstation into a **checkpointed, budget-guarded, multi-project AI execution harness**. VieForge cuts **91% of noisy CI/test logs** in pure Python (`8.3 ms`), resumes interrupted batch jobs via SQLite WAL without repaying Cloud APIs, guards 8 GB GPUs against OOM, and offloads short `<4K`-context extraction/classification batches to local 7B–8B LLMs (**97.4% fewer Cloud tokens** on live verified 30-doc batches; **30%–65% typical waste reduction** on interactive coding sessions — while keeping frontier Cloud models in charge of complex coding and architecture). Built on open **MCP (Model Context Protocol)** + **Agent Skill (`SKILL.md` / `AGENTS.md`)** standards for **Antigravity, Claude Code, Cursor, Codeium/Windsurf, Cline, VS Code Copilot, and Codex CLI**.
 
 ---
 
@@ -91,35 +91,54 @@ Context trimmed : 2169 -> 108 chars (-95.0%)
 
 ---
 
-## Reproducible Token Savings Benchmark (`$0`, 0.3s)
+## Honest Benchmarks: Live Unmocked GPU vs Offline Harness Simulation
 
-Verify exact Cloud Agent token burn on your own machine (`ceil(chars / 4)` estimator):
+We separate **unmocked hardware measurements** from **offline deterministic simulations** so you know exactly what local 7B–8B models can and cannot do:
+
+### 1. Live Unmocked Hardware Verification (`RTX 3060 Ti 8 GB` + `Ollama 0.40.19`)
+
+Run this unmocked benchmark on your own machine:
+
+```bash
+python scripts/benchmark_token_savings.py --live-ollama --model qwen3:8b --items 30
+```
+
+| Live Workload (Zero Mocking) | Executor | Real Wall Time & Speed | Real Accuracy | Cloud Token Impact |
+| :--- | :--- | :---: | :---: | :---: |
+| **389-Line CI/Pytest Log Compression** | Pure Python (`output_trimmer.py`, 0 AI) | **`8.3 ms`** | Exact `FAILED`/`ERROR` preserved | `11,150 -> 998` (**`-91.0%`**, `11.2x`) |
+| **30-Doc Structured JSON Batch** (`4K ctx`) | Live `qwen3:8b` (`think=false`) | **`19.9 s`** (`0.65 s/doc`, **`69.3 tok/s`**) | **`30/30` (100%)** valid JSON & exact match | `8,794 -> 227` (**`-97.4%`**, `38.7x`) |
+| **Reality Check — Single-File CLI Coding** | Live `qwen3:8b` (`think=false`, `4K ctx`) | `4.3 s` (`69.3 tok/s`) | **`3/4` tests** *(misses edge case)* | **Do NOT replace Cloud for coding** |
+| **Reality Check — Heavy Agentic Context** | Live `qwen3:8b` (`18K ctx`, `8% CPU` spill) | `>5 min` (**drops to `19–20 tok/s`**) | Frequent logic/test failures | **Keep `>8K` coding tasks on Cloud** |
+
+### 2. Offline Harness Simulation (`$0`, 0.3s, Zero GPU Needed)
+
+Verify session overhead, `output_trimmer.py`, and SQLite WAL checkpoint accounting on any CPU-only machine (`ceil(chars / 4)` estimator; batch LLM calls mocked for offline repeatability):
 
 ```bash
 python scripts/benchmark_token_savings.py
 ```
 
-| Real-World Workload | Cloud-Only Tokens | VieForge Cloud Tokens | Reduction Factor | Saved |
-| :--- | ---: | ---: | ---: | ---: |
-| One-time Session Overhead (`SKILL.md` 691 + `AGENTS.md` 448 + MCP 320) | 0 | 1,459 | — | Paid once |
-| 100-Document Batch Classification & JSON Extraction | 23,662 | 200 | **118.3x** | **-99.2%** |
-| Noisy CI / Pytest Log + Traceback Compression (390 lines) | 11,150 | 998 | **11.2x** | **-91.0%** |
-| 50-Item Job Crashed at 30/50 + SQLite Checkpoint Resume | 17,920 | 457 | **39.2x** | **-97.4%** |
-| **COMBINED NET (incl. 1,459-token session overhead)** | **52,732** | **3,114** | **16.9x** | **-94.1%** |
+| Harness Workload | Mode | Cloud-Only Tokens | VieForge Cloud Tokens | Factor | Saved |
+| :--- | :--- | ---: | ---: | ---: | ---: |
+| One-time Session Overhead (`SKILL.md` 691 + `AGENTS.md` 477 + MCP 320) | Measured | 0 | 1,488 | — | Paid once |
+| 100-Document Batch Classification & JSON Extraction | Real `StateDB` + mock LLM | 23,662 | 200 | **118.3x** | **-99.2%** *(batch offload)* |
+| Noisy CI / Pytest Log + Traceback Compression (389 lines) | **100% Real** `output_trimmer` | 11,150 | 998 | **11.2x** | **-91.0%** |
+| 50-Item Job Crashed at 30/50 + SQLite Checkpoint Resume | Real SQLite WAL + offload *(Cloud-only resume saves `37.5%`)* | 17,920 | 457 | **39.2x** | **-97.4%** |
+| **COMBINED NET (incl. 1,488-token session overhead)** | Mixed batch + CI simulation | **52,732** | **3,143** | **16.8x** | **-94.0%** |
 
-> **Break-even transparency:** VieForge pays off its 1,459-token one-time session overhead after just **1 noisy CI log** or **3–5 batch items**.
+> **Break-even transparency:** VieForge pays off its 1,488-token one-time session overhead after just **1 noisy CI log** or **3–5 batch items**.
 >
 > **Measurement Scope & Anti-Illusion Guard (`core/telemetry.py`):** VieForge telemetry measures *only* workloads routed through VieForge tools/bridges. Proprietary host IDE multi-turn replay, direct tool calls outside VieForge, and server-side hidden reasoning/thinking tokens (High mode) cannot be read by any local harness and are explicitly flagged by `verify_telemetry_integrity()` to prevent misleading "low-token" illusions. For quick 1-turn Q&A or single-file edits, you do not need to invoke VieForge. Run **`vieforge savings`** (or `vieforge savings --html savings.html`) to measure your real local token & USD savings and see your Usage Tier (`L0`–`L3`).
 
-### Real-World Workstation Telemetry & 4 Usage Tiers (`L0`–`L3`)
-*Measured across **55 live Tier-0 QA runs** (`StateDB 1k = 29.57 ms`, `Trimmer 10k = 13.66 ms`) + local batch/CI workloads (`243,000 -> 1,699 tokens`, **`-99.3%` / `143.0x`**). Full 7-case archive: [docs/REAL_WORLD_SAVINGS_BENCHMARK.md](docs/REAL_WORLD_SAVINGS_BENCHMARK.md).*
+### 4 Usage Tiers (`L0`–`L3`) — Honest Expectations
+*Full live hardware report & limitations: [docs/REAL_WORLD_SAVINGS_BENCHMARK.md](docs/REAL_WORLD_SAVINGS_BENCHMARK.md).*
 
-| Usage Tier | Target User Segment | Typical Volume | Real Net Reduction | Recommended Setup |
+| Usage Tier | Target User Segment | Typical Volume | Realistic Net Reduction | Recommended Setup |
 | :--- | :--- | :---: | :---: | :--- |
-| **L0 — Casual** | Quick Q&A, single-file edits | `< 5` items/session | `0%` *(below break-even)* | Call Cloud Agent directly |
-| **L1 — Solo Indie / Vibe Coder** | Solo devs, freelancers, daily CI logs | `5–50` items/day | **70%–88%** (`3.5x–8.5x`) | `pip install vieforge && vieforge setup` |
-| **L2 — Power Dev / AI Studio** | Multi-project devs, AI media/doc pipelines | `51–500` items/day | **88%–95%** (`8.5x–20x`) | `batch_session()` + SQLite Cache + `exclusive_gpu` |
-| **L3 — Team / Enterprise** | Agencies, multi-repo CI, production workers | `500+` items/day | **94%–99%** (`16x–118x`) | Non-root `compose.yml` + `PolicyGuard` + OTel `gen_ai.*` |
+| **L0 — Casual** | Quick Q&A, single-file edits | `< 5` items/session | **`0%`** *(below break-even)* | Call Cloud Agent directly |
+| **L1 — Solo Dev / Interactive Coding** | Daily debugging, CI logs, small scripts | `5–50` items/day | **`30%–65%`** coding · **`80%–91%`** CI logs | `pip install vieforge && vieforge setup` |
+| **L2 — Power Dev / Batch Pipelines** | Multi-project devs, `<4K` extraction batches | `51–500` items/day | **`70%–92%`** offloaded loops (`30%–65%` coding) | `batch_session()` + SQLite Cache + `exclusive_gpu` |
+| **L3 — High-Volume Batch / CI Workers** | Schema-locked extraction, multi-repo CI | `500+` items/day | **`85%–97%`** on batch & log triage | Non-root `compose.yml` + `PolicyGuard` + OTel `gen_ai.*` |
 
 ---
 

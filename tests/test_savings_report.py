@@ -40,7 +40,7 @@ def test_savings_report_collects_db_audit_and_traces(tmp_path: Path) -> None:
 
     txt = format_terminal_report(rep)
     assert "VieForge Real-World Project Savings Report" in txt
-    assert "L1 — Solo Indie / Vibe Coder" in txt
+    assert "L1 — Solo Dev / Interactive Coding" in txt
 
     html_out = tmp_path / "out.html"
     rc = main(["--projects", str(proj), "--html", str(html_out), "--json"])

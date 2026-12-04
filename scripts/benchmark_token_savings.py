@@ -1,16 +1,24 @@
 #!/usr/bin/env python3
 """Reproducible Token & Cost Savings Benchmark for VieForge (100% Python stdlib, $0).
 
-Measures ACTUAL Cloud Agent token burn WITH VieForge vs WITHOUT VieForge across
-three real-world developer workloads + exact baseline skill/MCP overhead:
+Measures Cloud Agent token burn WITH VieForge vs WITHOUT VieForge across
+three developer workloads + exact baseline skill/MCP overhead:
 
   1. 100-Document Batch Classification & Extraction (Tier 2 Local LLM vs Cloud loop)
-  2. Noisy CI / Pytest / Build Log Debugging (output_trimmer.py vs raw stdout dump)
-  3. Interrupted 50-Item Job & SQLite Checkpoint Resume (StateDB vs stateless retry)
+  2. Noisy CI / Pytest / Build Log Debugging (real output_trimmer.py vs raw stdout dump)
+  3. Interrupted 50-Item Job & SQLite Checkpoint Resume (real StateDB vs stateless retry)
+
+Transparency:
+  - Default mode runs in ~0.3s using real `output_trimmer.py` and real SQLite WAL
+    `StateDB`, with a deterministic mock local LLM for batch workloads so CPU-only
+    machines and CI runners can verify token math offline.
+  - Pass `--live-ollama --model qwen3:8b --items 30` to run an UNMOCKED live GPU/CPU
+    benchmark measuring real tokens/sec, wall time, JSON accuracy, and Cloud fallback cost.
 
 Run:
     python scripts/benchmark_token_savings.py
     python scripts/benchmark_token_savings.py --json
+    python scripts/benchmark_token_savings.py --live-ollama --model qwen3:8b --items 30
 """
 
 from __future__ import annotations
@@ -20,6 +28,9 @@ import json
 import math
 import sys
 import tempfile
+import time
+import urllib.error
+import urllib.request
 from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Any
@@ -334,6 +345,7 @@ def run_all_benchmarks() -> dict[str, Any]:
 
     return {
         "schema_version": "1.0",
+        "execution_mode": "offline_harness_simulation (real output_trimmer + SQLite WAL; mocked local LLM)",
         "token_estimator": "ceil(len(chars) / 4)",
         "pricing_reference": "external/text-frontier ($3.00/1M input, $15.00/1M output)",
         "baseline_overhead": overhead,
@@ -347,10 +359,174 @@ def run_all_benchmarks() -> dict[str, Any]:
     }
 
 
+def _extract_json_object(raw: str) -> dict[str, Any]:
+    text = raw.strip()
+    if "```json" in text:
+        text = text.split("```json", 1)[1].split("```", 1)[0].strip()
+    elif "```" in text:
+        text = text.split("```", 1)[1].split("```", 1)[0].strip()
+    start = text.find("{")
+    end = text.rfind("}")
+    if start != -1 and end > start:
+        text = text[start : end + 1]
+    parsed = json.loads(text)
+    if not isinstance(parsed, dict):
+        raise ValueError("Expected JSON object")
+    return parsed
+
+
+def _expected_doc_truth(text: str) -> dict[str, Any]:
+    cat = "incident" if "Incident" in text else ("billing" if "Billing" in text else "gpu")
+    prio = "high" if ("P2" in text or "Duplicate" in text or "OOM" in text) else "normal"
+    return {"category": cat, "priority": prio, "action_required": True}
+
+
+def run_live_ollama_batch(
+    *,
+    model: str = "qwen3:8b",
+    items: int = 30,
+    base_url: str = "http://127.0.0.1:11434",
+    num_ctx: int = 4096,
+    think: bool = False,
+) -> dict[str, Any]:
+    """Run an UNMOCKED live local Ollama batch benchmark with accuracy & fallback accounting."""
+    docs = _generate_realistic_docs(items)
+    system = (
+        "Extract structured JSON with exact keys:\n"
+        "- title: string (<=48 chars)\n"
+        '- category: strictly one of "incident", "billing", "gpu"\n'
+        '- priority: strictly one of "high", "normal" (use "high" for P2, Duplicate charge, or OOM)\n'
+        "- action_required: boolean (true/false)\n"
+        "Output ONLY a single JSON object, no prose."
+    )
+    endpoint = base_url.rstrip("/") + "/api/chat"
+    valid_json = 0
+    exact_truth = 0
+    cloud_in_raw = 0
+    cloud_out_raw = 0
+    item_timings: list[dict[str, float]] = []
+    t_total = time.perf_counter()
+
+    with tempfile.TemporaryDirectory() as tmp, StateDB(Path(tmp) / "live_ollama_bench.db") as db:
+        pairs = [(doc_id, compute_input_hash(body)) for doc_id, body in docs]
+        db.register_items("live_ollama_batch", pairs)
+        doc_map = dict(docs)
+
+        for item in db.get_pending_items("live_ollama_batch"):
+            body = doc_map[item.item_id]
+            cloud_in_raw += estimate_tokens(system + "\n" + body)
+            payload: dict[str, Any] = {
+                "model": model,
+                "messages": [
+                    {"role": "system", "content": system},
+                    {"role": "user", "content": body},
+                ],
+                "stream": False,
+                "keep_alive": "2m",
+                "think": think,
+                "options": {"num_ctx": num_ctx, "temperature": 0.1, "num_predict": 180},
+            }
+            req = urllib.request.Request(
+                endpoint,
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+                method="POST",
+            )
+            t0 = time.perf_counter()
+            with urllib.request.urlopen(req, timeout=120) as resp:
+                data = json.loads(resp.read().decode("utf-8"))
+            wall_s = time.perf_counter() - t0
+            msg = data.get("message", {}) or {}
+            content = str(msg.get("content", ""))
+            cloud_out_raw += estimate_tokens(content)
+
+            eval_count = int(data.get("eval_count", 0))
+            eval_dur_s = float(data.get("eval_duration", 0)) / 1e9
+            out_tps = (eval_count / eval_dur_s) if eval_dur_s > 0 else 0.0
+            item_timings.append({"wall_s": wall_s, "out_tps": out_tps})
+
+            truth = _expected_doc_truth(body)
+            parsed: dict[str, Any] | None = None
+            try:
+                parsed = _extract_json_object(content)
+                if {"title", "category", "priority", "action_required"}.issubset(parsed.keys()):
+                    valid_json += 1
+                    if (
+                        str(parsed.get("category", "")).lower() == truth["category"]
+                        and str(parsed.get("priority", "")).lower() == truth["priority"]
+                        and bool(parsed.get("action_required")) == truth["action_required"]
+                    ):
+                        exact_truth += 1
+            except (json.JSONDecodeError, ValueError, TypeError):
+                parsed = None
+            db.mark_done("live_ollama_batch", item.item_id, output=parsed or {"raw": content}, cost_usd=0.0)
+
+        compact = compact_job_summary(db.get_job_summary("live_ollama_batch"))
+
+    total_wall = round(time.perf_counter() - t_total, 2)
+    warm = item_timings[1:] if len(item_timings) > 1 else item_timings
+    avg_wall_s = round(sum(x["wall_s"] for x in warm) / max(1, len(warm)), 3)
+    avg_tps = round(sum(x["out_tps"] for x in warm) / max(1, len(warm)), 1)
+
+    without_tokens = cloud_in_raw + cloud_out_raw
+    failed = items - exact_truth
+    fallback_tokens = round((without_tokens / max(1, items)) * failed) if failed > 0 else 0
+    with_tokens_net = 80 + estimate_tokens(compact) + 120 + fallback_tokens
+    net_saved_pct = round((1.0 - (with_tokens_net / max(1, without_tokens))) * 100.0, 1)
+    net_mult = round(without_tokens / max(1, with_tokens_net), 1)
+
+    return {
+        "execution_mode": "live_unmocked_ollama",
+        "model": model,
+        "think": think,
+        "num_ctx": num_ctx,
+        "items": items,
+        "total_wall_s": total_wall,
+        "avg_warm_wall_s_per_item": avg_wall_s,
+        "avg_output_tps": avg_tps,
+        "json_valid_count": valid_json,
+        "json_valid_pct": round(valid_json / max(1, items) * 100.0, 1),
+        "exact_accuracy_count": exact_truth,
+        "exact_accuracy_pct": round(exact_truth / max(1, items) * 100.0, 1),
+        "cloud_tokens_without": without_tokens,
+        "cloud_tokens_with_incl_fallback": with_tokens_net,
+        "net_cloud_token_reduction_pct": net_saved_pct,
+        "net_multiplier": net_mult,
+    }
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description="Reproducible VieForge Token & Cost Savings Benchmark.")
     parser.add_argument("--json", action="store_true", help="Output raw JSON report.")
+    parser.add_argument(
+        "--live-ollama",
+        action="store_true",
+        help="Run an UNMOCKED live local Ollama batch benchmark (measures real tok/s, wall time & JSON accuracy).",
+    )
+    parser.add_argument("--model", default="qwen3:8b", help="Ollama model for --live-ollama (default: qwen3:8b).")
+    parser.add_argument("--items", type=int, default=30, help="Document count for --live-ollama (default: 30).")
+    parser.add_argument("--base-url", default="http://127.0.0.1:11434", help="Ollama base URL for --live-ollama.")
+    parser.add_argument("--num-ctx", type=int, default=4096, help="Context size for --live-ollama (default: 4096).")
+    parser.add_argument("--think", action="store_true", help="Enable reasoning/thinking mode on Qwen3 models.")
     args = parser.parse_args()
+
+    if args.live_ollama:
+        live = run_live_ollama_batch(
+            model=args.model,
+            items=args.items,
+            base_url=args.base_url,
+            num_ctx=args.num_ctx,
+            think=args.think,
+        )
+        if args.json:
+            print(json.dumps(live, indent=2))
+            return 0
+        print(f"=== VieForge LIVE Unmocked Ollama Benchmark ({live['model']}, num_ctx={live['num_ctx']}, think={live['think']}) ===")
+        print(f"Items processed     : {live['items']} docs in {live['total_wall_s']}s ({live['avg_warm_wall_s_per_item']}s/doc)")
+        print(f"Local throughput    : {live['avg_output_tps']} tok/s")
+        print(f"JSON / Exact match  : {live['json_valid_count']}/{live['items']} ({live['json_valid_pct']}%) | Exact: {live['exact_accuracy_count']}/{live['items']} ({live['exact_accuracy_pct']}%)")
+        print(f"Cloud tokens (net)  : {live['cloud_tokens_without']:,} -> {live['cloud_tokens_with_incl_fallback']:,} ({live['net_multiplier']}x | -{live['net_cloud_token_reduction_pct']}%)")
+        return 0
 
     report = run_all_benchmarks()
     if args.json:
@@ -358,7 +534,7 @@ def main() -> int:
         return 0
 
     ov = report["baseline_overhead"]
-    print("=== VieForge Reproducible Token Savings Benchmark ($0 Local Run) ===")
+    print("=== VieForge Reproducible Token Savings Benchmark (Offline Harness Simulation) ===")
     print(
         f"One-time Session Overhead : {ov['total_session_overhead_tokens']:,} tokens "
         f"(SKILL.md={ov['skill_md_tokens']:,} + AGENTS.md={ov['agents_md_tokens']:,} + MCP={ov['mcp_tools_tokens']:,})"
@@ -377,6 +553,9 @@ def main() -> int:
         f"{'COMBINED (incl. one-time session overhead)':<52} | {net['without_vieforge_tokens']:>10,} | "
         f"{net['with_vieforge_tokens_including_overhead']:>8,} | {net['net_multiplier']:>6.1f}x | {net['net_reduction_pct']:>5.1f}%"
     )
+    print()
+    print("Note: Default mode runs real output_trimmer + SQLite WAL checkpoints with a mocked local LLM (0.3s).")
+    print("      For unmocked GPU throughput & JSON accuracy, run: python scripts/benchmark_token_savings.py --live-ollama")
     return 0
 
 

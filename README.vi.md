@@ -24,7 +24,7 @@
   <img src="website/assets/vieforge-demo.gif" alt="Demo trực quan VieForge — Benchmark 0.3 giây, đo Extension Bridge & VieForge Lens" width="760" />
 </p>
 
-Biến mọi máy tính cá nhân thành một **worker AI cục bộ có checkpoint, khóa ngân sách và hỗ trợ đa dự án**, giúp giảm **70–90%** lượng token Cloud Agent và chi phí API. Xây dựng theo chuẩn mở **MCP (Model Context Protocol)** + **Agent Skill (`SKILL.md` / `AGENTS.md`)** cho **Antigravity, Claude Code, Cursor, Codeium/Windsurf, Cline, VS Code Copilot và Codex CLI**.
+Biến mọi máy tính cá nhân thành **khung bảo vệ và nén chi phí thực thi cho AI Agent** (có điểm dừng SQLite WAL, khóa trần chi tiêu USD, bảo vệ card 8 GB VRAM đa dự án). VieForge cắt **91% log lỗi CI/test rác** bằng Python thuần (`8,3 ms`), nối tiếp khi rớt mạng không mất tiền chạy lại, và đẩy các lô phân loại/trích xuất ngắn dưới `4K` ngữ cảnh xuống AI cục bộ (**đo sống giảm `97,4%` token Cloud** trên lô 30 tài liệu `qwen3:8b`; giảm thực tế **`30%–65%`** token thừa trong phiên lập trình hằng ngày — **vẫn giữ AI Cloud làm việc thiết kế & lập trình phức tạp**). Xây dựng theo chuẩn mở **MCP** + **Agent Skill (`SKILL.md` / `AGENTS.md`)** cho **Antigravity, Claude Code, Cursor, Codeium/Windsurf, Cline, VS Code Copilot và Codex CLI**.
 
 ---
 
@@ -78,36 +78,51 @@ python examples/03_ci_log_triage/run_ci_triage.py --mock-llm --reset
 
 ---
 
-## Dữ liệu Thực tế trên Máy trạm & 4 Cấp độ Sử dụng (`L0`–`L3`)
+## Số Liệu Đo Thật Không Giả Lập (`RTX 3060 Ti 8 GB` + `Ollama 0.40.19`)
 
-*Đo thực tế trên **55 lượt chạy QA Tầng 0** (`StateDB 1k = 29.57 ms`, `Trimmer 10k = 13.66 ms`) + xử lý lô & nén log CI (**`243.000 -> 1.699 tokens`, `-99,3%` / `143,0x`**). Chạy `vieforge savings --html report.html` để tự đo trên dự án của bạn — xem kho đầy đủ 7 case tại [docs/REAL_WORLD_SAVINGS_BENCHMARK.md](docs/REAL_WORLD_SAVINGS_BENCHMARK.md).*
+Chúng tôi tách bạch rõ **đo sống trên phần cứng thật** và **mô phỏng kiểm chứng nhanh (`--mock-llm`)** để bạn thấy chính xác AI cục bộ 7B–8B làm được tới đâu và không làm được gì:
 
-| Cấp độ | Phân khúc người dùng | Lưu lượng | Tiết kiệm ròng | Cấu hình khuyến nghị |
+```bash
+# Tự chạy đo sống trên GPU/Ollama máy của bạn (không giả lập):
+python scripts/benchmark_token_savings.py --live-ollama --model qwen3:8b --items 30
+```
+
+| Bài đo sống (Không giả lập) | Thành phần chạy | Thời gian & Tốc độ thật | Độ chính xác thật | Tác động Token Cloud |
+| :--- | :--- | :---: | :---: | :---: |
+| **Nén log CI/Pytest 389 dòng** | Python thuần (`output_trimmer.py`, 0 AI) | **`8,3 ms`** | Giữ nguyên dòng `FAILED`/`ERROR` | `11.150 -> 998` (**`-91,0%`**, `11,2x`) |
+| **Lô 30 tài liệu trích xuất JSON (`4K ctx`)** | `qwen3:8b` sống (`think=false`) | **`19,9s`** (`0,65s/bài`, **`69,3 tok/s`**) | **`30/30` (100%)** đúng JSON & dữ liệu | `8.794 -> 227` (**`-97,4%`**, `38,7x`) |
+| **Kiểm chứng thực tế — Tự viết CLI ngắn** | `qwen3:8b` sống (`think=false`, `4K ctx`) | `4,3s` (`69,3 tok/s`) | **`3/4` test** *(sót 1 trường hợp biên)* | **KHÔNG dùng 8B thay Cloud để code** |
+| **Kiểm chứng thực tế — Ngữ cảnh Agent nặng** | `qwen3:8b` sống (`18K ctx`, tràn `8% CPU`) | `>5 phút` (**tụt còn `19–20 tok/s`**) | Dễ lỗi logic & viết test sai | **Giữ bài code >8K trên AI Cloud** |
+
+### 4 Cấp độ Sử dụng (`L0`–`L3`) — Kỳ vọng Đúng Thực Tế
+*Báo cáo đo sống đầy đủ và giới hạn phần cứng: [docs/REAL_WORLD_SAVINGS_BENCHMARK.md](docs/REAL_WORLD_SAVINGS_BENCHMARK.md).*
+
+| Cấp độ | Phân khúc người dùng | Lưu lượng | Mức tiết kiệm thực tế | Cấu hình khuyến nghị |
 | :--- | :--- | :---: | :---: | :--- |
-| **L0 — Cơ bản** | Hỏi đáp nhanh, sửa 1 file | `< 5` item/phiên | `0%` *(dưới hòa vốn)* | Gọi thẳng Cloud Agent |
-| **L1 — Solo Indie / Vibe Coder** | Dev cá nhân, freelancer, CI log | `5–50` item/ngày | **70%–88%** (`3.5x–8.5x`) | `pip install vieforge && vieforge setup` |
-| **L2 — Power Dev / Xưởng AI** | Máy đa dự án, pipeline media/doc | `51–500` item/ngày | **88%–95%** (`8.5x–20x`) | `batch_session()` + SQLite Cache + `exclusive_gpu` |
-| **L3 — Nhóm / Doanh nghiệp** | Agency, CI nhiều repo, Docker | `500+` item/ngày | **94%–99%** (`16x–118x`) | `compose.yml` non-root + `PolicyGuard` + OTel `gen_ai.*` |
+| **L0 — Cơ bản** | Hỏi đáp nhanh, sửa 1 tệp | `< 5` mục/phiên | **`0%`** *(dưới điểm hòa vốn `1.488` token)* | Gọi thẳng Cloud Agent |
+| **L1 — Dev cá nhân / Code hằng ngày** | Gỡ lỗi, đọc log CI, tác vụ nhỏ | `5–50` mục/ngày | **`30%–65%`** khi code · **`80%–91%`** nén log CI | `pip install vieforge && vieforge setup` |
+| **L2 — Power Dev / Xử lý lô ngắn** | Máy đa dự án, lô trích xuất `<4K` | `51–500` mục/ngày | **`70%–92%`** lô lặp (`30%–65%` khi code) | `batch_session()` + SQLite Cache + `exclusive_gpu` |
+| **L3 — Xử lý lô lớn & CI đa kho** | Trích xuất theo mẫu cố định, CI nhiều repo | `500+` mục/ngày | **`85%–97%`** riêng cho lô lặp & nén log | `compose.yml` non-root + `PolicyGuard` + OTel `gen_ai.*` |
 
 ---
 
-## Bảng Đo Token Thực Tế (Tự kiểm chứng trong 0.3 giây, `$0`)
+## Bảng Mô Phỏng Tái Lập Nhanh (`0,3 giây`, Không Cần GPU)
 
-Chạy trực tiếp trên máy bạn để kiểm chứng chính xác lượng token Cloud tiêu thụ (`ceil(chars / 4)`):
+Kiểm chứng trên mọi máy tính (dùng `output_trimmer.py` thật + SQLite WAL thật, giả lập đầu ra LLM cục bộ cho phần lô để máy không có GPU vẫn đo được toán học token trong `0,3 giây`):
 
 ```bash
 python scripts/benchmark_token_savings.py
 ```
 
-| Khối lượng công việc thực tế | Không dùng VieForge | Dùng VieForge (Cloud) | Giảm số lần | Tiết kiệm |
-| :--- | ---: | ---: | ---: | ---: |
-| Chi phí nền 1 lần mỗi phiên (`SKILL.md` 691 + `AGENTS.md` 448 + MCP 320) | 0 | 1,459 | — | Tính 1 lần |
-| Phân loại & trích xuất JSON cho lô 100 tài liệu thực tế | 23,662 | 200 | **118.3x** | **-99.2%** |
-| Nén log CI / Pytest + Traceback lỗi dài 390 dòng | 11,150 | 998 | **11.2x** | **-91.0%** |
-| Job 50 item bị sập ở item 30/50 + chạy tiếp bằng Checkpoint SQLite | 17,920 | 457 | **39.2x** | **-97.4%** |
-| **TỔNG THỰC CHI (đã cộng 1,459 token nền)** | **52,732** | **3,114** | **16.9x** | **-94.1%** |
+| Kịch bản kiểm chứng | Chế độ chạy | Không dùng VieForge | Dùng VieForge (Cloud) | Giảm | Tiết kiệm |
+| :--- | :--- | ---: | ---: | ---: | ---: |
+| Chi phí nền 1 lần mỗi phiên (`SKILL.md` 691 + `AGENTS.md` 477 + MCP 320) | Đo thật | 0 | 1,488 | — | Tính 1 lần |
+| Phân loại & trích xuất JSON lô 100 tài liệu | `StateDB` thật + mock LLM | 23,662 | 200 | **118.3x** | **-99.2%** *(lô lặp)* |
+| Nén log CI / Pytest + Traceback lỗi dài 389 dòng | **100% thật** `output_trimmer` | 11,150 | 998 | **11.2x** | **-91.0%** |
+| Lô 50 mục sập ở 30/50 + nối tiếp Checkpoint SQLite | SQLite WAL thật + đẩy lô *(riêng Cloud-only cứu `37,5%`)* | 17,920 | 457 | **39.2x** | **-97.4%** |
+| **TỔNG THỰC CHI (đã cộng 1,488 token nền)** | Mô phỏng gộp lô + CI | **52,732** | **3,143** | **16.8x** | **-94.0%** |
 
-> **Minh bạch điểm hòa vốn:** VieForge hoàn vốn 1,459 token nền chỉ sau **1 lần nén log lỗi** hoặc **3–5 mục xử lý lô**.
+> **Minh bạch điểm hòa vốn:** VieForge hoàn vốn 1,488 token nền chỉ sau **1 lần nén log lỗi** hoặc **3–5 mục xử lý lô**.
 >
 > **Phạm vi đo & Cơ chế chống ảo giác số liệu (`core/telemetry.py`):** Đồng hồ VieForge *chỉ đo* phần khối lượng đi qua công cụ/cầu nối của VieForge. Lịch sử chat gửi lặp của IDE chủ, lệnh gọi trực tiếp ngoài VieForge và token suy luận ẩn trên máy chủ (chế độ High/Thinking) không thể đọc trực tiếp từ máy cục bộ và luôn được `verify_telemetry_integrity()` gắn cờ cảnh báo minh bạch để tránh ảo tưởng số liệu. Với câu hỏi chat ngắn 1–2 lượt, không cần bật VieForge.
 

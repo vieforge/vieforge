@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>VieForge — 3-Tier Hybrid AI Agent Harness (16.8x Fewer Cloud Tokens)</title>
-  <meta name="description" content="Code First, Local LLM Second, Cloud Last. Verified reproducible benchmarks: 1,488-token session overhead, 16.8x net Cloud token reduction (-94.0%) on real batch, CI log, and resume workloads." />
+  <title>VieForge — 3-Tier AI Agent Harness (91% CI Log Trim, SQLite Resume &amp; Budget Caps)</title>
+  <meta name="description" content="Code First, Local LLM Second, Cloud Last. Pure-Python 91% CI log trimmer (8.3 ms), SQLite WAL crash/resume, hard USD caps, 8 GB VRAM guards, and live-verified 97.4% Cloud token reduction on short <4K local extraction batches." />
   <meta name="theme-color" content="#050811" />
   <link rel="canonical" href="https://vieforge.dev/" />
   <link rel="alternate" hreflang="en" href="https://vieforge.dev/?lang=en" />
@@ -16,17 +16,17 @@
   <meta property="og:site_name" content="VieForge" />
   <meta property="og:locale" content="en_US" />
   <meta property="og:locale:alternate" content="vi_VN" />
-  <meta property="og:title" content="VieForge — 3-Tier Hybrid AI Agent Harness (16.8x Fewer Cloud Tokens)" />
-  <meta property="og:description" content="Cut Cloud AI Agent token burn by 11x–118x on real batch, CI log, and resume workloads. 100% Python stdlib, MIT clean-room, reproducible $0 benchmark included." />
+  <meta property="og:title" content="VieForge — 3-Tier AI Agent Harness (91% CI Log Trim &amp; SQLite Resume)" />
+  <meta property="og:description" content="Cut 91% of noisy CI logs in pure Python (8.3 ms), resume crashed batch jobs with SQLite WAL, enforce hard USD caps, and offload short <4K extraction batches locally while keeping Cloud models for complex coding." />
   <meta property="og:url" content="https://vieforge.dev/" />
   <meta property="og:type" content="website" />
   <meta property="og:image" content="https://vieforge.dev/assets/og-card.png" />
   <meta property="og:image:width" content="1200" />
   <meta property="og:image:height" content="630" />
-  <meta property="og:image:alt" content="VieForge — Code First, Local LLM Second, Cloud Last. 16.8x fewer Cloud tokens (-94.0%)." />
+  <meta property="og:image:alt" content="VieForge — Code First, Local LLM Second, Cloud Last. 91% CI log trim, SQLite WAL resume, and honest local AI boundaries." />
   <meta name="twitter:card" content="summary_large_image" />
-  <meta name="twitter:title" content="VieForge — 3-Tier Hybrid AI Agent Harness (16.8x Fewer Cloud Tokens)" />
-  <meta name="twitter:description" content="Cut Cloud AI Agent token burn by 11x–118x on real workloads. 100% Python stdlib, MIT clean-room, reproducible $0 benchmark." />
+  <meta name="twitter:title" content="VieForge — 3-Tier AI Agent Harness (91% CI Log Trim &amp; SQLite Resume)" />
+  <meta name="twitter:description" content="Pure-Python 91% CI log trimmer, SQLite WAL crash/resume, hard USD caps, and live-verified local <4K batch offloading. 100% Python stdlib, MIT clean-room." />
   <meta name="twitter:image" content="https://vieforge.dev/assets/og-card.png" />
   <link rel="icon" type="image/png" href="assets/logo-512.png?v=2" />
   <link rel="apple-touch-icon" href="assets/logo-512.png?v=2" />
@@ -44,7 +44,7 @@
     "url": "https://vieforge.dev/",
     "codeRepository": "https://github.com/vieforge/vieforge",
     "license": "https://opensource.org/licenses/MIT",
-    "description": "Code First, Local LLM Second, Cloud Last. 3-Tier Hybrid AI Agent Harness for checkpointed, budget-guarded local execution with 16.8x net Cloud token reduction.",
+    "description": "Code First, Local LLM Second, Cloud Last. 3-Tier AI Agent Harness providing pure-Python 91% CI log trimming, SQLite WAL crash/resume, hard USD budget caps, 8 GB VRAM lease guards, and honest local <4K batch offloading.",
     "offers": {
       "@type": "Offer",
       "price": "0",
@@ -1092,8 +1092,8 @@
       </div>
       <h1 data-i18n="heroTitle">Code First. Local LLM Second.<br /><span class="accent-grad">Cloud Last.</span></h1>
       <p class="lead" data-i18n="heroLead">
-        Stop burning Cloud AI Agent quota on repetitive loops, raw CI logs, and crashed retries.
-        VieForge adds only <strong>1,488 tokens</strong> of one-time overhead and cuts real Cloud token burn by <strong>11x–118x</strong> across Antigravity, Claude Code, Cursor, Windsurf, and Codex CLI.
+        Stop burning Cloud AI Agent quota on raw CI logs, crashed retries, and repetitive extraction loops.
+        With <strong>1,488 tokens</strong> of one-time overhead, VieForge trims <strong>91% of noisy CI logs</strong> in pure Python (<code>8.3 ms</code>), resumes interrupted jobs via SQLite WAL, and offloads short <code>&lt;4K</code> extraction batches locally (<strong>97.4% live-verified</strong> on <code>qwen3:8b</code>) — while keeping Cloud LLMs for complex coding.
       </p>
       <div class="cta-row">
         <a class="btn btn-primary" href="https://github.com/vieforge/vieforge" target="_blank" rel="noopener" data-i18n="ctaGithub">Star on GitHub</a>
@@ -1198,12 +1198,12 @@
           <div class="kpi-label" data-i18n="kpi1">Exact one-time session overhead (SKILL.md + AGENTS.md + 5 MCP tools)</div>
         </div>
         <div class="kpi">
-          <div class="kpi-val">16.8x <span class="kpi-sub">(-94.0%)</span></div>
-          <div class="kpi-label" data-i18n="kpi2">Net Cloud token reduction across all 3 real workloads (overhead included)</div>
+          <div class="kpi-val">-91.0% <span class="kpi-sub">(8.3 ms)</span></div>
+          <div class="kpi-label" data-i18n="kpi2">Pure-Python CI/Pytest log compression (11,150 → 998 tok, zero AI / zero GPU)</div>
         </div>
         <div class="kpi">
-          <div class="kpi-val">118.3x <span class="kpi-sub">(-99.2%)</span></div>
-          <div class="kpi-label" data-i18n="kpi3">Token reduction on 100-document batch extraction (23,662 → 200 tok)</div>
+          <div class="kpi-val">-97.4% <span class="kpi-sub">(30/30)</span></div>
+          <div class="kpi-label" data-i18n="kpi3">Live unmocked RTX 3060 Ti 8 GB batch (qwen3:8b, 4K ctx, 19.9s, 69.3 tok/s)</div>
         </div>
         <div class="kpi">
           <div class="kpi-val gold">$0.00 <span class="kpi-sub">/ run</span></div>
@@ -1214,16 +1214,16 @@
 
     <section id="benchmarks">
       <div class="sec-kicker" data-i18n="kickerBench">Reproducible Telemetry</div>
-      <h2 data-i18n="benchTitle">Exact Token Burn — Verified, Not Marketing Hype</h2>
+      <h2 data-i18n="benchTitle">Offline Harness Simulation vs. Live GPU Reality</h2>
       <p class="sub" data-i18n="benchSub">
-        Every number below is generated deterministically on your own machine in 0.3 seconds by running <code>python scripts/benchmark_token_savings.py</code> (standard <code>ceil(chars / 4)</code> token estimator, $0 local run).
+        The table below runs in 0.3s via <code>python scripts/benchmark_token_savings.py</code> (real <code>output_trimmer.py</code> + real SQLite WAL; mocked local LLM for CPU-only CI repeatability). Pass <code>--live-ollama --model qwen3:8b --items 30</code> for unmocked GPU throughput &amp; accuracy.
       </p>
 
       <div class="table-wrap">
         <table class="resp-table" id="benchTable">
           <thead>
             <tr>
-              <th data-i18n="thWorkload">Real-World Workload</th>
+              <th data-i18n="thWorkload">Harness Workload</th>
               <th class="num" data-i18n="thCloud">Cloud-Only Tokens</th>
               <th class="num" data-i18n="thVf">VieForge Cloud Tokens</th>
               <th class="num" data-i18n="thFactor">Reduction Factor</th>
@@ -1239,28 +1239,28 @@
               <td class="num" data-label="Saved" data-i18n="w0Note">Paid once</td>
             </tr>
             <tr>
-              <td data-i18n="w1Name">100-Document Batch Classification &amp; JSON Extraction</td>
+              <td data-i18n="w1Name">100-Document Batch Classification &amp; JSON Extraction (mock LLM offload)</td>
               <td class="num" data-label="Cloud-Only">23,662</td>
               <td class="num" data-label="VieForge">200</td>
               <td class="num good" data-label="Reduction">118.3x</td>
               <td class="num good" data-label="Saved">-99.2%</td>
             </tr>
             <tr>
-              <td data-i18n="w2Name">Noisy CI / Pytest Log + Traceback Compression (390 lines)</td>
+              <td data-i18n="w2Name">Noisy CI / Pytest Log + Traceback Compression (389 lines, 100% real)</td>
               <td class="num" data-label="Cloud-Only">11,150</td>
               <td class="num" data-label="VieForge">998</td>
               <td class="num good" data-label="Reduction">11.2x</td>
               <td class="num good" data-label="Saved">-91.0%</td>
             </tr>
             <tr>
-              <td data-i18n="w3Name">50-Item Job Crashed at 30/50 + SQLite Checkpoint Resume</td>
+              <td data-i18n="w3Name">50-Item Job Crashed at 30/50 + SQLite Resume (Cloud-only resume: -37.5%)</td>
               <td class="num" data-label="Cloud-Only">17,920</td>
               <td class="num" data-label="VieForge">457</td>
               <td class="num good" data-label="Reduction">39.2x</td>
               <td class="num good" data-label="Saved">-97.4%</td>
             </tr>
             <tr class="total-row">
-              <td data-i18n="wTotal">NET TOTAL (Including 1,488-token session overhead)</td>
+              <td data-i18n="wTotal">NET TOTAL (Mixed Batch + CI Simulation, incl. 1,488 overhead)</td>
               <td class="num" data-label="Cloud-Only">52,732</td>
               <td class="num" data-label="VieForge">3,143</td>
               <td class="num good" data-label="Reduction">16.8x</td>
@@ -1292,10 +1292,10 @@
     </section>
 
     <section id="real-cases">
-      <div class="sec-kicker" data-i18n="kickerCases">Live Workstation Telemetry &amp; Usage Tiers</div>
-      <h2 data-i18n="casesTitle">Measured Real-World Savings by Usage Tier (L0–L3)</h2>
+      <div class="sec-kicker" data-i18n="kickerCases">Live Unmocked Hardware Verification &amp; Usage Tiers</div>
+      <h2 data-i18n="casesTitle">Honest Expectations by Usage Tier (L0–L3)</h2>
       <p class="sub" data-i18n="casesSub">
-        Aggregated from <strong>55 live Tier-0 QA runs</strong> (avg <code>StateDB 1k = 29.57 ms</code>, <code>Trimmer 10k = 13.66 ms</code>) + local batch/CI triage: <strong>243,000 → 1,699 tokens (-99.3% / 143.0x)</strong>. Run <code>vieforge savings --html report.html</code> to measure your own projects locally.
+        Verified unmocked on <strong>RTX 3060 Ti 8 GB + Ollama 0.40.19 (<code>qwen3:8b</code>)</strong>: pure-Python CI log trim <strong>-91.0% (8.3 ms)</strong> · live 30-doc JSON batch (<code>4K ctx, think=false</code>) <strong>-97.4% in 19.9s (69.3 tok/s, 30/30 exact)</strong> · live single-file coding check scored only <strong>3/4</strong> (and drops to <code>19–20 tok/s</code> at <code>18K ctx</code>). Keep complex coding on Cloud; offload loops &amp; logs locally.
       </p>
 
       <div class="table-wrap">
@@ -1305,7 +1305,7 @@
               <th data-i18n="thTier">Usage Tier</th>
               <th data-i18n="thSegment">Target User Segment</th>
               <th class="num" data-i18n="thVol">Volume</th>
-              <th class="num" data-i18n="thNet">Net Token Reduction</th>
+              <th class="num" data-i18n="thNet">Realistic Net Reduction</th>
               <th data-i18n="thRec">Recommended Stack</th>
             </tr>
           </thead>
@@ -1318,31 +1318,31 @@
               <td data-label="Stack" data-i18n="t0Rec">Call Cloud Agent directly</td>
             </tr>
             <tr>
-              <td data-i18n="t1Name"><strong>L1 — Solo Indie / Vibe Coder</strong></td>
-              <td data-label="Segment" data-i18n="t1Seg">Solo devs, freelancers, daily CI logs</td>
+              <td data-i18n="t1Name"><strong>L1 — Solo Dev / Interactive Coding</strong></td>
+              <td data-label="Segment" data-i18n="t1Seg">Daily debugging, CI logs, small scripts</td>
               <td class="num" data-label="Volume">5–50 / day</td>
-              <td class="num good" data-label="Reduction">70%–88% (3.5x–8.5x)</td>
+              <td class="num good" data-label="Reduction">30%–65% coding · 80%–91% CI logs</td>
               <td data-label="Stack"><code>pip install vieforge &amp;&amp; vieforge setup</code></td>
             </tr>
             <tr>
-              <td data-i18n="t2Name"><strong>L2 — Power Dev / AI Studio</strong></td>
-              <td data-label="Segment" data-i18n="t2Seg">Multi-project devs, AI media/doc pipelines (8–24 GB VRAM)</td>
+              <td data-i18n="t2Name"><strong>L2 — Power Dev / Batch Pipelines</strong></td>
+              <td data-label="Segment" data-i18n="t2Seg">Multi-project devs, short &lt;4K extraction batches (8–24 GB VRAM)</td>
               <td class="num" data-label="Volume">51–500 / day</td>
-              <td class="num good" data-label="Reduction">88%–95% (8.5x–20x)</td>
+              <td class="num good" data-label="Reduction">70%–92% batches (30%–65% coding)</td>
               <td data-label="Stack"><code>batch_session()</code> + SQLite Cache + <code>exclusive_gpu</code></td>
             </tr>
             <tr class="total-row">
-              <td data-i18n="t3Name"><strong>L3 — Team / Enterprise</strong></td>
-              <td data-label="Segment" data-i18n="t3Seg">Agencies, multi-repo CI triage, production workers</td>
+              <td data-i18n="t3Name"><strong>L3 — High-Volume Batch / CI Workers</strong></td>
+              <td data-label="Segment" data-i18n="t3Seg">Schema-locked extraction, multi-repo CI triage, Docker workers</td>
               <td class="num" data-label="Volume">500+ / day</td>
-              <td class="num good" data-label="Reduction">94%–99% (16x–118x)</td>
+              <td class="num good" data-label="Reduction">85%–97% batch &amp; CI triage</td>
               <td data-label="Stack">Non-root Docker + <code>PolicyGuard</code> + OTel <code>gen_ai.*</code></td>
             </tr>
           </tbody>
         </table>
       </div>
       <p class="sub" style="margin-top:14px;font-size:13px;">
-        <a href="https://github.com/vieforge/vieforge/blob/main/docs/REAL_WORLD_SAVINGS_BENCHMARK.md" target="_blank" rel="noopener noreferrer" style="color:var(--accent);" data-i18n="casesLink">View full 7-case empirical workstation benchmark archive on GitHub →</a>
+        <a href="https://github.com/vieforge/vieforge/blob/main/docs/REAL_WORLD_SAVINGS_BENCHMARK.md" target="_blank" rel="noopener noreferrer" style="color:var(--accent);" data-i18n="casesLink">Read the full live hardware verification &amp; local 8B reality report on GitHub →</a>
       </p>
     </section>
 
@@ -1532,36 +1532,36 @@
       <p class="sub" data-i18n="honestSub">We prefer developer trust over hype. Here is the exact break-even reality.</p>
       <div class="grid-2">
         <div class="card" style="border-color:rgba(34,197,94,0.32);">
-          <h3 style="color:var(--success);" data-i18n="yesTitle">Massive Savings (10x – 118x)</h3>
+          <h3 style="color:var(--success);" data-i18n="yesTitle">Where VieForge Delivers Real Value</h3>
           <ul class="list-clean yes">
-            <li data-i18n="yes1">Processing 10 to 5,000+ docs, tickets, emails, CSV rows, or media items in batches.</li>
-            <li data-i18n="yes2">Running noisy test suites, CI builds, or download logs before asking a Cloud Agent to debug.</li>
-            <li data-i18n="yes3">Long multi-stage pipelines where crashes/interrupts normally force expensive full re-runs.</li>
-            <li data-i18n="yes4">Running 2–4 projects simultaneously on one 8 GB+ GPU machine without VRAM OOM crashes.</li>
+            <li data-i18n="yes1">Short &lt;4K-context extraction, classification &amp; JSON batches (10 to 5,000+ docs/tickets/CSV rows).</li>
+            <li data-i18n="yes2">Trimming noisy test suites, CI builds, or download logs (-91% in 8.3 ms pure Python) before Cloud debugging.</li>
+            <li data-i18n="yes3">Long multi-stage pipelines where crashes normally force full re-runs (SQLite WAL resumes from the exact failed item).</li>
+            <li data-i18n="yes4">Running 2–4 projects simultaneously on one 8 GB+ GPU workstation with hard USD caps and zero VRAM OOM crashes.</li>
           </ul>
         </div>
         <div class="card" style="border-color:rgba(248,113,113,0.28);">
-          <h3 style="color:var(--danger-soft);" data-i18n="noTitle">Minimal Benefit (Skip VieForge Here)</h3>
+          <h3 style="color:var(--danger-soft);" data-i18n="noTitle">Do NOT Expect Magic Here (Skip or Keep on Cloud)</h3>
           <ul class="list-clean no">
             <li data-i18n="no1">Quick 1-turn Q&amp;A or editing a single 50-line file (the 1,488-token session overhead won't pay back in 1 short chat).</li>
-            <li data-i18n="no2">Purely novel architecture brainstorming that requires a frontier Cloud model for every sentence anyway.</li>
-            <li data-i18n="no3"><strong>Break-even rule:</strong> VieForge pays off its 1,488-token overhead after just <strong>1 noisy log</strong> or <strong>3–5 batch items</strong>.</li>
+            <li data-i18n="no2">Replacing Cloud LLMs with a local 7B–8B model for complex multi-file coding (live RTX 3060 Ti test: 8B hit only 3/4 on simple CLI code and dropped to 19–20 tok/s under &gt;10K agent prompts).</li>
+            <li data-i18n="no3"><strong>Break-even rule:</strong> VieForge pays off its 1,488-token overhead after just <strong>1 noisy CI log</strong> or <strong>3–5 short batch items</strong>.</li>
           </ul>
         </div>
       </div>
     </section>
 
     <section id="token-tax">
-      <div class="sec-kicker" id="prKickerTax">AI Unit Economics • Token Tax</div>
-      <h2 id="prTaxTitle">5 Systemic "Token Tax" Bottlenecks Across the Market</h2>
-      <p class="sub" id="prTaxSub">Offload 80%+ repetitive loops to Tier 0 deterministic code and Tier 1 local AI so marginal token cost approaches zero.</p>
+      <div class="sec-kicker" id="prKickerTax">AI Unit Economics • Token Waste</div>
+      <h2 id="prTaxTitle">5 Real "Token Waste" Bottlenecks in Production Workflows</h2>
+      <p class="sub" id="prTaxSub">Use deterministic Python for mechanical work, local 7B–8B strictly for short &lt;4K batch loops, and keep frontier Cloud models for architecture and complex coding.</p>
       <div class="tax-grid" id="prProblemGrid"></div>
     </section>
 
     <section id="use-cases">
-      <div class="sec-kicker" id="prKickerCases">Flagship Blueprints Built on VieForge</div>
+      <div class="sec-kicker" id="prKickerCases">Practical Patterns Built on VieForge</div>
       <h2 id="prCasesTitle">Don't Use a PhD Brain to Do Pocket-Calculator Work</h2>
-      <p class="sub" id="prCasesSub">3 production operating patterns demonstrating 80–95% token tax reduction with brand-safe human cadence.</p>
+      <p class="sub" id="prCasesSub">3 practical operating patterns showing where deterministic code and scoped local batching eliminate Cloud token waste without hurting quality.</p>
       <div class="uc-tabs" id="prTabs" role="tablist" aria-label="Flagship Use Cases"></div>
       <div class="uc-panel" id="prTabPanel" role="tabpanel"></div>
       <div class="table-wrap" id="prCompareWrap" style="margin-top:16px;display:none;">
@@ -1574,9 +1574,9 @@
 
     <section id="vision">
       <div class="vision-box">
-        <div class="sec-kicker" id="prVisionKicker">Long-Term Moat</div>
-        <h2 id="prVisionTitle">When the marginal cost of scaling AI staff approaches zero, the advantage belongs to system owners.</h2>
-        <p id="prVisionBody">VieForge is the open-source foundation for lean founders and engineering teams to operate at enterprise capacity with 80–95% lower token tax.</p>
+        <div class="sec-kicker" id="prVisionKicker">Long-Term Engineering Advantage</div>
+        <h2 id="prVisionTitle">Reliable harnesses beat raw hype when running AI workflows every day.</h2>
+        <p id="prVisionBody">VieForge is the 100% MIT open-source execution harness that protects your budget, compresses noisy logs, checkpoints every batch, and keeps Cloud AI focused on high-leverage thinking.</p>
         <div class="vision-ctas">
           <a href="https://github.com/vieforge/vieforge" target="_blank" rel="noopener noreferrer" class="btn btn-primary" id="prVisionCta1">Explore VieForge Ecosystem</a>
           <a href="#architecture" class="btn btn-ghost" id="prVisionCta2">Read 3-Tier Architecture Docs</a>
@@ -1652,7 +1652,7 @@
         navHonest: "Honest Scope",
         heroPill: "v0.6.0 · Anti-Illusion Telemetry Guard · VCR Replay · MIT 100% Python Stdlib",
         heroTitle: 'Code First. Local LLM Second.<br /><span class="accent-grad">Cloud Last.</span>',
-        heroLead: "Stop burning Cloud AI Agent quota on repetitive loops, raw CI logs, and crashed retries. VieForge adds only <strong>1,488 tokens</strong> of one-time overhead and cuts real Cloud token burn by <strong>11x–118x</strong> across Antigravity, Claude Code, Cursor, Windsurf, and Codex CLI.",
+        heroLead: "Stop burning Cloud AI Agent quota on raw CI logs, crashed retries, and repetitive extraction loops. With <strong>1,488 tokens</strong> of one-time overhead, VieForge trims <strong>91% of noisy CI logs</strong> in pure Python (<code>8.3 ms</code>), resumes interrupted jobs via SQLite WAL, and offloads short <code>&lt;4K</code> extraction batches locally (<strong>97.4% live-verified</strong> on <code>qwen3:8b</code>) — while keeping Cloud LLMs for complex coding.",
         ctaGithub: "Star on GitHub",
         ctaBench: "See Verified Benchmarks",
         ctaGuide: "Zero-Knowledge Install",
@@ -1673,23 +1673,23 @@
         diffGoodDesc: "Local Python + SQLite WAL + Ollama handle bulk loops & log trimming; Cloud sees compact JSON.",
         ecoLabel: "Works seamlessly with your AI Agents & Local LLM Stack",
         kpi1: "Exact one-time session overhead (SKILL.md + AGENTS.md + 5 MCP tools)",
-        kpi2: "Net Cloud token reduction across all 3 real workloads (overhead included)",
-        kpi3: "Token reduction on 100-document batch extraction (23,662 → 200 tok)",
+        kpi2: "Pure-Python CI/Pytest log compression (11,150 → 998 tok, zero AI / zero GPU)",
+        kpi3: "Live unmocked RTX 3060 Ti 8 GB batch (qwen3:8b, 4K ctx, 19.9s, 69.3 tok/s)",
         kpi4: "Tier 2 Local Backbone cost with SQLite WAL interrupt/resume",
         kickerBench: "Reproducible Telemetry",
-        benchTitle: "Exact Token Burn — Verified, Not Marketing Hype",
-        benchSub: "Every number below is generated deterministically on your own machine in 0.3 seconds by running <code>python scripts/benchmark_token_savings.py</code> (standard <code>ceil(chars / 4)</code> token estimator, $0 local run).",
-        thWorkload: "Real-World Workload",
+        benchTitle: "Offline Harness Simulation vs. Live GPU Reality",
+        benchSub: "The table below runs in 0.3s via <code>python scripts/benchmark_token_savings.py</code> (real <code>output_trimmer.py</code> + real SQLite WAL; mocked local LLM for CPU-only CI repeatability). Pass <code>--live-ollama --model qwen3:8b --items 30</code> for unmocked GPU throughput &amp; accuracy.",
+        thWorkload: "Harness Workload",
         thCloud: "Cloud-Only Tokens",
         thVf: "VieForge Cloud Tokens",
         thFactor: "Reduction Factor",
         thSaved: "Saved",
         w0Name: "One-time Session Overhead (SKILL.md 691 + AGENTS.md 477 + MCP 320)",
         w0Note: "Paid once",
-        w1Name: "100-Document Batch Classification & JSON Extraction",
-        w2Name: "Noisy CI / Pytest Log + Traceback Compression (390 lines)",
-        w3Name: "50-Item Job Crashed at 30/50 + SQLite Checkpoint Resume",
-        wTotal: "NET TOTAL (Including 1,488-token session overhead)",
+        w1Name: "100-Document Batch Classification & JSON Extraction (mock LLM offload)",
+        w2Name: "Noisy CI / Pytest Log + Traceback Compression (389 lines, 100% real)",
+        w3Name: "50-Item Job Crashed at 30/50 + SQLite Resume (Cloud-only resume: -37.5%)",
+        wTotal: "NET TOTAL (Mixed Batch + CI Simulation, incl. 1,488 overhead)",
         barCloudLabel: "Without VieForge (Cloud Agent reads every item, raw log & retry)",
         barCloudVal: "52,732 tokens (100%)",
         barVfLabel: "With VieForge (incl. 1,488-token one-time session overhead)",
@@ -1738,15 +1738,15 @@
         kickerHonest: "Break-Even Reality",
         honestTitle: "Radical Honesty: When VieForge Shines vs. When You Don't Need It",
         honestSub: "We prefer developer trust over hype. Here is the exact break-even reality.",
-        yesTitle: "Massive Savings (10x – 118x)",
-        yes1: "Processing 10 to 5,000+ docs, tickets, emails, CSV rows, or media items in batches.",
-        yes2: "Running noisy test suites, CI builds, or download logs before asking a Cloud Agent to debug.",
-        yes3: "Long multi-stage pipelines where crashes/interrupts normally force expensive full re-runs.",
-        yes4: "Running 2–4 projects simultaneously on one 8 GB+ GPU machine without VRAM OOM crashes.",
-        noTitle: "Minimal Benefit (Skip VieForge Here)",
+        yesTitle: "Where VieForge Delivers Real Value",
+        yes1: "Short <4K-context extraction, classification & JSON batches (10 to 5,000+ docs/tickets/CSV rows).",
+        yes2: "Trimming noisy test suites, CI builds, or download logs (-91% in 8.3 ms pure Python) before Cloud debugging.",
+        yes3: "Long multi-stage pipelines where crashes normally force full re-runs (SQLite WAL resumes from the exact failed item).",
+        yes4: "Running 2–4 projects simultaneously on one 8 GB+ GPU workstation with hard USD caps and zero VRAM OOM crashes.",
+        noTitle: "Do NOT Expect Magic Here (Skip or Keep on Cloud)",
         no1: "Quick 1-turn Q&A or editing a single 50-line file (the 1,488-token session overhead won't pay back in 1 short chat).",
-        no2: "Purely novel architecture brainstorming that requires a frontier Cloud model for every sentence anyway.",
-        no3: "<strong>Break-even rule:</strong> VieForge pays off its 1,488-token overhead after just <strong>1 noisy log</strong> or <strong>3–5 batch items</strong>.",
+        no2: "Replacing Cloud LLMs with a local 7B–8B model for complex multi-file coding (live RTX 3060 Ti test: 8B hit only 3/4 on simple CLI code and dropped to 19–20 tok/s under >10K agent prompts).",
+        no3: "<strong>Break-even rule:</strong> VieForge pays off its 1,488-token overhead after just <strong>1 noisy CI log</strong> or <strong>3–5 short batch items</strong>.",
         calcSupportNote: "100% MIT & free forever. Saved you API budget?",
         calcSupportCta: "Buy a coffee on Ko-fi",
         footSupport: "Support",
@@ -1755,25 +1755,25 @@
         qrCopy: "Copy Account: 374331566",
         qrCopied: "Copied: 374331566",
         kickerFaq: "Quick Answers",
-        kickerCases: "Live Workstation Telemetry & Usage Tiers",
-        casesTitle: "Measured Real-World Savings by Usage Tier (L0–L3)",
-        casesSub: "Aggregated from <strong>55 live Tier-0 QA runs</strong> (avg <code>StateDB 1k = 29.57 ms</code>, <code>Trimmer 10k = 13.66 ms</code>) + local batch/CI triage: <strong>243,000 → 1,699 tokens (-99.3% / 143.0x)</strong>. Run <code>vieforge savings --html report.html</code> to measure your own projects locally.",
+        kickerCases: "Live Unmocked Hardware Verification & Usage Tiers",
+        casesTitle: "Honest Expectations by Usage Tier (L0–L3)",
+        casesSub: "Verified unmocked on <strong>RTX 3060 Ti 8 GB + Ollama 0.40.19 (<code>qwen3:8b</code>)</strong>: pure-Python CI log trim <strong>-91.0% (8.3 ms)</strong> · live 30-doc JSON batch (<code>4K ctx, think=false</code>) <strong>-97.4% in 19.9s (69.3 tok/s, 30/30 exact)</strong> · live single-file coding check scored only <strong>3/4</strong> (and drops to <code>19–20 tok/s</code> at <code>18K ctx</code>). Keep complex coding on Cloud; offload loops & logs locally.",
         thTier: "Usage Tier",
         thSegment: "Target User Segment",
         thVol: "Volume",
-        thNet: "Net Token Reduction",
+        thNet: "Realistic Net Reduction",
         thRec: "Recommended Stack",
         t0Name: "<strong>L0 — Casual</strong>",
         t0Seg: "Quick Q&A, single-file edits",
         t0Red: "0% (below break-even)",
         t0Rec: "Call Cloud Agent directly",
-        t1Name: "<strong>L1 — Solo Indie / Vibe Coder</strong>",
-        t1Seg: "Solo devs, freelancers, daily CI logs",
-        t2Name: "<strong>L2 — Power Dev / AI Studio</strong>",
-        t2Seg: "Multi-project devs, AI media/doc pipelines (8–24 GB VRAM)",
-        t3Name: "<strong>L3 — Team / Enterprise</strong>",
-        t3Seg: "Agencies, multi-repo CI triage, production workers",
-        casesLink: "View full 7-case empirical workstation benchmark archive on GitHub →",
+        t1Name: "<strong>L1 — Solo Dev / Interactive Coding</strong>",
+        t1Seg: "Daily debugging, CI logs, small scripts",
+        t2Name: "<strong>L2 — Power Dev / Batch Pipelines</strong>",
+        t2Seg: "Multi-project devs, short <4K extraction batches (8–24 GB VRAM)",
+        t3Name: "<strong>L3 — High-Volume Batch / CI Workers</strong>",
+        t3Seg: "Schema-locked extraction, multi-repo CI triage, Docker workers",
+        casesLink: "Read the full live hardware verification & local 8B reality report on GitHub →",
         faqTitle: "Frequently Asked Questions",
         faqSub: "Straight engineering answers before you clone or install.",
         faq1Q: "Do I need an expensive GPU to use VieForge?",
@@ -1796,7 +1796,7 @@
         navHonest: "Giới hạn thật",
         heroPill: "v0.6.0 · Khiên Chống Ảo Giác Số Liệu · VCR Replay · MIT 100% Python Stdlib",
         heroTitle: 'Code trước. Local LLM thứ hai.<br /><span class="accent-grad">Cloud sau cùng.</span>',
-        heroLead: "Đừng đốt hạn mức Cloud AI Agent vào vòng lặp hàng loạt, log rác hay chạy lại từ đầu khi lỗi. VieForge chỉ tốn đúng <strong>1.488 token</strong> chi phí nền 1 lần mỗi phiên, nhưng giảm lượng token Cloud tiêu thụ thực tế tới <strong>11x–118x lần</strong> trên Antigravity, Claude Code, Cursor, Windsurf và Codex CLI.",
+        heroLead: "Đừng đốt hạn mức Cloud AI Agent vào log lỗi rác, chạy lại từ đầu khi rớt mạng hay các lô trích xuất lặp. Chỉ tốn đúng <strong>1.488 token</strong> nền 1 lần/phiên, VieForge cắt <strong>91% log CI rác</strong> bằng Python thuần (<code>8,3 ms</code>), lưu điểm dừng SQLite WAL, và đẩy các lô trích xuất ngắn dưới <code>4K</code> về máy nhà (<strong>đo sống giảm 97,4%</strong> trên <code>qwen3:8b</code>) — vẫn giữ AI Cloud làm việc thiết kế & lập trình khó.",
         ctaGithub: "Xem trên GitHub",
         ctaBench: "Xem bảng đo Token thật",
         ctaGuide: "Cài đặt cho người mới",
@@ -1817,23 +1817,23 @@
         diffGoodDesc: "Python + SQLite WAL + Ollama xử lý toàn bộ vòng lặp & nén log; Cloud chỉ đọc bản tóm tắt JSON gọn.",
         ecoLabel: "Tương thích mượt với hệ sinh thái AI Agent & Local LLM",
         kpi1: "Chi phí nền 1 lần/phiên (SKILL.md 691 + AGENTS.md 477 + 5 MCP tools 320)",
-        kpi2: "Mức giảm thực ròng trên cả 3 khối lượng việc thật (đã cộng chi phí nền)",
-        kpi3: "Mức giảm khi xử lý lô 100 tài liệu (23.662 → chỉ còn 200 token Cloud)",
+        kpi2: "Nén log lỗi CI/Pytest bằng Python thuần (11.150 → 998 tok, 0 dùng AI / 0 cần GPU)",
+        kpi3: "Đo sống trên RTX 3060 Ti 8 GB (qwen3:8b, 4K ctx, 19,9s, 69,3 tok/s, 30/30 đúng)",
         kpi4: "Chi phí chạy Tầng 2 Local (SQLite WAL tự nối tiếp $0 khi bị ngắt)",
         kickerBench: "Số liệu tự kiểm chứng",
-        benchTitle: "Thực sự tốn bao nhiêu Token? Giảm bao nhiêu lần?",
-        benchSub: "Mọi con số dưới đây đều có thể tự kiểm chứng trên máy bạn trong 0.3 giây bằng lệnh <code>python scripts/benchmark_token_savings.py</code> (chuẩn đo <code>ceil(chars / 4)</code>, chạy local $0).",
-        thWorkload: "Khối lượng công việc thực tế",
+        benchTitle: "Mô phỏng Tái lập (0,3s) vs. Đo Sống Trên GPU Thật",
+        benchSub: "Bảng dưới chạy trong 0,3 giây qua <code>python scripts/benchmark_token_savings.py</code> (dùng <code>output_trimmer.py</code> thật + SQLite WAL thật; giả lập LLM cục bộ để máy không GPU vẫn kiểm chứng được). Thêm cờ <code>--live-ollama --model qwen3:8b --items 30</code> để tự đo sống tốc độ & độ chính xác trên GPU của bạn.",
+        thWorkload: "Kịch bản kiểm chứng",
         thCloud: "Không dùng VieForge",
         thVf: "Dùng VieForge (Cloud)",
         thFactor: "Giảm số lần",
         thSaved: "Tiết kiệm",
         w0Name: "Chi phí nền 1 lần mỗi phiên (SKILL.md 691 + AGENTS.md 477 + MCP 320)",
         w0Note: "Tính 1 lần",
-        w1Name: "Phân loại & trích xuất JSON cho lô 100 tài liệu thực tế",
-        w2Name: "Nén log CI / Pytest + Traceback lỗi dài 390 dòng",
-        w3Name: "Job 50 item bị sập ở item 30/50 + chạy tiếp bằng Checkpoint SQLite",
-        wTotal: "TỔNG THỰC CHI (Đã cộng đủ 1.488 token chi phí nền)",
+        w1Name: "Phân loại & trích xuất JSON lô 100 tài liệu (mô phỏng đẩy lô cục bộ)",
+        w2Name: "Nén log CI / Pytest + Traceback lỗi dài 389 dòng (100% thật)",
+        w3Name: "Lô 50 mục sập ở 30/50 + nối tiếp SQLite (riêng Cloud-only cứu 37,5%)",
+        wTotal: "TỔNG THỰC CHI (Mô phỏng gộp lô + CI, đã cộng 1.488 token nền)",
         barCloudLabel: "Không dùng VieForge (Cloud Agent đọc từng tài liệu, log thô & chạy lại từ đầu)",
         barCloudVal: "52.732 token (100%)",
         scopeGuard: "<strong>Khiên Chống Ảo Giác Số Liệu (v0.6.0):</strong> Đồng hồ VieForge <em>chỉ đo</em> phần khối lượng đi qua công cụ/cầu nối của VieForge. Lịch sử hội thoại gửi lặp của IDE đóng, trợ lý con và token suy luận ẩn trên máy chủ (chế độ High/Thinking) không thể nhìn thấy từ máy cục bộ và luôn được <code>verify_telemetry_integrity()</code> gắn cờ cảnh báo minh bạch để không bị nhầm là tổng hạn mức cả máy.",
@@ -1880,17 +1880,17 @@
         f3Title: "Không Can Thiệp OS + SQLite WAL nhanh gấp 44x",
         f3Desc: "Tuyệt đối không sửa Registry Windows, dịch vụ hệ thống, mạng hay pagefile. Đăng ký lô 1.000 item chỉ mất ~29 ms và đóng gói wheel cài sạch trên cả 3 hệ điều hành.",
         kickerHonest: "Minh bạch điểm hòa vốn",
-        honestTitle: "Nói thẳng: Khi nào VieForge giảm 10x–118x & Khi nào KHÔNG cần dùng",
-        honestSub: "Minh bạch kỹ thuật thay vì thổi phồng. Đây là điểm hòa vốn thực tế.",
-        yesTitle: "Tiết kiệm cực lớn (10x – 118x lần)",
-        yes1: "Xử lý lô từ 10 đến 5.000+ tài liệu, email CSKH, dòng CSV hoặc asset media.",
-        yes2: "Chạy bộ test dài, log build CI hoặc log tải model trước khi đưa Cloud Agent sửa lỗi.",
-        yes3: "Pipeline nhiều bước dễ bị ngắt giữa chừng — SQLite checkpoint giúp nối tiếp giá $0.",
-        yes4: "Mở song song 2–4 dự án trên cùng 1 máy GPU 8 GB+ mà không bị tràn VRAM.",
-        noTitle: "Ít tác dụng (Không cần bật VieForge)",
-        no1: "Hỏi đáp ngắn 1–2 câu hoặc sửa nhanh 1 file 50 dòng (1.488 token nền chưa kịp hoàn vốn).",
-        no2: "Sáng tạo nội dung hoàn toàn mới mà từng câu chữ đều bắt buộc dùng model Cloud đầu bảng.",
-        no3: "<strong>Điểm hòa vốn:</strong> VieForge hoàn vốn 1.488 token nền chỉ sau <strong>1 lần nén log lỗi</strong> hoặc <strong>3–5 mục xử lý lô</strong>.",
+        honestTitle: "Nói thẳng: Nơi VieForge Hiệu Quả Thật & Giới Hạn Của AI Cục Bộ",
+        honestSub: "Minh bạch kỹ thuật thay vì thổi phồng. Đây là ranh giới thật đo trên phần cứng phổ thông.",
+        yesTitle: "Nơi VieForge Mang Lại Giá Trị Thật",
+        yes1: "Xử lý lô trích xuất, phân loại JSON ngắn dưới 4K ngữ cảnh (10 đến 5.000+ tài liệu, email, dòng CSV).",
+        yes2: "Nén log test dài, log build CI (-91% trong 8,3 ms bằng Python thuần) trước khi đưa Cloud Agent sửa lỗi.",
+        yes3: "Pipeline nhiều bước dễ rớt mạng giữa chừng — SQLite WAL nối tiếp đúng mục đang dở không chạy lại từ đầu.",
+        yes4: "Mở song song 2–4 dự án trên cùng 1 máy GPU 8 GB+ với khóa trần chi tiêu USD và chống tràn VRAM.",
+        noTitle: "KHÔNG Kỳ Vọng Sai Ở Đây (Bỏ Qua Hoặc Giữ Trên Cloud)",
+        no1: "Hỏi đáp ngắn 1–2 câu hoặc sửa nhanh 1 tệp 50 dòng (1.488 token nền chưa kịp hoàn vốn).",
+        no2: "Dùng AI cục bộ 7B–8B thay Cloud để lập trình phức tạp nhiều tệp (đo sống RTX 3060 Ti: 8B chỉ đạt 3/4 bài CLI đơn giản và tụt xuống 19–20 tok/s khi bối cảnh >10K tràn CPU).",
+        no3: "<strong>Điểm hòa vốn:</strong> VieForge hoàn vốn 1.488 token nền chỉ sau <strong>1 lần nén log lỗi CI</strong> hoặc <strong>3–5 mục xử lý lô ngắn</strong>.",
         calcSupportNote: "Miễn phí vĩnh viễn (MIT). Giúp bạn tiết kiệm tiền API?",
         calcSupportCta: "Mời ly cà phê trên Ko-fi",
         footSupport: "Ủng hộ",
@@ -1899,25 +1899,25 @@
         qrCopy: "Sao chép STK: 374331566",
         qrCopied: "Đã chép: 374331566",
         kickerFaq: "Giải đáp nhanh",
-        kickerCases: "Dữ liệu Thực tế trên Máy trạm & Phân loại 4 Cấp độ",
-        casesTitle: "Hiệu suất Tiết kiệm Thực tế theo Cấp độ Sử dụng (L0–L3)",
-        casesSub: "Tổng hợp từ <strong>55 lượt chạy QA Tầng 0 thực tế</strong> (TB <code>StateDB 1k = 29.57 ms</code>, <code>Trimmer 10k = 13.66 ms</code>) + xử lý lô &amp; nén log CI: <strong>243.000 → 1.699 tokens (-99,3% / 143,0x)</strong>. Chạy <code>vieforge savings --html report.html</code> để đo trực tiếp trên dự án của bạn.",
+        kickerCases: "Đo Sống Trên Phần Cứng Thật & Phân Loại 4 Cấp Độ",
+        casesTitle: "Kỳ Vọng Đúng Thực Tế Theo Cấp Độ Sử Dụng (L0–L3)",
+        casesSub: "Đo sống không giả lập trên <strong>RTX 3060 Ti 8 GB + Ollama 0.40.19 (<code>qwen3:8b</code>)</strong>: nén log CI Python thuần <strong>-91,0% (8,3 ms)</strong> · lô 30 tài liệu JSON (<code>4K ctx, think=false</code>) <strong>-97,4% trong 19,9s (69,3 tok/s, đúng 30/30)</strong> · kiểm chứng tự viết CLI chỉ đạt <strong>3/4</strong> (tụt còn <code>19–20 tok/s</code> ở <code>18K ctx</code>). Giữ việc code khó cho Cloud; đẩy lọc lô & nén log về máy nhà.",
         thTier: "Cấp độ",
         thSegment: "Phân khúc người dùng",
         thVol: "Lưu lượng",
-        thNet: "Tiết kiệm ròng",
+        thNet: "Mức tiết kiệm thực tế",
         thRec: "Cấu hình khuyến nghị",
         t0Name: "<strong>L0 — Cơ bản</strong>",
-        t0Seg: "Hỏi đáp nhanh, sửa 1 file lẻ",
+        t0Seg: "Hỏi đáp nhanh, sửa 1 tệp lẻ",
         t0Red: "0% (dưới điểm hòa vốn)",
         t0Rec: "Gọi thẳng Cloud Agent",
-        t1Name: "<strong>L1 — Solo Indie / Vibe Coder</strong>",
-        t1Seg: "Dev cá nhân, freelancer, nén log CI hàng ngày",
-        t2Name: "<strong>L2 — Power Dev / Xưởng AI</strong>",
-        t2Seg: "Máy đa dự án, pipeline media/tài liệu (8–24 GB VRAM)",
-        t3Name: "<strong>L3 — Nhóm / Doanh nghiệp</strong>",
-        t3Seg: "Agency, CI nhiều repo, worker Docker",
-        casesLink: "Xem kho đối chiếu đầy đủ 7 case thực tế trên GitHub →",
+        t1Name: "<strong>L1 — Dev cá nhân / Code hằng ngày</strong>",
+        t1Seg: "Gỡ lỗi, nén log CI, tác vụ lặp nhỏ hằng ngày",
+        t2Name: "<strong>L2 — Power Dev / Xử lý lô ngắn</strong>",
+        t2Seg: "Máy đa dự án, lô trích xuất <4K (8–24 GB VRAM)",
+        t3Name: "<strong>L3 — Xử lý lô lớn & CI đa kho</strong>",
+        t3Seg: "Trích xuất theo mẫu cố định, CI nhiều repo, worker Docker",
+        casesLink: "Đọc toàn bộ báo cáo đo sống & giới hạn AI 8B trên GitHub →",
         faqTitle: "Câu hỏi thường gặp",
         faqSub: "Trả lời thẳng vào vấn đề kỹ thuật trước khi bạn tải và cài đặt.",
         faq1Q: "Tôi có cần card GPU đắt tiền để chạy VieForge không?",

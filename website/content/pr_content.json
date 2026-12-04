@@ -1,290 +1,290 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "vi": {
-    "kickerTax": "Bài toán Kinh tế AI • Thuế Token",
-    "taxTitle": "5 Điểm Nghẽn \"Chảy Máu Token\" Toàn Thị Trường",
-    "taxSub": "Bất kỳ ai cũng có thể dựng AI Agent hay Vibe Coding, nhưng vận hành 24/7 ở quy mô lớn đang đốt ngân sách API nhanh hơn tốc độ tạo doanh thu. {BRAND} giải quyết tận gốc bằng kỷ luật điều phối 3 tầng (Tầng 0 Code thuần → Tầng 1 AI cục bộ → Tầng 2 Não Cloud chiến lược).",
+    "kickerTax": "Kinh tế học AI • Chống Lãng Phí Token",
+    "taxTitle": "5 Điểm Nghẽn \"Đốt Token Oan\" Thực Tế Khi Dùng AI Agent",
+    "taxSub": "Dựng AI Agent hay Vibe Coding không khó, nhưng vận hành lâu dài rất dễ đốt tiền oan vào log lỗi rác, chạy lại từ đầu khi rớt mạng và các lô trích xuất lặp. {BRAND} xử lý đúng điểm nghẽn bằng kỷ luật 3 tầng: Code Python thuần làm việc cơ học → AI cục bộ chỉ làm lô ngắn <4K → AI Cloud tập trung thiết kế & lập trình khó.",
     "problems": [
       {
         "num": "01",
-        "title": "Thuế Token của đội quân AI (Multi-Agent Tax)",
-        "pain": "Nhồi toàn bộ lịch sử chat, tài liệu và log lên Cloud LLM ở mọi bước; mở rộng từ 2 lên 20 agent là hóa đơn API phình to hơn doanh thu.",
-        "solution": "Đẩy 80%+ tác vụ lặp về Tầng 0 (Code thuần) và Tầng 1 (AI cục bộ). Mở rộng quy mô nhân sự AI trong khi chi phí token biên tiệm cận 0."
+        "title": "Dán cả khối log rác & lặp dữ liệu lên Cloud",
+        "pain": "Mỗi lần chạy test hoặc build lỗi, việc dán hàng trăm dòng thanh tiến trình và log PASSED vào khung chat làm phình ngữ cảnh và tốn token oan.",
+        "solution": "Bộ nén log Python thuần (`output_trimmer.py`) cắt 91% log rác trong 8,3 ms và giữ nguyên chính xác dòng lỗi gốc (`FAILED`/`ERROR`)."
       },
       {
         "num": "02",
-        "title": "Kéo Traffic & Tương tác tự nhiên (Organic Growth)",
-        "pain": "Quảng cáo ngày càng đắt; còn dùng AI thông thường đọc bảng tin để tương tác thì đốt hàng triệu token mỗi ngày chỉ để đọc nội dung nhiễu.",
-        "solution": "Phễu lọc 0-token sàng lọc tín hiệu đúng tệp theo nhịp sinh học tự nhiên (Human-Cadence Engagement), loại 90% nhiễu trước khi kích hoạt não AI."
+        "title": "Xử lý lô phân loại/trích xuất lặp bằng Cloud đắt tiền",
+        "pain": "Gửi hàng trăm văn bản, ticket hay dòng CSV ngắn cùng một mẫu lên mô hình Cloud đầu bảng gây tốn chi phí không cần thiết.",
+        "solution": "Đẩy riêng các lô trích xuất/phân loại ngắn (<4K ngữ cảnh, schema cố định) xuống AI cục bộ có kiểm tra JSON — đo sống giảm 97,4% token Cloud trên lô 30 tài liệu."
       },
       {
         "num": "03",
-        "title": "Radar cơ hội trực chiến 24/7 (Always-On Intel)",
-        "pain": "Không thể nuôi Cloud LLM thức trắng đêm canh biến động thị trường, đối thủ hay khách hàng hỏi mua trong cộng đồng.",
-        "solution": "Radar chạy mã thuần 24/7 (chi phí token biên tiệm cận 0), chỉ đánh thức tầng suy luận cao cấp đúng 3–5% thời điểm xuất hiện cơ hội vàng."
+        "title": "Rớt mạng giữa lô phải chạy lại từ đầu",
+        "pain": "Chạy lô 50–100 mục, rớt mạng ở mục 30 rồi chạy lại từ đầu đồng nghĩa trả tiền lặp cho 30 mục đã hoàn thành.",
+        "solution": "Sổ lưu điểm dừng SQLite WAL và khóa chống trùng SHA-256 tự động nối tiếp đúng mục 31 mà không gọi lại các mục đã xong."
       },
       {
         "num": "04",
-        "title": "Nghĩa địa Content đa kênh (Context Bloat)",
-        "pain": "Giữ đồng nhất giọng văn thương hiệu bắt buộc gửi kèm bộ tài liệu dài hàng chục trang trong mỗi lượt gọi API.",
-        "solution": "Trí nhớ thương hiệu lưu cục bộ trong SQLite WAL có cấu trúc, chỉ nạp đúng mảnh ngữ cảnh cần thiết cho từng đầu việc."
+        "title": "Tràn VRAM khi mở nhiều dự án trên máy 8 GB",
+        "pain": "Chạy song song 2–3 dự án trên máy trạm Windows card 8 GB dễ gây xung đột bộ nhớ, xả nhầm model hoặc văng lỗi OOM.",
+        "solution": "Khóa tiến trình cấp hệ điều hành (`fcntl`/`msvcrt`) và cơ chế thuê/trả VRAM đếm tham chiếu (`keep_alive=0`) giúp các dự án xếp hàng an toàn."
       },
       {
         "num": "05",
-        "title": "Vòng lặp lỗi đốt tiền trong đêm (Runaway Loops)",
-        "pain": "Agent tự trị dễ rơi vào vòng lặp tự sửa lỗi sai liên hoàn, đốt sạch ngân sách API chỉ sau một đêm.",
-        "solution": "Cổng chặn cứng (Hard Gate & Circuit Breaker) bằng code tất định tự động ngắt mạch ngay tại nguồn khi lặp lỗi hoặc chạm trần ngân sách USD."
+        "title": "Vòng lặp lỗi đốt sạch ngân sách API",
+        "pain": "Agent tự sửa lỗi lặp vòng hoặc chạy nhầm lệnh tốn tiền khi không có rào chắn có thể rút cạn hạn mức API trong một đêm.",
+        "solution": "Cổng chặn tất định bằng Python thuần (`--dry-run`, `MAX_RETRY <= 2`, `MAX_JOB_USD`, `DAILY_USD_CAP`) tự ngắt mạch ngay tại nguồn."
       }
     ],
-    "kickerCases": "Kiến trúc Ứng dụng trên Nền tảng {BRAND}",
-    "casesTitle": "Đừng dùng bộ não bác học để làm việc của máy tính bỏ túi",
-    "casesSub": "3 kịch bản vận hành thực chiến minh họa cách các hệ thống xây trên nền tảng 3 tầng {BRAND} giảm 80–95% thuế token và bảo vệ uy tín thương hiệu dài hạn.",
+    "kickerCases": "Mô Hình Vận Hành Thực Tế Trên {BRAND}",
+    "casesTitle": "Đừng dùng bộ não đắt tiền để làm việc của máy tính bỏ túi",
+    "casesSub": "3 kịch bản thực tế cho thấy nơi code Python thuần và AI cục bộ có giới hạn rõ ràng giúp cắt mạnh lãng phí mà vẫn giữ nguyên chất lượng từ AI Cloud.",
     "tabs": [
       {
         "id": "organic",
-        "label": "1. Cỗ máy Traffic tự nhiên",
-        "badge": "Kịch bản nổi bật",
-        "headline": "Tương tác theo nhịp sinh học tự nhiên — Bảo vệ uy tín thương hiệu",
-        "desc": "Sàng lọc tín hiệu đúng tệp ở Tầng 0 & Tầng 1, chỉ kích hoạt tầng suy luận cao cấp cho 5–10% thảo luận giá trị với 3 sắc thái thông minh: Chia sẻ giá trị chuyên môn • Đối đáp dí dỏm • Phản biện luận điểm sắc bén.",
+        "label": "1. Sàng lọc tín hiệu & nén log",
+        "badge": "Hiệu quả ngay lập tức",
+        "headline": "Lọc nhiễu bằng Python thuần trước khi gọi AI Cloud",
+        "desc": "Tách phần đọc tệp, lọc điều kiện, nén log CI/test (-91% trong 8,3 ms) và che bí mật (`redact_secrets=True`) bằng code tất định ở Tầng 0, chỉ gửi đúng dữ liệu sạch lên AI Cloud khi cần phân tích sâu.",
         "bullets": [
-          "Loại bỏ ~90% nội dung nhiễu bằng phễu lọc tất định trước khi tốn bất kỳ token Cloud nào.",
-          "Duy trì nhịp sinh học tự nhiên (Human-Cadence Engagement), tuyệt đối bảo vệ uy tín thương hiệu.",
-          "Lưu checkpoint SQLite chống trùng lặp chủ đề và tự động che bí mật/thông tin nhạy cảm."
+          "Nén log CI/Pytest 389 dòng xuống còn 998 token (-91,0%) mà vẫn giữ trọn dòng lỗi gốc.",
+          "Tự động che khóa API và chuỗi bí mật trước khi dữ liệu rời máy cục bộ.",
+          "Khóa chống trùng SHA-256 và điểm dừng SQLite WAL ngăn xử lý lặp chủ đề."
         ],
         "showCompare": true
       },
       {
         "id": "solocorp",
-        "label": "2. Công ty 1 người, 100 AI",
-        "badge": "Đòn bẩy nhân sự AI",
-        "headline": "Một nhà sáng lập điều phối hàng trăm luồng công việc song song",
-        "desc": "Tách biệt rạch ròi giữa Vai trò cố định (kiến trúc, tiêu chuẩn, cổng duyệt) và Nhân công tức thời (chạy lô hàng loạt tại Tầng 0 & Tầng 1) để vận hành nghiên cứu, nội dung, kiểm duyệt chéo với chi phí biên chỉ bằng một ly cà phê.",
+        "label": "2. Điều phối nhiều dự án trên 1 máy trạm",
+        "badge": "Đa dự án an toàn",
+        "headline": "Một lập trình viên vận hành 3+ dự án song song không đụng tài nguyên",
+        "desc": "Giữ AI Cloud phụ trách kiến trúc, sửa code nhiều tệp và review; giao phần kiểm tra định dạng, lưu điểm dừng và xử lý lô trích xuất ngắn (<4K) cho lớp cục bộ có khóa an toàn đa tiến trình.",
         "bullets": [
-          "Điều phối đa dự án an toàn nhờ khóa tiến trình OS (`fcntl`/`msvcrt`) và quản lý lease VRAM tự động.",
-          "SQLite WAL Cache trả kết quả lặp lại trong <1 ms mà không gọi lại mô hình.",
-          "Tự động đo lường khoản tiết kiệm ròng theo dự án bằng lệnh `vieforge savings`."
+          "Khóa tiến trình OS (`fcntl`/`msvcrt`) và quản lý lease VRAM tự động ngăn tràn bộ nhớ card 8 GB.",
+          "SQLite WAL Cache trả kết quả truy vấn lặp lại trong <1 ms mà không gọi lại mô hình.",
+          "Tự đo lượng token đi qua cầu nối VieForge bằng lệnh `vieforge savings` có Khiên Chống Ảo Giác."
         ],
         "showCompare": false
       },
       {
         "id": "radar",
-        "label": "3. Phòng Tình báo 24/7",
-        "badge": "Trực chiến liên tục",
-        "headline": "Nắm bắt thời điểm vàng 15–30 phút đầu mà không lo đốt ngân sách ban đêm",
-        "desc": "Hệ thống giám sát mã thuần trực chiến 24/7 theo dõi tín hiệu thị trường, phản hồi khách hàng và log hệ thống; chỉ đánh thức Cloud LLM vào đúng 3–5% thời điểm xuất hiện cơ hội hoặc sự cố cần quyết định chiến lược.",
+        "label": "3. Lô xử lý bền bỉ & khóa ngân sách",
+        "badge": "An toàn vận hành",
+        "headline": "Chạy lô dài không lo rớt mạng hay đốt quá hạn mức USD",
+        "desc": "Kết hợp kiểm tra thử trước (`--dry-run`), lưu tiến độ từng mục xuống SQLite WAL và khóa trần chi phí theo từng job lẫn theo ngày — phù hợp cho cả máy cá nhân lẫn worker Docker.",
         "bullets": [
-          "Trần chi tiêu cứng (`--dry-run`, `MAX_JOB_USD`, `DAILY_USD_CAP`) chống hoàn toàn sự cố đốt tiền trong đêm.",
-          "Nén log sự cố CI/hệ thống giảm 91% dung lượng và giữ nguyên dòng lỗi gốc (`FAILED`/`ERROR`).",
-          "Xuất vết kiểm toán chuẩn OpenTelemetry `gen_ai.*` và chạy gọn trong container Docker không quyền root."
+          "Trần chi tiêu cứng (`--dry-run`, `MAX_JOB_USD`, `DAILY_USD_CAP`) chặn hoàn toàn rủi ro vượt ngân sách.",
+          "Đo sống trên RTX 3060 Ti 8 GB (`qwen3:8b`, `think=false`): lô 30 tài liệu JSON xong trong 19,9s, đúng 30/30.",
+          "Xuất nhật ký chuẩn OpenTelemetry `gen_ai.*` và chạy gọn trong container Docker không quyền root."
         ],
         "showCompare": false
       }
     ],
-    "compareHeaders": ["Tiêu chí", "Cách làm Cloud-Only phổ thông", "Vận hành trên nền tảng {BRAND}"],
+    "compareHeaders": ["Tiêu chí", "Chạy trực tiếp không có bộ vỏ bảo vệ", "Vận hành qua khung {BRAND}"],
     "compareRows": [
-      ["1. Cách lọc đầu vào", "Gửi toàn bộ dữ liệu thô & nhiễu lên Cloud LLM", "Phễu lọc Tầng 0 & Tầng 1 loại ~90% nhiễu trước khi gọi Cloud"],
-      ["2. Độ tự nhiên & Uy tín", "Phản hồi rập khuôn, dễ lộ giọng máy móc", "Tương tác theo nhịp sinh học tự nhiên, giữ đúng giọng văn thương hiệu"],
-      ["3. Mở rộng nhân sự AI", "Tăng số agent là hóa đơn API tăng theo cấp số nhân", "Mở rộng hàng chục/trăm luồng với chi phí token biên tiệm cận 0"],
-      ["4. Kiểm soát rủi ro", "Dễ rơi vào vòng lặp lỗi đốt sạch ngân sách trong đêm", "Cổng chặn cứng, Circuit Breaker, trần USD & tự che secret"],
-      ["5. Lợi thế dài hạn", "Phụ thuộc hoàn toàn giá API & hạn mức bên thứ ba", "Sở hữu hạ tầng 100% MIT mở, chạy cục bộ bền bỉ & tự chủ dữ liệu"]
+      ["1. Log lỗi & dữ liệu nhiễu", "Dán nguyên log dài và dữ liệu thô lên AI Cloud", "Python thuần nén 91% log rác trong 8,3 ms, giữ đúng dòng lỗi"],
+      ["2. Phân vai Cloud vs Local", "Dùng Cloud cho mọi vòng lặp hoặc ép AI nhỏ tự code sai", "AI cục bộ chỉ làm lô ngắn <4K; Cloud giữ trọn việc thiết kế & code khó"],
+      ["3. Khi rớt mạng giữa chừng", "Phải chạy lại toàn bộ lô từ mục đầu tiên", "SQLite WAL nối tiếp đúng mục đang dở, chống trùng bằng SHA-256"],
+      ["4. Kiểm soát chi phí & lỗi", "Dễ lặp vòng tốn tiền hoặc tràn VRAM trên máy 8 GB", "Khóa trần USD cứng, `MAX_RETRY <= 2`, quản lý lease VRAM & che secret"],
+      ["5. Minh bạch & tự chủ", "Phụ thuộc công cụ đóng, khó kiểm chứng số đo", "100% Python stdlib MIT, có lệnh `--live-ollama` tự đo sống trên máy bạn"]
     ],
-    "visionKicker": "Tầm nhìn Dài hạn",
-    "visionTitle": "Khi chi phí mở rộng nhân sự AI tiến về 0, lợi thế thuộc về người sở hữu hệ thống.",
-    "visionBody": "{BRAND} không chỉ là công cụ giảm 80–95% thuế token — đó là nền móng để nhà sáng lập và doanh nghiệp tinh gọn sở hữu năng lực vận hành của cả một tập đoàn, bền bỉ hơn và nhẹ gánh chi phí hơn đối thủ gấp nhiều lần.",
-    "visionCta1": "Trải nghiệm hệ sinh thái {BRAND}",
-    "visionCta2": "Xem tài liệu Kiến trúc 3 tầng"
+    "visionKicker": "Lợi Thế Kỹ Thuật Bền Vững",
+    "visionTitle": "Kỷ luật hạ tầng đáng tin cậy luôn bền vững hơn những lời quảng cáo phóng đại.",
+    "visionBody": "{BRAND} là bộ khung thực thi mã nguồn mở MIT giúp bảo vệ ngân sách, nén log rác, lưu điểm dừng và phân vai minh bạch để AI Cloud của bạn tập trung vào những việc tạo ra giá trị thật.",
+    "visionCta1": "Xem mã nguồn {BRAND}",
+    "visionCta2": "Đọc tài liệu Kiến trúc 3 tầng"
   },
   "en": {
-    "kickerTax": "AI Unit Economics • Token Tax",
-    "taxTitle": "5 Systemic \"Token Tax\" Bottlenecks Across the Market",
-    "taxSub": "Anyone can prototype AI agents or Vibe Coding workflows, but running them 24/7 at scale burns API budgets faster than they generate revenue. {BRAND} fixes this at the architectural root with a 3-Tier Zero-Waste Engine (Tier 0 Deterministic Code → Tier 1 Local AI → Tier 2 Surgical Cloud LLM).",
+    "kickerTax": "AI Unit Economics • Eliminating Token Waste",
+    "taxTitle": "5 Real \"Token Waste\" Bottlenecks in Daily AI Workflows",
+    "taxSub": "Building AI agents is easy, but running them daily wastes budget on raw CI logs, crashed retries, and repetitive extraction loops. {BRAND} fixes these bottlenecks with disciplined 3-Tier boundaries: Pure Python for mechanical work → Local 7B–8B strictly for short <4K batches → Cloud LLMs for architecture and complex coding.",
     "problems": [
       {
         "num": "01",
-        "title": "Multi-Agent Token Tax",
-        "pain": "Stuffing full chat history, docs, and raw logs into Cloud LLMs on every turn; scaling from 2 to 20 agents makes API bills outgrow revenue.",
-        "solution": "Offload 80%+ repetitive work to Tier 0 (pure code) and Tier 1 (local LLM). Scale AI workflows while keeping marginal token cost near zero."
+        "title": "Pasting Raw CI & Build Logs into Cloud Chat",
+        "pain": "Dumping hundreds of progress-bar lines and verbose PASSED test logs bloats Cloud context and burns quota on noise.",
+        "solution": "Pure-Python `output_trimmer.py` cuts 91% of noisy CI logs in 8.3 ms while preserving exact `FAILED`/`ERROR` tracebacks."
       },
       {
         "num": "02",
-        "title": "Organic Growth & Signal Triage",
-        "pain": "Paid ads keep rising, while naive Cloud-only bots burn millions of tokens daily just reading noisy feeds.",
-        "solution": "Zero-token deterministic filters screen signals with Human-Cadence Engagement, dropping 90% noise before invoking high-tier reasoning."
+        "title": "Running Repetitive Extraction Loops on Frontier Cloud",
+        "pain": "Sending hundreds of short, schema-locked docs, tickets, or CSV rows one-by-one to frontier models wastes API budget.",
+        "solution": "Offload strictly short (<4K ctx) schema-locked extraction batches to local 7B–8B models — live-verified 97.4% fewer Cloud tokens on 30 docs."
       },
       {
         "num": "03",
-        "title": "24/7 Always-On Opportunity Radar",
-        "pain": "You cannot keep frontier Cloud LLMs awake all night watching market shifts, competitors, or high-intent buyer questions.",
-        "solution": "Pure-code radar runs 24/7 at near-zero marginal token cost, waking frontier reasoning only for the top 3–5% golden moments."
+        "title": "Paying Twice After Mid-Batch Crashes",
+        "pain": "When a 50-item job fails at item 30 without checkpoints, restarting from item 1 forces paying twice for completed work.",
+        "solution": "SQLite WAL per-item checkpoints and SHA-256 deduplication resume cleanly at item 31 with zero duplicate calls."
       },
       {
         "num": "04",
-        "title": "Multi-Channel Context Bloat",
-        "pain": "Maintaining consistent brand voice forces resending dozens of guideline pages on every single API request.",
-        "solution": "Structured local SQLite WAL memory injects only the exact context slice required for each task."
+        "title": "8 GB VRAM Collisions Across Parallel Projects",
+        "pain": "Running 2–4 workspaces simultaneously on a consumer 8 GB GPU causes CUDA OOM crashes or premature model unloads.",
+        "solution": "Cross-process OS locks (`fcntl`/`msvcrt`) and ref-counted Ollama VRAM leases (`keep_alive=0`) serialize heavy GPU tasks safely."
       },
       {
         "num": "05",
-        "title": "Overnight Runaway Error Loops",
-        "pain": "Autonomous agents easily fall into self-repair loops that drain an entire monthly API budget overnight.",
-        "solution": "Deterministic Hard Gates, Circuit Breakers, and USD budget caps halt loops instantly at the source."
+        "title": "Unbounded Retry Loops Draining API Budgets",
+        "pain": "Autonomous retry loops without deterministic guardrails can drain monthly Cloud API caps unexpectedly.",
+        "solution": "Deterministic Python hard gates (`--dry-run`, `MAX_RETRY <= 2`, `MAX_JOB_USD`, `DAILY_USD_CAP`) halt runaway spend at the source."
       }
     ],
-    "kickerCases": "Flagship Blueprints Built on {BRAND}",
+    "kickerCases": "Practical Operating Patterns on {BRAND}",
     "casesTitle": "Don't Use a PhD Brain to Do Pocket-Calculator Work",
-    "casesSub": "3 production operating patterns showing how systems built on {BRAND}'s 3-Tier architecture cut 80–95% of token tax while protecting brand reputation.",
+    "casesSub": "3 practical patterns showing where pure Python and scoped local batching eliminate Cloud token waste without compromising code quality.",
     "tabs": [
       {
         "id": "organic",
-        "label": "1. Organic Traffic Engine",
-        "badge": "Featured Blueprint",
-        "headline": "Human-Cadence Engagement — Signal-First & Brand-Safe",
-        "desc": "Screens high-signal niche discussions at Tier 0 & Tier 1, waking frontier reasoning only for the top 5–10% moments across 3 sharp tones: Domain Expertise • Witty Dialogue • Constructive Counter-Point.",
+        "label": "1. Deterministic Log & Noise Triage",
+        "badge": "Immediate ROI",
+        "headline": "Strip 91% of noise in pure Python before calling Cloud LLMs",
+        "desc": "Run file scanning, rule filtering, CI/test log compression (-91% in 8.3 ms), and secret redaction (`redact_secrets=True`) deterministically at Tier 0, passing only crisp failure context to Cloud reasoning.",
         "bullets": [
-          "Filters ~90% noise deterministically before spending a single Cloud token.",
-          "Operates at natural human cadence to protect long-term brand authority.",
-          "SQLite WAL checkpoints prevent duplicate replies and redact sensitive tokens automatically."
+          "Compresses 389-line CI/Pytest logs to 998 tokens (-91.0%) while preserving exact `FAILED`/`ERROR` lines.",
+          "Redacts API keys and sensitive tokens automatically before data leaves localhost.",
+          "SQLite WAL checkpoints and SHA-256 hashing eliminate redundant re-processing."
         ],
         "showCompare": true
       },
       {
         "id": "solocorp",
-        "label": "2. One-Person, 100-AI Team",
-        "badge": "AI Leverage",
-        "headline": "One Solo Founder Orchestrating 100+ Parallel AI Workflows",
-        "desc": "Separates fixed architectural roles (specs, reviews, approval gates) from ephemeral local workers (batch research, content, QA) so a lean team operates at coffee-money marginal cost.",
+        "label": "2. Multi-Project Workstation Discipline",
+        "badge": "Safe Concurrency",
+        "headline": "Run 3+ parallel projects cleanly on one consumer workstation",
+        "desc": "Keep frontier Cloud agents dedicated to architecture, multi-file coding, and code review; delegate checkpoints, deduplication, and short <4K extraction loops to a concurrency-safe local backbone.",
         "bullets": [
-          "Multi-project OS locks (`fcntl`/`msvcrt`) and ref-counted Ollama VRAM leases prevent collisions.",
-          "Local SQLite WAL response cache serves repeated prompts in <1 ms.",
-          "Track real project ROI anytime with `vieforge savings --html report.html`."
+          "OS advisory locks (`fcntl`/`msvcrt`) and ref-counted VRAM leases prevent 8 GB GPU collisions.",
+          "Local SQLite WAL response cache serves repeated identical prompts in <1 ms.",
+          "Audit real VieForge-routed telemetry anytime via `vieforge savings` with Anti-Illusion scope guards."
         ],
         "showCompare": false
       },
       {
         "id": "radar",
-        "label": "3. 24/7 Intel & Triage Desk",
-        "badge": "Always-On",
-        "headline": "Capture the First 15–30 Golden Minutes Without Nighttime API Burn",
-        "desc": "Deterministic watchers monitor market signals, customer issues, and CI pipelines 24/7 — waking frontier reasoning strictly for the 3–5% moments that demand strategic action.",
+        "label": "3. Crash-Safe Batch & Budget Guard",
+        "badge": "Production Guardrails",
+        "headline": "Run long batches with zero re-run penalties and hard USD caps",
+        "desc": "Combine mandatory `--dry-run` previews, per-item SQLite WAL checkpoints, and hard job/daily USD caps — ready for solo workstations and non-root Docker workers.",
         "bullets": [
-          "Hard caps (`--dry-run`, `MAX_JOB_USD`, `DAILY_USD_CAP`) eliminate runaway overnight bills.",
-          "Compresses noisy CI/pytest logs by 91% while preserving exact `FAILED`/`ERROR` lines.",
+          "Hard caps (`--dry-run`, `MAX_JOB_USD`, `DAILY_USD_CAP`) prevent runaway API bills.",
+          "Live RTX 3060 Ti 8 GB verified (`qwen3:8b`, `think=false`): 30-doc JSON batch finished in 19.9s with 30/30 exact accuracy.",
           "Emits OpenTelemetry `gen_ai.*` traces and runs inside a non-root Docker container."
         ],
         "showCompare": false
       }
     ],
-    "compareHeaders": ["Dimension", "Traditional Cloud-Only Approach", "Running on {BRAND} 3-Tier Engine"],
+    "compareHeaders": ["Dimension", "Unprotected Direct Cloud Workflow", "Running Through {BRAND} Harness"],
     "compareRows": [
-      ["1. Input Filtering", "Sends raw feeds, full docs & noise straight to Cloud LLM", "Tier 0 & Tier 1 filter ~90% noise before Cloud invocation"],
-      ["2. Brand Safety", "Repetitive generic outputs risking brand trust", "Human-Cadence Engagement preserving authentic brand voice"],
-      ["3. Scaling AI Staff", "More agents = exponential Cloud API cost spike", "Scale to dozens/hundreds of workflows at near-zero marginal token cost"],
-      ["4. Risk Control", "Runaway loops can drain API budgets overnight", "Deterministic Hard Gates, USD caps & automatic secret redaction"],
-      ["5. Long-Term Moat", "Locked into rising third-party token pricing", "100% MIT open core, local data sovereignty & reproducible ROI"]
+      ["1. Noisy Logs & Input", "Sends raw 400-line logs & boilerplate straight to Cloud", "Pure Python trims 91% log noise in 8.3 ms, keeping exact errors"],
+      ["2. Cloud vs Local Split", "Pays Cloud for simple loops, or forces 8B models into complex code", "Local 7B–8B handles short <4K batches; Cloud keeps complex coding"],
+      ["3. Mid-Job Interruptions", "Restarts from item 1 and pays twice for completed items", "SQLite WAL resumes at the exact next item with SHA-256 dedupe"],
+      ["4. Spend & GPU Safety", "Runaway retries or 8 GB VRAM OOM crashes across workspaces", "Hard USD caps, `MAX_RETRY <= 2`, VRAM leases & secret redaction"],
+      ["5. Verifiability", "Closed black boxes with unverifiable savings claims", "100% MIT Python stdlib with `--live-ollama` unmocked local benchmark"]
     ],
-    "visionKicker": "Long-Term Moat",
-    "visionTitle": "When the marginal cost of scaling AI staff approaches zero, the advantage belongs to system owners.",
-    "visionBody": "{BRAND} is not just a tool to cut 80–95% of token tax — it is the foundation for lean founders and engineering teams to operate with enterprise-scale capacity at a fraction of competitors' burn.",
-    "visionCta1": "Explore {BRAND} Ecosystem",
+    "visionKicker": "Long-Term Engineering Advantage",
+    "visionTitle": "Reliable harnesses beat raw hype when running AI workflows every day.",
+    "visionBody": "{BRAND} is the 100% MIT open-source execution harness that protects your budget, compresses noisy logs, checkpoints every batch, and keeps Cloud AI focused on high-leverage thinking.",
+    "visionCta1": "Explore {BRAND} on GitHub",
     "visionCta2": "Read 3-Tier Architecture Docs"
   },
   "ja": {
-    "kickerTax": "AI経済性 • トークン税の解消",
-    "taxTitle": "市場全体で起きている5つの「トークン出血」ボトルネック",
-    "taxSub": "AIエージェントやVibe Coding自体は誰でも作れますが、24時間スケール運用するとAPI課金が収益を上回ります。{BRAND}は3層ゼロウェスト構造（Tier 0 決定論コード → Tier 1 ローカルAI → Tier 2 戦略クラウドLLM）で根本解決します。",
+    "kickerTax": "AI経済性 • トークン浪費の解消",
+    "taxTitle": "実運用で起きている5つの「トークン浪費」ボトルネック",
+    "taxSub": "AIエージェント運用で予算を圧迫するのは、膨大なCIログ、障害後の再実行、単純な定型抽出ループです。{BRAND}は純Python・短い<4Kローカル抽出・複雑なクラウド設計/実装の3層分離で無駄を断ちます。",
     "problems": [
-      {"num": "01", "title": "マルチエージェントのトークン税", "pain": "毎ターン全履歴・文書・ログをクラウドLLMへ送信し、エージェント増設と同時にAPI費用が爆発。", "solution": "反復処理の80%以上をTier 0（純コード）とTier 1（ローカルAI）へ逃がし、限界トークンコストをゼロ近傍へ。"},
-      {"num": "02", "title": "オーガニック成長とノイズ除去", "pain": "通常のクラウドAIにタイムラインや通知を読ませると、ノイズ処理だけで毎日数百万トークンを浪費。", "solution": "0トークン決定論フィルターが自然なリズム（Human-Cadence）で90%のノイズを除去してから推論を起動。"},
-      {"num": "03", "title": "24時間常駐の機会レーダー", "pain": "深夜の市場変動や顧客の問い合わせ監視に高価なクラウドLLMを常時稼働させるのは非現実的。", "solution": "純コードの監視レーダーが24時間稼働し、上位3〜5%の重要シグナル発生時のみ上位モデルを呼び出し。"},
-      {"num": "04", "title": "マルチチャネルのコンテキスト肥大", "pain": "ブランド指針の一貫性を保つため、毎回数十ページのドキュメントを再送信している。", "solution": "SQLite WALに構造化保存したローカル記憶から、タスクに必要な最小断片のみを注入。"},
-      {"num": "05", "title": "夜間のエラー暴走ループ", "pain": "自律エージェントが自己修復の無限ループに陥り、一晩で月間API予算を使い切る事故が多発。", "solution": "決定論的ハードゲート・サーキットブレーカー・USD予算上限が異常ループを即座に遮断。"}
+      {"num": "01", "title": "生CIログのそのまま送信", "pain": "進捗バーや大量のPASSED行を毎回クラウドへ送るとコンテキストと予算を浪費。", "solution": "純Pythonの `output_trimmer.py` が8.3 msで91%圧縮し、`FAILED`/`ERROR` 行のみ正確に保持。"},
+      {"num": "02", "title": "定型抽出ループのクラウド処理", "pain": "短い定型文書やチケットのJSON抽出を毎回上位クラウドモデルで回すと割高。", "solution": "短い<4Kコンテキストの定型バッチのみローカル7B–8Bへ分離（30件実測でクラウド消費 -97.4%）。"},
+      {"num": "03", "title": "途中中断による二重課金", "pain": "50件中30件目で中断すると最初からやり直しになり完了分まで再課金。", "solution": "SQLite WAL項目別チェックポイントとSHA-256重複排除で31件目から無駄なく再開。"},
+      {"num": "04", "title": "8 GB VRAM環境での並列衝突", "pain": "複数プロジェクト同時実行時にメモリ不足（OOM）や意図しないモデル解放が発生。", "solution": "OSロック（`fcntl`/`msvcrt`）と参照カウント式VRAMリース制御で安全に排他実行。"},
+      {"num": "05", "title": "リトライ暴走による予算超過", "pain": "ガードレールなしの自動リトライが一晩でAPI上限を消費するリスク。", "solution": "`--dry-run`・`MAX_RETRY <= 2`・`MAX_JOB_USD`・`DAILY_USD_CAP` で決定論的に遮断。"}
     ],
-    "kickerCases": "{BRAND}基盤の代表的な運用設計",
+    "kickerCases": "{BRAND}の実践運用パターン",
     "casesTitle": "電卓で済む仕事に、博士号の頭脳を使わない。",
-    "casesSub": "{BRAND}の3層アーキテクチャでトークン税を80〜95%削減しつつ、ブランド信頼とデータ主権を守る3つの実践パターン。",
+    "casesSub": "品質を落とさずにクラウドの無駄遣いだけを抑える3つの実践パターン（複雑な開発は引き続きクラウドが担当）。",
     "tabs": [
-      {"id": "organic", "label": "1. オーガニック集客エンジン", "badge": "注目パターン", "headline": "自然なリズム（Human-Cadence）でブランド信頼を保護", "desc": "Tier 0とTier 1で専門領域の高価値シグナルのみを抽出し、上位5〜10%の議論にだけ的確な専門知見・機知・建設的視点で応答。", "bullets": ["クラウド課金前に決定論フィルターで約90%のノイズを除去。", "自然な間隔とブランドトーンを維持し、長期的な信用を保護。", "SQLiteチェックポイントで重複を防止し、機密トークンを自動秘匿。"], "showCompare": true},
-      {"id": "solocorp", "label": "2. 1人会社 × 100AI体制", "badge": "AIレバレッジ", "headline": "1人の創業者が100以上の並列AIワークフローを統括", "desc": "固定の設計・承認ロールと、ローカルで並列実行するワーカーを分離し、コーヒー代レベルの限界コストで調査・制作・QAを自動化。", "bullets": ["OSロック（fcntl/msvcrt）とVRAMリース管理で複数プロジェクトの競合を防止。", "SQLite WALキャッシュが同一プロンプトを1ms未満で即時返却。", "`vieforge savings` でプロジェクトごとの実測削減額を可視化。"], "showCompare": false},
-      {"id": "radar", "label": "3. 24時間インテリジェンス監視", "badge": "常時稼働", "headline": "深夜のAPI暴走リスクゼロで最初の15〜30分の好機を捕捉", "desc": "純コード監視が市場動向・顧客Issue・CI障害を24時間トラッキングし、戦略判断が必要な3〜5%の瞬間だけクラウドを起動。", "bullets": ["`--dry-run`・`MAX_JOB_USD`・`DAILY_USD_CAP` による硬直的な予算防御。", "冗長なCI/Pytestログを91%圧縮しつつ `FAILED`/`ERROR` 行を完全保持。", "OpenTelemetry `gen_ai.*` 監査ログ出力と非root Docker運用に対応。"], "showCompare": false}
+      {"id": "organic", "label": "1. 決定論ログ圧縮・前処理", "badge": "即効性", "headline": "クラウド送信前に純Pythonで91%のノイズを除去", "desc": "CI/Pytestログ圧縮（8.3 msで-91%）とシークレット自動秘匿をTier 0で完結させ、正確なエラー箇所のみクラウドへ渡します。", "bullets": ["389行のCIログを998トークン（-91.0%）へ圧縮し `FAILED`/`ERROR` を完全保持。", "APIキー等の機密情報をローカルで自動マスク。", "SQLite WALとSHA-256で重複処理を防止。"], "showCompare": true},
+      {"id": "solocorp", "label": "2. 複数プロジェクト並列規律", "badge": "安全な並列実行", "headline": "1台のワークステーションで3つ以上の案件を衝突なく並列運用", "desc": "設計・複数ファイル実装・レビューはクラウドに任せ、チェックポイント・重複排除・短い<4K定型抽出をローカル中核へ集約します。", "bullets": ["OSロック（`fcntl`/`msvcrt`）とVRAMリース管理で8 GB GPU衝突を防止。", "SQLite WALキャッシュが同一プロンプトを1ms未満で返却。", "`vieforge savings` と錯覚防止ガードで実測範囲を透明表示。"], "showCompare": false},
+      {"id": "radar", "label": "3. 障害再開と予算上限ガード", "badge": "安全なバッチ運用", "headline": "途中失敗しても二重課金ゼロ・USD上限で予算を厳守", "desc": "`--dry-run` 事前見積り、項目別SQLite保存、ジョブ/日次USD上限を一体化し、個人PCから非root Dockerワーカーまで対応します。", "bullets": ["`--dry-run`・`MAX_JOB_USD`・`DAILY_USD_CAP` による硬直的な予算防御。", "RTX 3060 Ti実機（`qwen3:8b`, `think=false`）で30文書JSON抽出を19.9秒・30/30正確達成。", "OpenTelemetry `gen_ai.*` 出力と非root Docker運用に対応。"], "showCompare": false}
     ],
-    "compareHeaders": ["評価軸", "従来のクラウド単体運用", "{BRAND} 3層エンジン運用"],
+    "compareHeaders": ["評価軸", "ガードなしのクラウド単体運用", "{BRAND} ハーネス運用"],
     "compareRows": [
-      ["1. 入力フィルタリング", "生ログ・ノイズをすべてクラウドLLMへ送信", "Tier 0 & Tier 1で約90%のノイズを事前カット"],
-      ["2. ブランド安全性", "画一的で機械的な出力による信頼低下リスク", "自然なリズム（Human-Cadence）と一貫したブランド品質"],
-      ["3. AI人員の拡張性", "エージェント数に比例してAPI課金が指数増大", "限界トークンコストをゼロ近傍に抑えて並列拡張"],
-      ["4. リスク・予算統制", "暴走ループで一晩に予算枯渇するリスク", "ハードゲート・USD上限・自動シークレット秘匿を標準装備"],
-      ["5. 長期的な競争優位", "外部API値上げとベンダーロックインに依存", "100% MITオープンコア・ローカルデータ主権・実測ROI"]
+      ["1. ログ・ノイズ処理", "数百行の生ログをそのままクラウドへ送信", "純Pythonが8.3 msで91%圧縮しエラー行のみ保持"],
+      ["2. クラウド/ローカル分担", "単純ループにも課金、または小型モデルに無理な実装を任せる", "短い<4K定型抽出はローカル、複雑な開発はクラウド"],
+      ["3. 途中障害の再開", "1件目から再実行し完了分も二重課金", "SQLite WALで未完了項目から正確に再開"],
+      ["4. 予算・GPU保護", "暴走リトライや8 GB VRAM衝突でクラッシュ", "USD上限・`MAX_RETRY <= 2`・VRAMリース・秘匿機能"],
+      ["5. 検証の透明性", "誇張された削減率で再現検証が困難", "100% MIT標準ライブラリ・`--live-ollama` で実機検証可能"]
     ],
-    "visionKicker": "長期ビジョン",
-    "visionTitle": "AI人員の拡張コストがゼロに近づく時代、勝つのはシステムを所有する者。",
-    "visionBody": "{BRAND}は単なるトークン節約ツールではありません。少人数のチームや創業者が、大企業並みの運用能力を圧倒的な低コストと高信頼で手に入れるためのオープン基盤です。",
-    "visionCta1": "{BRAND}エコシステムを見る",
+    "visionKicker": "持続可能な技術優位",
+    "visionTitle": "誇張された宣伝よりも、毎日確実に動く堅実なハーネスが勝つ。",
+    "visionBody": "{BRAND}は予算を守り、ログを圧縮し、途中で止まっても再開できる100% MITの実行基盤です。クラウドAIを本当に価値の高い思考に集中させます。",
+    "visionCta1": "GitHubで{BRAND}を見る",
     "visionCta2": "3層アーキテクチャを読む"
   },
   "de": {
-    "kickerTax": "AI-Ökonomie • Token-Steuer",
-    "taxTitle": "5 strukturelle „Token-Steuer“-Engpässe im Markt",
-    "taxSub": "Jeder kann AI-Agenten bauen, aber der 24/7-Skalenbetrieb verbrennt API-Budgets schneller als er Umsatz generiert. {BRAND} löst das an der Architektur-Wurzel (Tier 0 Code → Tier 1 Lokale KI → Tier 2 Strategische Cloud).",
+    "kickerTax": "AI-Ökonomie • Token-Verschwendung stoppen",
+    "taxTitle": "5 reale „Token-Verschwendungs“-Engpässe im Entwickleralltag",
+    "taxSub": "Im Alltag verbrennen AI-Workflows Budget vor allem durch lange CI-Logs, Neustarts nach Abbrüchen und einfache Extraktions-Schleifen. {BRAND} trennt sauber: Reines Python für Mechanik → Lokales 7B–8B strikt für kurze <4K-Batches → Cloud-LLMs für Architektur & komplexes Coding.",
     "problems": [
-      {"num": "01", "title": "Multi-Agent Token-Steuer", "pain": "Volle Chat-Verläufe, Dokumente und Roh-Logs werden bei jedem Schritt in die Cloud geschickt; 20 Agenten sprengen jedes Budget.", "solution": "Über 80% der Routinearbeit laufen auf Tier 0 (reiner Code) und Tier 1 (lokales LLM) bei nahezu null Grenzkosten."},
-      {"num": "02", "title": "Organisches Wachstum & Signal-Filter", "pain": "Klassische Cloud-Bots verbrennen täglich Millionen Tokens allein beim Lesen von Rauschen.", "solution": "Deterministische 0-Token-Filter trennen 90% Rauschen mit natürlicher Human-Cadence-Taktung vor jedem Cloud-Aufruf."},
-      {"num": "03", "title": "24/7-Chancen-Radar", "pain": "Frontier-Cloud-Modelle können nicht wirtschaftlich rund um die Uhr Märkte und Logs überwachen.", "solution": "Reiner Code überwacht 24/7 lokal und weckt die Cloud nur für die wichtigsten 3–5% Schlüsselmomente."},
-      {"num": "04", "title": "Kontext-Aufblähung (Context Bloat)", "pain": "Markenrichtlinien werden bei jedem API-Call erneut dutzendfach übertragen.", "solution": "Strukturierter lokaler SQLite-WAL-Speicher lädt ausschließlich das minimal benötigte Kontext-Fragment."},
-      {"num": "05", "title": "Nächtliche Fehler-Endlosschleifen", "pain": "Autonome Agenten geraten nachts in Selbstreparatur-Schleifen und leeren das Monatsbudget.", "solution": "Harte Circuit Breaker, `--dry-run` und USD-Tageslimits stoppen Schleifen sofort lokal an der Quelle."}
+      {"num": "01", "title": "Rohe CI-Logs direkt in die Cloud", "pain": "Hunderte Zeilen Fortschrittsbalken und PASSED-Logs blähen den Cloud-Kontext unnötig auf.", "solution": "Reines Python (`output_trimmer.py`) kürzt 91% CI-Log-Rauschen in 8,3 ms und behält exakte `FAILED`/`ERROR`-Zeilen."},
+      {"num": "02", "title": "Einfache Extraktions-Batches in der Cloud", "pain": "Hunderte kurze Dokumente nach festem Schema einzeln an Frontier-Modelle zu senden ist unnötig teuer.", "solution": "Nur kurze (<4K) strukturierte Batches lokal ausführen — live gemessen -97,4% Cloud-Tokens bei 30 Dokumenten."},
+      {"num": "03", "title": "Doppelte Kosten nach Abbrüchen", "pain": "Bricht ein 50er-Job bei Eintrag 30 ab, zahlt man beim Neustart ab 1 doppelt.", "solution": "SQLite-WAL-Checkpoints und SHA-256-Deduplizierung setzen sauber ab Eintrag 31 fort."},
+      {"num": "04", "title": "8-GB-VRAM-Kollisionen bei Parallelprojekten", "pain": "2–4 parallele Projekte auf einer 8-GB-GPU führen häufig zu OOM-Abstürzen.", "solution": "OS-Locks (`fcntl`/`msvcrt`) und Referenzzähler-VRAM-Leases (`keep_alive=0`) schützen zuverlässig."},
+      {"num": "05", "title": "Unbegrenzte Retry-Schleifen", "pain": "Fehlerhafte Agent-Schleifen ohne Budgetgrenzen können API-Kontingente über Nacht leeren.", "solution": "Deterministische Limits (`--dry-run`, `MAX_RETRY <= 2`, `MAX_JOB_USD`, `DAILY_USD_CAP`) stoppen Ausreißer sofort."}
     ],
-    "kickerCases": "Referenz-Architekturen auf {BRAND}",
+    "kickerCases": "Praxismuster auf {BRAND}",
     "casesTitle": "Kein High-End-Sprachmodell für einfache Routineaufgaben.",
-    "casesSub": "3 produktive Einsatzmuster, die 80–95% Token-Steuer einsparen und DSGVO-konforme Datensouveränität sichern.",
+    "casesSub": "3 realistische Einsatzmuster, die unnötige Cloud-Kosten reduzieren — ohne die Qualität beim komplexen Coding zu opfern.",
     "tabs": [
-      {"id": "organic", "label": "1. Organische Signal-Engine", "badge": "Top-Anwendungsfall", "headline": "Human-Cadence-Interaktion — Markensicher & Präzise", "desc": "Filtert relevante Fachdiskussionen lokal in Tier 0 & Tier 1 und aktiviert Cloud-Reasoning gezielt für die obersten 5–10% hochwertiger Momente.", "bullets": ["~90% Rauschen lokal entfernt, bevor ein einziger Cloud-Token anfällt.", "Natürlicher Rhythmus schützt dauerhaft Markenreputation und Qualität.", "SQLite-Checkpoints verhindern Duplikate; automatische Secret-Redaktion schützt Daten."], "showCompare": true},
-      {"id": "solocorp", "label": "2. Ein-Personen-Team, 100 KI-Workflows", "badge": "KI-Hebel", "headline": "Ein Gründer orchestriert 100+ parallele Workflows", "desc": "Trennt feste Architektur-Rollen von lokalen Batch-Workern für Recherche, Content und QA bei minimalen Grenzkosten.", "bullets": ["OS-Locks (`fcntl`/`msvcrt`) und VRAM-Leasing verhindern Projekt-Kollisionen.", "Lokaler SQLite-WAL-Cache beantwortet Wiederholungen in <1 ms.", "Echter Projekt-ROI jederzeit lokal messbar via `vieforge savings`."], "showCompare": false},
-      {"id": "radar", "label": "3. 24/7-Intel & CI-Triage-Desk", "badge": "Dauerbetrieb", "headline": "Die ersten 15–30 Minuten nutzen — ohne nächtliches API-Risiko", "desc": "Deterministische Watcher überwachen Signale, Issues und CI-Pipelines 24/7 und wecken die Cloud gezielt für 3–5% strategische Fälle.", "bullets": ["Harte Limits (`--dry-run`, `MAX_JOB_USD`, `DAILY_USD_CAP`) schützen das Budget.", "Komprimiert CI/Pytest-Logs um 91% bei vollem Erhalt aller `FAILED`/`ERROR`-Zeilen.", "OpenTelemetry `gen_ai.*`-Audit-Logs & Non-Root-Docker für DACH-Enterprise."], "showCompare": false}
+      {"id": "organic", "label": "1. Deterministische Log-Kürzung", "badge": "Sofort-Effekt", "headline": "91% Rauschen in reinem Python entfernen, bevor die Cloud zahlt", "desc": "CI/Pytest-Log-Kompression (-91% in 8,3 ms) und Secret-Schwärzung (`redact_secrets=True`) laufen lokal in Tier 0; die Cloud erhält nur den präzisen Fehlerkontext.", "bullets": ["Kürzt 389 Zeilen CI-Log auf 998 Tokens (-91,0%) bei vollem Erhalt aller Fehlerzeilen.", "Schwärzt API-Keys lokal vor jedem externen Aufruf.", "SQLite WAL & SHA-256 verhindern doppelte Verarbeitung."], "showCompare": true},
+      {"id": "solocorp", "label": "2. Multi-Projekt-Disziplin", "badge": "Sichere Parallelität", "headline": "3+ parallele Projekte sauber auf einer Workstation betreiben", "desc": "Cloud-Modelle bleiben für Architektur, Multi-File-Coding und Reviews zuständig; Checkpoints, Cache und kurze <4K-Batches laufen im sicheren lokalen Backbone.", "bullets": ["OS-Locks (`fcntl`/`msvcrt`) und VRAM-Leasing verhindern 8-GB-GPU-Kollisionen.", "Lokaler SQLite-WAL-Cache beantwortet Wiederholungen in <1 ms.", "Transparente Eigenmessung via `vieforge savings` mit Anti-Illusion-Schutz."], "showCompare": false},
+      {"id": "radar", "label": "3. Absturzsichere Batches & Limits", "badge": "Produktionsschutz", "headline": "Lange Batches ohne Neustart-Kosten und mit harten USD-Limits", "desc": "Kombiniert `--dry-run`-Vorschau, SQLite-WAL-Checkpoints und harte Job-/Tageslimits — geeignet für Workstations und Non-Root-Docker.", "bullets": ["Harte Limits (`--dry-run`, `MAX_JOB_USD`, `DAILY_USD_CAP`) schützen das Budget.", "Live auf RTX 3060 Ti 8 GB (`qwen3:8b`, `think=false`): 30-Dok-Batch in 19,9s mit 30/30 Treffern.", "OpenTelemetry `gen_ai.*`-Audit-Logs & Non-Root-Docker für DSGVO-Umgebungen."], "showCompare": false}
     ],
-    "compareHeaders": ["Kriterium", "Klassischer Cloud-Only-Ansatz", "Betrieb auf {BRAND} 3-Tier-Engine"],
+    "compareHeaders": ["Kriterium", "Ungeschützter Cloud-Only-Ansatz", "Betrieb über {BRAND}-Harness"],
     "compareRows": [
-      ["1. Eingangsfilter", "Sendet Rohdaten & Rauschen direkt ins Cloud-LLM", "Tier 0 & Tier 1 filtern ~90% Rauschen lokal vor"],
-      ["2. Markensicherheit", "Generische Antworten gefährden Vertrauen", "Human-Cadence-Qualität & konsistente Markenstimme"],
-      ["3. Skalierung", "Mehr Agenten = exponentielle API-Rechnung", "Dutzende/Hunderte Workflows bei Grenzkosten nahe 0"],
-      ["4. Risikokontrolle", "Endlosschleifen verbrennen Budgets über Nacht", "Harte Budget-Limits, Circuit Breaker & Secret-Redaktion"],
-      ["5. Langfristiger Vorteil", "Abhängig von Cloud-Preisen & Vendor-Lock-in", "100% MIT Open Core, DSGVO-Datensouveränität & messbarer ROI"]
+      ["1. Logs & Rauschen", "Sendet 400 Zeilen Roh-Log direkt in die Cloud", "Reines Python kürzt 91% Rauschen in 8,3 ms bei vollem Fehlererhalt"],
+      ["2. Cloud vs. Lokal", "Cloud für einfache Schleifen oder überforderte 8B-Coding-Versuche", "Lokales 7B–8B nur für kurze <4K-Batches; Cloud für komplexes Coding"],
+      ["3. Abbrüche", "Neustart ab Eintrag 1 mit doppelten Kosten", "SQLite WAL setzt genau beim nächsten Eintrag fort"],
+      ["4. Budget & GPU", "Endlosschleifen oder 8-GB-VRAM-OOM bei Parallelprojekten", "Harte USD-Limits, `MAX_RETRY <= 2`, VRAM-Leasing & Secret-Redaktion"],
+      ["5. Überprüfbarkeit", "Geschlossene Tools mit nicht prüfbaren Sparversprechen", "100% MIT Python-Stdlib inkl. `--live-ollama` Echtmessung"]
     ],
-    "visionKicker": "Langfristiger Burggraben",
-    "visionTitle": "Wenn die Grenzkosten für KI-Skalierung gegen null gehen, gewinnt der System-Eigentümer.",
-    "visionBody": "{BRAND} spart nicht nur 80–95% Token-Steuer — es gibt schlanken Teams und Unternehmen die operative Schlagkraft eines Konzerns bei voller lokaler Datenkontrolle.",
-    "visionCta1": "{BRAND}-Ökosystem entdecken",
+    "visionKicker": "Nachhaltiger Technik-Vorteil",
+    "visionTitle": "Zuverlässige Harnesses schlagen reinen Hype im täglichen Einsatz.",
+    "visionBody": "{BRAND} ist das 100% MIT-lizenzierte Ausführungs-Harness, das Budgets schützt, Logs komprimiert, Batches absichert und Cloud-AI auf anspruchsvolles Denken fokussiert.",
+    "visionCta1": "{BRAND} auf GitHub ansehen",
     "visionCta2": "3-Tier-Architektur lesen"
   },
   "ko": {
-    "kickerTax": "AI 비용 구조 • 토큰 세금 절감",
-    "taxTitle": "시장 전체의 5가지 「토큰 누수」 병목 현상",
-    "taxSub": "누구나 AI 에이전트와 Vibe Coding을 만들 수 있지만, 24시간 확장 운영하면 API 비용이 매출보다 빠르게 불어납니다. {BRAND}는 3계층 제로-웨이스트 구조(Tier 0 코드 → Tier 1 로컬 AI → Tier 2 전략 클라우드)로 근본 해결합니다.",
+    "kickerTax": "AI 비용 구조 • 토큰 낭비 제거",
+    "taxTitle": "실무 AI 워크플로우의 5가지 실제 「토큰 낭비」 병목",
+    "taxSub": "매일 AI 에이전트를 운영할 때 예산을 갉아먹는 주범은 긴 CI 로그, 중단 후 재실행, 단순 반복 추출 루프입니다. {BRAND}는 순수 Python → 짧은 <4K 로컬 추출 → 복잡한 클라우드 설계/코딩의 3계층 경계로 낭비를 줄입니다.",
     "problems": [
-      {"num": "01", "title": "멀티 에이전트 토큰 세금", "pain": "매 단계마다 전체 대화 기록·문서·로그를 클라우드로 전송해 에이전트를 늘릴수록 API 비용이 폭증.", "solution": "반복 작업의 80% 이상을 Tier 0(순수 코드)과 Tier 1(로컬 AI)로 분산해 한계 토큰 비용을 0에 수렴."},
-      {"num": "02", "title": "오가닉 트래픽 & 노이즈 필터링", "pain": "일반 클라우드 AI가 피드를 읽으면 노이즈 처리만으로 하루 수백만 토큰을 소모.", "solution": "0-토큰 결정론 필터가 자연스러운 리듬(Human-Cadence)으로 90% 노이즈를 제거한 뒤 추론 호출."},
-      {"num": "03", "title": "24시간 상시 기회 레이더", "pain": "야간 시장 변화나 고객 문의를 감시하기 위해 고가 클라우드 LLM을 밤새 켜두는 것은 비현실적.", "solution": "순수 코드 레이더가 24시간 감시하고 상위 3~5% 핵심 순간에만 클라우드 모델을 호출."},
-      {"num": "04", "title": "멀티채널 컨텍스트 비대화", "pain": "브랜드 톤 일관성을 유지하려 매 API 요청마다 수십 페이지 문서를 반복 전송.", "solution": "로컬 SQLite WAL 구조화 메모리에 저장해 작업별 필수 조각만 주입."},
-      {"num": "05", "title": "야간 오류 무한 루프", "pain": "자율 에이전트가 잘못된 자가 수정 루프에 빠져 하룻밤 만에 월간 예산을 소진.", "solution": "하드 게이트·서킷 브레이커·USD 예산 상한선이 소스 단계에서 즉시 차단."}
+      {"num": "01", "title": "원본 CI 로그 그대로 전송", "pain": "수백 줄의 진행률 표시와 PASSED 로그를 그대로 클라우드에 붙여넣으면 토큰이 낭비됩니다.", "solution": "순수 Python `output_trimmer.py`가 8.3 ms 만에 91% 노이즈를 제거하고 정확한 `FAILED`/`ERROR` 라인을 보존."},
+      {"num": "02", "title": "단순 정형 추출 루프의 클라우드 실행", "pain": "짧고 형식이 고정된 문서 수백 건을 매번 고가 클라우드 모델로 돌리면 비효율적입니다.", "solution": "짧은 <4K 정형 추출 배치만 로컬 7B–8B로 분산(30건 실측 클라우드 토큰 -97.4%)."},
+      {"num": "03", "title": "중단 후 처음부터 재실행", "pain": "50건 중 30번째에서 끊겼을 때 체크포인트가 없으면 완료분까지 이중 과금됩니다.", "solution": "SQLite WAL 항목별 체크포인트와 SHA-256 중복 제거로 31번째부터 바로 이어서 실행."},
+      {"num": "04", "title": "8 GB VRAM 병렬 충돌", "pain": "8 GB GPU PC에서 2~4개 프로젝트를 동시에 돌리면 OOM 오류나 모델 강제 해제가 발생합니다.", "solution": "OS 락(`fcntl`/`msvcrt`)과 참조 카운트 VRAM 리스(`keep_alive=0`)로 안전하게 제어."},
+      {"num": "05", "title": "무제한 재시도 루프", "pain": "가드레일 없는 자율 재시도 루프가 API 월간 예산을 소진시킬 수 있습니다.", "solution": "결정론적 하드 게이트(`--dry-run`, `MAX_RETRY <= 2`, `MAX_JOB_USD`, `DAILY_USD_CAP`)로 즉시 차단."}
     ],
-    "kickerCases": "{BRAND} 기반 실전 블루프린트",
+    "kickerCases": "{BRAND} 실전 운영 패턴",
     "casesTitle": "계산기 일에 박사급 두뇌를 쓰지 마세요.",
-    "casesSub": "{BRAND} 3계층 아키텍처로 토큰 세금을 80~95% 줄이면서 브랜드 신뢰와 데이터 주권을 지키는 3가지 실전 시나리오.",
+    "casesSub": "코드 품질을 해치지 않으면서 불필요한 클라우드 토큰 낭비만 걷어내는 3가지 실전 패턴(복잡한 코딩은 클라우드 유지).",
     "tabs": [
-      {"id": "organic", "label": "1. 오가닉 트래픽 엔진", "badge": "대표 시나리오", "headline": "자연스러운 리듬(Human-Cadence)으로 브랜드 신뢰 보호", "desc": "Tier 0 & Tier 1에서 핵심 신호만 선별하고 상위 5~10% 논의에만 전문 인사이트·재치·건설적 관점으로 응답합니다.", "bullets": ["클라우드 토큰 사용 전 결정론 필터로 약 90% 노이즈 제거.", "자연스러운 간격과 일관된 브랜드 톤으로 장기 신뢰도 유지.", "SQLite 체크포인트 중복 방지 및 민감 키 자동 마스킹."], "showCompare": true},
-      {"id": "solocorp", "label": "2. 1인 기업 × 100 AI 체제", "badge": "AI 레버리지", "headline": "1인 창업자가 100개 이상의 병렬 AI 워크플로우를 지휘", "desc": "고정 설계·승인 역할과 로컬 배치 워커를 분리해 커피 한 잔 수준의 한계 비용으로 리서치·콘텐츠·QA를 운영합니다.", "bullets": ["OS 락(`fcntl`/`msvcrt`)과 VRAM 리스 관리로 멀티 프로젝트 충돌 방지.", "로컬 SQLite WAL 캐시가 반복 프롬프트를 1ms 미만으로 즉시 반환.", "`vieforge savings`로 내 프로젝트의 실제 절감액을 즉시 측정."], "showCompare": false},
-      {"id": "radar", "label": "3. 24시간 인텔리전스 데스크", "badge": "상시 운영", "headline": "야간 API 폭탄 걱정 없이 초기 15~30분 골든타임 포착", "desc": "순수 코드 워처가 시장 신호·고객 이슈·CI 파이프라인을 24시간 감시하고 전략 판단이 필요한 3~5% 순간에만 클라우드를 호출합니다.", "bullets": ["`--dry-run`, `MAX_JOB_USD`, `DAILY_USD_CAP`으로 예산 완벽 통제.", "CI/Pytest 로그 91% 압축 및 `FAILED`/`ERROR` 핵심 라인 보존.", "OpenTelemetry `gen_ai.*` 트레이스 및 비-root Docker 컨테이너 지원."], "showCompare": false}
+      {"id": "organic", "label": "1. 결정론적 로그 압축 & 전처리", "badge": "즉각 효과", "headline": "클라우드 호출 전 순수 Python으로 91% 노이즈 제거", "desc": "CI/Pytest 로그 압축(8.3 ms, -91%)과 시크릿 자동 마스킹(`redact_secrets=True`)을 Tier 0에서 처리해 핵심 오류만 클라우드에 전달합니다.", "bullets": ["389줄 CI 로그를 998토큰(-91.0%)으로 압축하고 핵심 오류 라인 보존.", "민감한 API 키를 로컬에서 자동 마스킹.", "SQLite WAL과 SHA-256으로 중복 재처리 방지."], "showCompare": true},
+      {"id": "solocorp", "label": "2. 멀티 프로젝트 워크스테이션 규율", "badge": "안전한 병렬 운영", "headline": "1대의 PC에서 3개 이상 프로젝트를 충돌 없이 동시 운영", "desc": "설계·다중 파일 코딩·리뷰는 클라우드에 맡기고, 체크포인트·캐시·짧은 <4K 추출 배치만 안전한 로컬 백본에 위임합니다.", "bullets": ["OS 락(`fcntl`/`msvcrt`)과 VRAM 리스 관리로 8 GB GPU 충돌 방지.", "로컬 SQLite WAL 캐시가 동일 프롬프트를 1ms 미만으로 반환.", "`vieforge savings`와 착시 방지 가드로 실제 측정 범위 투명 공개."], "showCompare": false},
+      {"id": "radar", "label": "3. 장애 복구 배치 & 예산 가드", "badge": "운영 안전장치", "headline": "중단 시 재실행 손실 제로 & 엄격한 USD 예산 상한", "desc": "`--dry-run` 사전 점검, 항목별 SQLite 저장, 작업/일일 USD 상한을 결합해 개인 PC부터 비-root Docker 워커까지 지원합니다.", "bullets": ["`--dry-run`, `MAX_JOB_USD`, `DAILY_USD_CAP`으로 예산 완벽 통제.", "RTX 3060 Ti 8 GB 실측(`qwen3:8b`, `think=false`): 30건 JSON 배치 19.9초·30/30 정확.", "OpenTelemetry `gen_ai.*` 트레이스 및 비-root Docker 컨테이너 지원."], "showCompare": false}
     ],
-    "compareHeaders": ["비교 기준", "기존 클라우드 단독 방식", "{BRAND} 3계층 엔진 운영"],
+    "compareHeaders": ["비교 기준", "보호 장치 없는 클라우드 단독", "{BRAND} 하네스 적용"],
     "compareRows": [
-      ["1. 입력 필터링", "원본 데이터와 노이즈 전체를 클라우드 LLM으로 전송", "Tier 0 & Tier 1에서 약 90% 노이즈 사전 제거"],
-      ["2. 브랜드 안전성", "기계적·반복적 응답으로 브랜드 신뢰 저하 우려", "Human-Cadence 기반의 자연스러운 브랜드 톤 유지"],
-      ["3. AI 인력 확장성", "에이전트 수 증가 시 API 비용 기하급수적 상승", "한계 토큰 비용을 0에 가깝게 유지하며 병렬 확장"],
-      ["4. 리스크 통제", "야간 무한 루프로 예산 소진 위험", "하드 게이트·USD 예산 상한·자동 시크릿 마스킹"],
-      ["5. 장기 경쟁력", "외부 API 가격 인상 및 벤더 종속", "100% MIT 오픈 코어·로컬 데이터 주권·실측 ROI"]
+      ["1. 로그 및 노이즈", "400줄 원본 로그를 그대로 클라우드에 전송", "순수 Python이 8.3 ms 만에 91% 노이즈 제거 및 오류 보존"],
+      ["2. 클라우드/로컬 분담", "단순 반복도 클라우드 과금, 또는 8B에 무리한 코딩 지시", "로컬 7B–8B는 짧은 <4K 배치만, 복잡한 코딩은 클라우드"],
+      ["3. 중간 장애 복구", "1번부터 재실행해 완료분까지 이중 과금", "SQLite WAL로 끊긴 지점부터 정확히 이어서 실행"],
+      ["4. 비용 및 GPU 보호", "재시도 폭주 또는 8 GB VRAM OOM 충돌", "하드 USD 상한·`MAX_RETRY <= 2`·VRAM 리스·시크릿 마스킹"],
+      ["5. 검증 투명성", "검증 불가능한 과장된 절감률 문구", "100% MIT Python 표준 라이브러리 + `--live-ollama` 실측 도구"]
     ],
-    "visionKicker": "장기 비전",
-    "visionTitle": "AI 인력 확장 비용이 0에 수렴할 때, 승자는 시스템을 소유한 사람입니다.",
-    "visionBody": "{BRAND}는 단순한 토큰 절감 도구를 넘어, 소규모 팀과 창업자가 대기업 수준의 운영 역량을 압도적 저비용으로 확보하는 오픈 기반입니다.",
-    "visionCta1": "{BRAND} 생태계 살펴보기",
+    "visionKicker": "지속 가능한 기술 경쟁력",
+    "visionTitle": "과장된 홍보보다 매일 안정적으로 작동하는 하네스가 결국 이깁니다.",
+    "visionBody": "{BRAND}는 예산을 보호하고, 노이즈 로그를 압축하며, 모든 배치를 체크포인트로 지켜 클라우드 AI가 진짜 고부가가치 사고에 집중하도록 돕는 100% MIT 오픈소스 실행 하네스입니다.",
+    "visionCta1": "GitHub에서 {BRAND} 보기",
     "visionCta2": "3계층 아키텍처 문서 보기"
   }
 }
