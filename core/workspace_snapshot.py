@@ -110,6 +110,18 @@ class WorkspaceSnapshotManager:
         """Capture an atomic backup of `files` before applying edits or repair loops."""
         if not files:
             raise ValueError("Provide at least one file path to snapshot.")
+        # Validate ALL target paths BEFORE creating any directory on disk (all-or-nothing, no orphan dirs)
+        validated: list[tuple[Path, str]] = []
+        seen_rel: set[str] = set()
+        for raw_target in files:
+            abs_path, rel_str = self._resolve_contained(raw_target)
+            if rel_str in seen_rel:
+                continue
+            seen_rel.add(rel_str)
+            if abs_path.exists() and not abs_path.is_file():
+                raise ValueError(f"Snapshot target is a directory, expected a file: {rel_str}")
+            validated.append((abs_path, rel_str))
+
         self._ensure_storage_dir()
 
         ts = datetime.now(timezone.utc)
@@ -120,13 +132,7 @@ class WorkspaceSnapshotManager:
         payload_dir.mkdir(parents=True, exist_ok=True)
 
         entries: list[SnapshotFileEntry] = []
-        seen_rel: set[str] = set()
-        for raw_target in files:
-            abs_path, rel_str = self._resolve_contained(raw_target)
-            if rel_str in seen_rel:
-                continue
-            seen_rel.add(rel_str)
-
+        for abs_path, rel_str in validated:
             if abs_path.is_file():
                 raw_bytes = abs_path.read_bytes()
                 backup_rel = f"files/{rel_str}"
@@ -142,15 +148,13 @@ class WorkspaceSnapshotManager:
                         backup_relpath=backup_rel,
                     )
                 )
-            elif not abs_path.exists():
+            else:
                 entries.append(
                     SnapshotFileEntry(
                         rel_path=rel_str,
                         existed=False,
                     )
                 )
-            else:
-                raise ValueError(f"Snapshot target is a directory, expected a file: {rel_str}")
 
         record = SnapshotRecord(
             snapshot_id=snap_id,

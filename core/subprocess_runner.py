@@ -50,6 +50,37 @@ def sanitize_child_env(
     return cleaned
 
 
+def _extract_path_candidate(arg: str) -> str | None:
+    """Extract a filesystem path candidate from a CLI argument (including `--flag=path`, `~`, and `file://`)."""
+    if not arg:
+        return None
+    val = arg
+    if val.startswith("-"):
+        if "=" not in val:
+            return None
+        _, rhs = val.split("=", 1)
+        val = rhs.strip().strip('"').strip("'")
+        if not val:
+            return None
+
+    low = val.lower()
+    if low.startswith("file://"):
+        parsed_path = val[7:]
+        # Handle Windows `file:///C:/...` -> `C:/...`
+        if len(parsed_path) >= 3 and parsed_path[0] == "/" and parsed_path[2] == ":":
+            parsed_path = parsed_path[1:]
+        return parsed_path or "/"
+    if "://" in val:
+        return None
+    if (
+        ".." in val
+        or val.startswith(("/", "\\", "~"))
+        or (len(val) >= 2 and val[1] == ":")
+    ):
+        return val
+    return None
+
+
 def _enforce_sandbox_root(
     cmd_list: list[str],
     cwd: Path | str | None,
@@ -66,18 +97,17 @@ def _enforce_sandbox_root(
         ) from exc
 
     for arg in cmd_list[1:]:
-        if not arg or arg.startswith("-") or "://" in arg:
+        candidate_str = _extract_path_candidate(arg)
+        if candidate_str is None:
             continue
-        # Only validate arguments that look like relative traversal or filesystem paths
-        if ".." in arg or arg.startswith(("/", "\\")) or (len(arg) >= 2 and arg[1] == ":"):
-            candidate = Path(arg)
-            resolved = candidate.resolve() if candidate.is_absolute() else (effective_cwd / candidate).resolve()
-            try:
-                resolved.relative_to(root)
-            except ValueError as exc:
-                raise PermissionError(
-                    f"Sandbox violation: argument '{arg}' resolves outside sandbox_root '{root}'."
-                ) from exc
+        candidate = Path(candidate_str).expanduser()
+        resolved = candidate.resolve() if candidate.is_absolute() else (effective_cwd / candidate).resolve()
+        try:
+            resolved.relative_to(root)
+        except ValueError as exc:
+            raise PermissionError(
+                f"Sandbox violation: argument '{arg}' resolves outside sandbox_root '{root}'."
+            ) from exc
 
 
 class VRAMInsufficientError(RuntimeError):
