@@ -67,7 +67,8 @@ DEBUG_ERROR_PATTERNS = (
 PY_WRITE_TOOLS = frozenset({"write", "write_file", "create_file", "edit", "edit_file", "patch"})
 PATH_KEYS = ("filePath", "file_path", "path", "filename")
 CONTENT_KEYS = ("content", "newString", "new_string", "code", "text")
-FENCE_RE = re.compile(r"^\s*```(?:python|py)?\s*\n(.*?)\n```\s*$", re.DOTALL | re.IGNORECASE)
+FENCE_RE = re.compile(r"^\s*```(?:python|py)?\s*\r?\n(.*?)\r?\n```\s*$", re.DOTALL | re.IGNORECASE)
+JSON_FENCE_RE = re.compile(r"```(?:json)?\s*\r?\n?(.*?)```", re.DOTALL | re.IGNORECASE)
 THINK_BLOCK_RE = re.compile(r"<think>.*?</think>", re.DOTALL | re.IGNORECASE)
 
 
@@ -139,6 +140,8 @@ def apply_think_policy(
         meta["adaptive_think_enabled"] = True
         if endpoint_style == "ollama":
             updated["think"] = True
+        elif endpoint_style == "openai" and updated.get("reasoning_effort") == "none":
+            updated.pop("reasoning_effort", None)
         return updated, meta
 
     if endpoint_style == "openai":
@@ -341,17 +344,24 @@ def should_suppress_silent_chatter(text: str, *, has_tool_calls: bool = False) -
 
 
 def extract_json_safely(raw_text: str) -> Any:
-    """Strip `<think>` blocks and markdown fences, then parse JSON cleanly."""
+    """Strip `<think>` blocks and markdown fences (case-insensitive), then parse JSON object or array."""
     cleaned = THINK_BLOCK_RE.sub("", raw_text or "").strip()
-    if "```json" in cleaned:
-        cleaned = cleaned.split("```json", 1)[1].split("```", 1)[0].strip()
-    elif "```" in cleaned:
-        cleaned = cleaned.split("```", 1)[1].split("```", 1)[0].strip()
+    fence = JSON_FENCE_RE.search(cleaned)
+    if fence:
+        cleaned = fence.group(1).strip()
     try:
         return json.loads(cleaned)
     except json.JSONDecodeError:
-        start = cleaned.find("{")
-        end = cleaned.rfind("}")
-        if start != -1 and end > start:
-            return json.loads(cleaned[start : end + 1])
+        candidates: list[tuple[int, int]] = []
+        for open_ch, close_ch in (("{", "}"), ("[", "]")):
+            start = cleaned.find(open_ch)
+            end = cleaned.rfind(close_ch)
+            if start != -1 and end > start:
+                candidates.append((start, end))
+        candidates.sort(key=lambda pair: pair[0])
+        for start, end in candidates:
+            try:
+                return json.loads(cleaned[start : end + 1])
+            except json.JSONDecodeError:
+                continue
         raise

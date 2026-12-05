@@ -28,16 +28,21 @@ from scripts import cli
 from scripts.mcp_server import _load_panel_html, tool_open_vieforge_panel
 
 
-def test_repair_eval_suite_passes_all_16_cases() -> None:
-    report = run_repair_eval_suite()
-    assert report.total_cases == 16
-    assert report.passed_cases == 16
+def test_repair_eval_suite_passes_all_18_cases() -> None:
+    report = run_repair_eval_suite(runs=2)
+    assert report.total_cases == 18
+    assert report.passed_cases == 18
     assert report.pass_rate_pct == 100.0
+    assert report.runs == 2
+    assert report.pass_at_k == 1.0
+    assert report.pass_pow_k == 1.0
     assert report.avg_localization_tokens > 0
     assert report.avg_localization_tokens < 400
     md = report.to_markdown()
-    assert "16/16 PASS" in md
+    assert "18/18 PASS" in md
     assert "E16_cjk_bleed_detection" in md
+    assert "E17_policy_red_team_injection" in md
+    assert "E18_budget_nan_negative_guard" in md
 
 
 def test_harvest_recurring_lessons_anonymizes_and_aggregates(tmp_path: Path) -> None:
@@ -82,7 +87,8 @@ def test_harvest_recurring_lessons_anonymizes_and_aggregates(tmp_path: Path) -> 
 def test_cli_eval_and_harvest_commands(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:
     assert cli.main(["eval", "--json"]) == 0
     payload = json.loads(capsys.readouterr().out)
-    assert payload["passed_cases"] == 16
+    assert payload["passed_cases"] == 18
+    assert payload["pass_pow_k"] == 1.0
 
     assert cli.main(["eval", "--json", "harvest", "--project", str(tmp_path)]) == 0
     harv = json.loads(capsys.readouterr().out)

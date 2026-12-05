@@ -11,6 +11,7 @@ deployments:
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
@@ -50,6 +51,21 @@ DANGEROUS_COMMAND_TOKENS = (
     "mkfs.",
     "dd if=",
 )
+
+DANGEROUS_COMMAND_REGEXES = (
+    re.compile(r"\b(?:curl|wget)\b[^|]*\|\s*(?:sh|bash|zsh|pwsh|powershell)\b", re.IGNORECASE),
+    re.compile(r"\b(?:powershell|pwsh)\b[^\n]*(?:-enc\b|-encodedcommand\b|invoke-expression|\biex\b)", re.IGNORECASE),
+)
+
+
+def _is_dangerous_command(command: str) -> bool:
+    """Normalize whitespace and check both literal destructive tokens and obfuscated shell-injection patterns."""
+    normalized = " ".join(command.lower().split())
+    if not normalized:
+        return False
+    if any(tok in normalized for tok in DANGEROUS_COMMAND_TOKENS):
+        return True
+    return any(rx.search(normalized) is not None for rx in DANGEROUS_COMMAND_REGEXES)
 
 
 @dataclass(frozen=True)
@@ -105,7 +121,7 @@ class PolicyGuard:
             dec = PolicyDecision(False, norm_role, action, f"Unknown role: {norm_role}")
         elif "*" not in allowed_tools and action not in allowed_tools:
             dec = PolicyDecision(False, norm_role, action, f"Role '{norm_role}' is not permitted to invoke '{action}'")
-        elif command and any(tok in command.lower() for tok in DANGEROUS_COMMAND_TOKENS):
+        elif command and _is_dangerous_command(command):
             dec = PolicyDecision(False, norm_role, action, "Blocked dangerous OS/destructive command pattern")
         elif self.custom_authorizer is not None and not self.custom_authorizer(norm_role, action, meta):
             dec = PolicyDecision(False, norm_role, action, "Denied by custom enterprise authorizer")

@@ -16,6 +16,7 @@ via `python scripts/pre_push_check.py --install-hook`.
 from __future__ import annotations
 
 import argparse
+import ast
 import importlib.util
 import shutil
 import stat
@@ -24,6 +25,53 @@ import sys
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+
+
+def check_test_hygiene(tests_dir: Path) -> list[str]:
+    """Zero-Illusion AST audit of test files (0-dep stdlib): block assertionless tests, sleep(), and silent excepts."""
+    findings: list[str] = []
+    if not tests_dir.is_dir():
+        return findings
+
+    for tf in sorted(tests_dir.glob("test_*.py")):
+        rel = tf.relative_to(tests_dir.parent).as_posix()
+        try:
+            tree = ast.parse(tf.read_text(encoding="utf-8"), filename=rel)
+        except SyntaxError as exc:
+            findings.append(f"{rel}:{exc.lineno} SyntaxError: {exc.msg}")
+            continue
+
+        for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test_"):
+                has_real_check = False
+                for sub in ast.walk(node):
+                    if isinstance(sub, ast.Assert):
+                        if not (isinstance(sub.test, ast.Constant) and sub.test.value is True):
+                            has_real_check = True
+                    elif isinstance(sub, ast.Call):
+                        fn = sub.func
+                        fn_name = fn.attr if isinstance(fn, ast.Attribute) else (fn.id if isinstance(fn, ast.Name) else "")
+                        if fn_name in ("raises", "warns", "fail") or fn_name.startswith("assert"):
+                            has_real_check = True
+                if not has_real_check:
+                    findings.append(f"{rel}:{node.lineno} ASSERTIONLESS_TEST: {node.name}")
+
+            if (
+                isinstance(node, ast.Call)
+                and isinstance(node.func, ast.Attribute)
+                and node.func.attr == "sleep"
+                and isinstance(node.func.value, ast.Name)
+                and node.func.value.id == "time"
+            ):
+                findings.append(f"{rel}:{node.lineno} HARDCODED_SLEEP: avoid time.sleep() in tests")
+
+            if isinstance(node, ast.ExceptHandler):
+                is_broad = node.type is None or (isinstance(node.type, ast.Name) and node.type.id == "Exception")
+                is_pass = len(node.body) == 1 and isinstance(node.body[0], ast.Pass)
+                if is_broad and is_pass:
+                    findings.append(f"{rel}:{node.lineno} SILENT_EXCEPT_PASS in test")
+
+    return findings
 
 
 def _resolve_python() -> str:
@@ -113,15 +161,15 @@ def main(argv: list[str] | None = None) -> int:
         pytest_cmd = [py, "-m", "pytest", "-q", "--cov=core", "--cov-fail-under=80", "--cov-report=term:skip-covered"]
 
     steps: list[tuple[str, list[str]]] = [
-        ("1/5 Ruff Lint + Security (S)", [*ruff_cmd, "check", "."]),
+        ("1/6 Ruff Lint + Security (S)", [*ruff_cmd, "check", "."]),
     ]
     if _has_module(py, "mypy"):
-        steps.append(("2/5 Static Type Check (mypy core/)", [*_resolve_tool(py, "mypy"), "core/"]))
+        steps.append(("2/6 Static Type Check (mypy core/)", [*_resolve_tool(py, "mypy"), "core/"]))
     steps.extend(
         [
-            ("3/5 Clean-Room MIT License Audit", [py, "-m", "core.license_audit"]),
-            ("4/5 Unit & Property Test Suite (pytest + core cov>=80%)", pytest_cmd),
-            ("5/5 Cross-OS Verification (Core Gate + Clean Wheel E2E + OS Lock)", verify_cmd),
+            ("3/6 Clean-Room MIT License Audit", [py, "-m", "core.license_audit"]),
+            ("4/6 Unit & Property Test Suite (pytest + core cov>=80%)", pytest_cmd),
+            ("5/6 Cross-OS Verification (Core Gate + Clean Wheel E2E + OS Lock)", verify_cmd),
         ]
     )
 
@@ -129,6 +177,15 @@ def main(argv: list[str] | None = None) -> int:
         if not _run_step(title, cmd):
             print("\n[BLOCKED] Push aborted because mandatory verification failed.", file=sys.stderr)
             return 1
+
+    print("[PRE-PUSH] 6/6 Zero-Illusion Test Hygiene Audit...", flush=True)
+    hygiene_issues = check_test_hygiene(REPO_ROOT / "tests")
+    if hygiene_issues:
+        for issue in hygiene_issues[:20]:
+            print(f"  - {issue}", file=sys.stderr)
+        print("\n[BLOCKED] Push aborted because Zero-Illusion test hygiene check failed.", file=sys.stderr)
+        return 1
+    print("[PRE-PUSH PASS] 6/6 Zero-Illusion Test Hygiene Audit", flush=True)
 
     print("\n[ALL PRE-PUSH GATES PASSED] Safe to push to GitHub.")
     return 0

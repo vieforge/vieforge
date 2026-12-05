@@ -8,6 +8,7 @@ Supports both TierForge `models` pricing (`1m_tokens` / `item`) and generic `pro
 from __future__ import annotations
 
 import json
+import math
 import os
 from dataclasses import asdict, dataclass, field
 from datetime import date, datetime, timezone
@@ -64,6 +65,14 @@ def load_budget_limits(limits_path: Path | None = None) -> dict[str, Any]:
     }
 
 
+def _validate_non_negative_finite(value: float, field_name: str = "cost_usd") -> float:
+    """Reject NaN, +/-inf, and negative numeric inputs so budget caps can never be bypassed."""
+    num = float(value)
+    if not math.isfinite(num) or num < 0.0:
+        raise ValueError(f"{field_name} must be a finite non-negative number, got {value!r}")
+    return num
+
+
 def compute_provider_cost_usd(
     provider: str,
     pricing: dict[str, Any],
@@ -72,15 +81,20 @@ def compute_provider_cost_usd(
     input_tokens: int = 0,
     output_tokens: int = 0,
 ) -> float:
+    safe_count = max(0, int(count))
+    safe_dur = max(0.0, float(duration_sec)) if math.isfinite(float(duration_sec)) else 0.0
+    safe_in = max(0, int(input_tokens))
+    safe_out = max(0, int(output_tokens))
+
     # 1. TierForge `models` schema
     model_entry = pricing.get("models", {}).get(provider)
     if model_entry:
         unit = model_entry.get("billing_unit", "item")
         if unit == "1m_tokens":
-            in_cost = (input_tokens / 1_000_000.0) * float(model_entry.get("input_usd_per_1m", 0.0))
-            out_cost = (output_tokens / 1_000_000.0) * float(model_entry.get("output_usd_per_1m", 0.0))
+            in_cost = (safe_in / 1_000_000.0) * float(model_entry.get("input_usd_per_1m", 0.0))
+            out_cost = (safe_out / 1_000_000.0) * float(model_entry.get("output_usd_per_1m", 0.0))
             return round(in_cost + out_cost, 6)
-        return round(float(model_entry.get("usd_per_item", 0.0)) * count, 4)
+        return round(float(model_entry.get("usd_per_item", 0.0)) * safe_count, 4)
 
     # 2. Generic `providers` schema
     entry = pricing.get("providers", {}).get(provider)
@@ -89,10 +103,10 @@ def compute_provider_cost_usd(
     unit = entry.get("unit", "flat")
     price = float(entry.get("price_usd", 0.0))
     if unit == "per_second":
-        return round(price * duration_sec * count, 4)
+        return round(price * safe_dur * safe_count, 4)
     if unit == "per_image":
-        return round(price * count, 4)
-    return round(price * count, 4)
+        return round(price * safe_count, 4)
+    return round(price * safe_count, 4)
 
 
 @dataclass
@@ -212,17 +226,34 @@ class CostTracker:
     def _today_key(self) -> str:
         return date.today().isoformat()
 
-    def get_today_spend_usd(self) -> float:
+    def _load_daily_ledger(self) -> dict[str, Any]:
         if not self.daily_spend_path.exists():
-            return 0.0
-        data = json.loads(self.daily_spend_path.read_text(encoding="utf-8"))
-        return float(data.get(self._today_key(), 0.0))
+            return {}
+        try:
+            raw = json.loads(self.daily_spend_path.read_text(encoding="utf-8"))
+        except (OSError, json.JSONDecodeError) as exc:
+            raise BudgetExceededError(
+                f"DAILY_SPEND_CORRUPTED: refusing paid spend until {self.daily_spend_path.name} is repaired ({exc})"
+            ) from exc
+        if not isinstance(raw, dict):
+            raise BudgetExceededError(
+                f"DAILY_SPEND_CORRUPTED: expected JSON object in {self.daily_spend_path.name}"
+            )
+        return raw
+
+    def get_today_spend_usd(self) -> float:
+        data = self._load_daily_ledger()
+        val = float(data.get(self._today_key(), 0.0))
+        if not math.isfinite(val) or val < 0.0:
+            raise BudgetExceededError(f"DAILY_SPEND_CORRUPTED: invalid stored spend value {val!r}")
+        return val
 
     def _reserve_and_add_today_spend_usd(self, delta_usd: float) -> None:
         """Atomically verify DAILY_USD_CAP and commit spend inside CrossProcessLock (no TOCTOU)."""
-        if delta_usd <= 0:
+        clean_delta = _validate_non_negative_finite(delta_usd, "delta_usd")
+        if clean_delta <= 0:
             return
-        projected_job = round(self.total_usd + delta_usd, 6)
+        projected_job = round(self.total_usd + clean_delta, 6)
         if projected_job > self.max_job_usd:
             raise BudgetExceededError(
                 f"MAX_JOB_USD BREACHED: projected ${projected_job:.3f} > ${self.max_job_usd:.2f}"
@@ -230,19 +261,17 @@ class CostTracker:
         self.daily_spend_path.parent.mkdir(parents=True, exist_ok=True)
         lock_path = self.daily_spend_path.with_suffix(self.daily_spend_path.suffix + ".lock")
         with CrossProcessLock(lock_path, timeout_sec=10.0):
-            data = (
-                json.loads(self.daily_spend_path.read_text(encoding="utf-8"))
-                if self.daily_spend_path.exists()
-                else {}
-            )
+            data = self._load_daily_ledger()
             key = self._today_key()
             current_today = float(data.get(key, 0.0))
-            projected_day = round(current_today + delta_usd, 6)
+            if not math.isfinite(current_today) or current_today < 0.0:
+                raise BudgetExceededError(f"DAILY_SPEND_CORRUPTED: invalid stored spend value {current_today!r}")
+            projected_day = round(current_today + clean_delta, 6)
             if projected_day > self.daily_usd_cap:
                 raise BudgetExceededError(
                     f"DAILY_USD_CAP BREACHED: projected daily ${projected_day:.3f} > ${self.daily_usd_cap:.2f}"
                 )
-            data[key] = round(current_today + delta_usd, 4)
+            data[key] = round(current_today + clean_delta, 4)
             atomic_write_json(self.daily_spend_path, data)
 
     def _add_today_spend_usd(self, delta_usd: float) -> None:
@@ -373,14 +402,15 @@ class CostTracker:
         self.consecutive_failures = 0
 
     def check_budget_before_spend(self, upcoming_cost_usd: float) -> None:
+        clean_cost = _validate_non_negative_finite(upcoming_cost_usd, "upcoming_cost_usd")
         if self.enforce_dry_run_gate:
-            self.assert_dry_run_ready(upcoming_cost_usd)
-        projected_job = round(self.total_usd + upcoming_cost_usd, 6)
+            self.assert_dry_run_ready(clean_cost)
+        projected_job = round(self.total_usd + clean_cost, 6)
         if projected_job > self.max_job_usd:
             raise BudgetExceededError(
                 f"MAX_JOB_USD BREACHED: projected ${projected_job:.3f} > ${self.max_job_usd:.2f}"
             )
-        projected_day = round(self.get_today_spend_usd() + upcoming_cost_usd, 6)
+        projected_day = round(self.get_today_spend_usd() + clean_cost, 6)
         if projected_day > self.daily_usd_cap:
             raise BudgetExceededError(
                 f"DAILY_USD_CAP BREACHED: projected daily ${projected_day:.3f} > ${self.daily_usd_cap:.2f}"
@@ -396,17 +426,18 @@ class CostTracker:
         duration_sec: float = 0.0,
         notes: str = "",
     ) -> None:
-        if cost_usd > 0:
+        clean_cost = _validate_non_negative_finite(cost_usd, "cost_usd")
+        if clean_cost > 0:
             if self.enforce_dry_run_gate:
-                self.assert_dry_run_ready(cost_usd)
-            self._reserve_and_add_today_spend_usd(cost_usd)
+                self.assert_dry_run_ready(clean_cost)
+            self._reserve_and_add_today_spend_usd(clean_cost)
         self.reset_failures()
         self.events.append(
             CostEvent(
                 stage=stage,
                 provider=provider,
                 item_id=item_id,
-                cost_usd=round(cost_usd, 4),
+                cost_usd=round(clean_cost, 4),
                 retries=retries,
                 duration_sec=round(duration_sec, 2),
                 notes=notes,

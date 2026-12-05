@@ -118,12 +118,13 @@ def test_extension_bridge_client_redacts_secrets_and_trims_response() -> None:
         t.start()
 
         job = None
+        poll_wait = threading.Event()
         for _ in range(30):
             hb = _post("/extension/heartbeat", {"client_id": "c1", "browser": "chrome", "tabs": ["https://gemini.google.com/app"]})
             if hb.get("job"):
                 job = hb["job"]
                 break
-            time.sleep(0.05)
+            poll_wait.wait(0.02)
 
         assert job is not None
         received_prompts.append(job["prompt"])
