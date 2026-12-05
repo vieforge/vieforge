@@ -36,7 +36,10 @@ def main(argv: list[str] | None = None) -> int:
     p_init.add_argument("--force", action="store_true", help="Overwrite existing hooks.json")
 
     p_run = sub.add_parser("run", help="Run a lifecycle hook event")
-    p_run.add_argument("event", choices=["pre_command", "post_edit", "pre_commit"])
+    p_run.add_argument(
+        "event",
+        choices=["pre_command", "pre-command", "post_edit", "post-edit", "pre_commit", "pre-commit"],
+    )
     p_run.add_argument("--cmd", default="", help="Command string for pre_command")
     p_run.add_argument("--role", default=None, help="PolicyGuard role override for pre_command")
     p_run.add_argument("--file", action="append", default=None, help="Target file(s) for post_edit / pre_commit")
@@ -62,9 +65,10 @@ def main(argv: list[str] | None = None) -> int:
             return 0
 
         if args.action == "run":
-            if args.event == "pre_command":
+            norm_event = args.event.replace("-", "_")
+            if norm_event == "pre_command":
                 res = engine.run_pre_command(args.cmd, role=args.role)
-            elif args.event == "post_edit":
+            elif norm_event == "post_edit":
                 res = engine.run_post_edit(args.file or [])
             else:
                 res = engine.run_pre_commit(args.file, check_all=args.check_all)

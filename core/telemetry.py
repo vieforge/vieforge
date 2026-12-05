@@ -148,7 +148,7 @@ def compute_rollup_kpis(
     tier3_first_pass_rate_pct = (
         round((active.tier3_valid_first_try / active.total_tier3_responses) * 100.0, 2)
         if active.total_tier3_responses > 0
-        else 100.0
+        else 0.0
     )
     avg_task_latency_sec = round(
         active.total_execution_time_sec / max(active.total_tasks_processed, 1),

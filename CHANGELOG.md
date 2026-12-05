@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.6.1] - 2026-12-05
+
+### Added
+- **Local 7B/8B LLM Guard & Live Ollama Benchmark (`core/local_llm_guard.py`, `scripts/benchmark_token_savings.py`):** Added protocol-level `think: false` suppression with 1-turn adaptive thinking on real tracebacks, anti-ping-pong silent-turn chatter filter, deterministic Python escape/fence syntax guard, and case-insensitive JSON object/array extraction (`extract_json_safely`) for local models such as Qwen3-8B.
+- **Zero-Illusion 6-Gate Pre-Push & Tier-7 AI Eval (`scripts/pre_push_check.py`, `core/repair_eval.py`):** Added a built-in 0-dependency AST test hygiene gate (blocks assertionless tests, hardcoded `time.sleep`, and silent `except Exception: pass`), expanded offline repair evaluation from 16 to **18 cases** (adding Red-Team injection `E17` and NaN/negative budget guard `E18`), and added `pass@k` / `pass^k` repeat consistency reporting.
+- **Interactive VieForge Lens UI E2E Tests & 10-Module AST Mutation Guards (`tests/test_vieforge_lens_plugin.py`, `tests/test_zero_illusion_mutation_guards.py`, `tests/test_zero_illusion_core_security_guards.py`, `tests/conftest.py`):** Added live Node.js DOM/RPC button testing for `panel.html`, pytest offload-log isolation, and closed AST mutation gaps across all 10 critical `core/` modules (`83.7%–100.0%` mutation score; `100/100` test suite health).
+
+### Fixed
+- **VieForge Lens Live UI & Server Fixes (`plugins/vieforge-lens/ui/panel.html`, `scripts/mcp_server.py`):**
+  - Rendered live `app_run_benchmark` results directly inside the panel (with runtime ms, net reduction %, multiplier, and 3-workload breakdown across all 5 languages).
+  - Fixed project root resolution when Antigravity spawns `mcp_server.py` from a non-repo working directory (prevented falling into a bare `data/` subdir).
+  - Persisted active time window (`5h`/`7d`/`30d`/`all`) in `~/.tierforge/user_plan.json`, added `ping` reply, 15s RPC timeout, 15s auto-refresh, and eliminated manual/auto-refresh button & tab race conditions.
+- **Budget & Policy Security Hardening (`core/cost_tracker.py`, `core/policy_guard.py`):** Rejected negative, `NaN`, and `±inf` spend values, enforced fail-closed `BudgetExceededError` on corrupted/negative `daily_spend.json` ledgers, normalized whitespace before command checks, and blocked obfuscated pipe-to-shell / encoded PowerShell patterns.
+- **Honest Zero-Data Telemetry & CLI DX (`core/telemetry.py`, `scripts/hooks.py`, `core/output_trimmer.py`):** Reported `0.0%` (instead of misleading `100.0%`) for `tier3_first_pass_rate_pct` when zero Tier-3 responses exist, added hyphenated `pre-commit` / `post-edit` / `pre-command` CLI aliases in `scripts/hooks.py`, and fixed negative omission inflation for small trimmer budgets.
+
 ## [0.6.0] - 2026-12-01
 
 ### Added
