@@ -484,6 +484,8 @@ def _compact_window_balance(totals: dict[str, Any]) -> dict[str, Any]:
         "bridge_saved_tokens": int(totals.get("bridge_saved_tokens", 0) or 0),
         "checkpoint_done_items": int(totals.get("checkpoint_done_items", 0) or 0),
         "tier0_qa_runs": int(totals.get("tier0_qa_runs", 0) or 0),
+        "cli_wrap_runs": int(totals.get("cli_wrap_runs", 0) or 0),
+        "cli_wrap_saved_tokens": int(totals.get("cli_wrap_saved_tokens", 0) or 0),
         "bridge_offload_jobs": int(totals.get("bridge_offload_jobs", 0) or 0),
         "llm_cache_hits": int(totals.get("llm_cache_hits", 0) or 0),
     }
@@ -675,9 +677,11 @@ def build_mcp_server() -> Any:
         is_v2 = True
     except ImportError:
         try:
-            from mcp.server.fastmcp import FastMCP
+            import mcp.server.fastmcp as _fastmcp_mod
 
-            server_cls = FastMCP
+            server_cls = getattr(_fastmcp_mod, "FastMCP", None)
+            if server_cls is None:
+                raise ImportError("FastMCP not available")
         except ImportError as exc:
             raise RuntimeError(
                 "The optional 'mcp' package is not installed. "

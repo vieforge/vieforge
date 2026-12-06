@@ -243,7 +243,7 @@ def check_gpu() -> dict[str, Any]:
                 check=False,
             )
             if proc.returncode == 0 and proc.stdout.strip():
-                gpus = []
+                gpus: list[dict[str, Any]] = []
                 for line in proc.stdout.strip().splitlines():
                     parts = [p.strip() for p in line.split(",")]
                     if len(parts) >= 3:
@@ -257,7 +257,7 @@ def check_gpu() -> dict[str, Any]:
                             }
                         )
                 if gpus:
-                    max_total = max(g["total_vram_mb"] for g in gpus)
+                    max_total = max(int(g["total_vram_mb"]) for g in gpus)
                     return {
                         "status": "OK",
                         "backend": "nvidia-smi",
@@ -360,7 +360,8 @@ def _check_ollama_context_length(gpu_info: dict[str, Any]) -> dict[str, Any]:
     """Check if OLLAMA_CONTEXT_LENGTH is still at Ollama's cramped 4K default."""
     raw = os.getenv("OLLAMA_CONTEXT_LENGTH", "").strip()
     configured = int(raw) if raw.isdigit() and int(raw) > 0 else 0
-    gpus = gpu_info.get("gpus") if isinstance(gpu_info.get("gpus"), list) else []
+    raw_gpus = gpu_info.get("gpus")
+    gpus: list[dict[str, Any]] = raw_gpus if isinstance(raw_gpus, list) else []
     max_mb = max((int(g.get("total_vram_mb", 0) or 0) for g in gpus), default=0)
     recommended = 65536 if max_mb >= 14000 else (32768 if max_mb >= 7000 else 16384)
     effective = configured if configured > 0 else 4096

@@ -361,7 +361,7 @@ def format_terminal_report(report: dict[str, Any]) -> str:
         f"Projects scanned : {report['projects_scanned']}",
         f"Usage Tier       : {tier['name']}",
         f"Segment          : {tier.get('segment', '')}",
-        f"Tracked Work     : {t['checkpoint_done_items']} batch items | {t['tier0_qa_runs']} Tier-0 QA runs | {t['llm_cache_hits']} cache hits | {t['bridge_offload_jobs']} browser offloads",
+        f"Tracked Work     : {t['checkpoint_done_items']} batch items | {t['tier0_qa_runs']} Tier-0 QA runs | {t.get('cli_wrap_runs', 0)} CLI wraps | {t['llm_cache_hits']} cache hits | {t['bridge_offload_jobs']} browser offloads",
         f"Savings Sources  : Local Code/AI = {t['local_saved_tokens']:,} tok | Browser Bridge (Gemini/Web) = {t['bridge_saved_tokens']:,} tok",
         f"Token Reduction  : {_ascii_bar(t['reduction_pct'])} ({t['multiplier']}x fewer)",
         f"Tokens           : {t['cloud_only_tokens']:,} -> {t['vieforge_tokens']:,} (saved {t['saved_tokens']:,} tokens)",

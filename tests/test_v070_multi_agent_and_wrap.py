@@ -430,3 +430,57 @@ def test_savings_report_measures_cli_wrap_honestly_without_4200_qa_inflation(tmp
     # Raw baseline is 5 * 500 = 2,500 tokens (NOT 5 * 4,200 = 21,000!)
     assert tot["cloud_only_tokens"] == 2500
 
+
+def test_saturated_audit_sandbox_bypasses_bool_tokens_and_trimmer_mutants(tmp_path: Path) -> None:
+    from core.agent_log_scanner import _safe_int
+    from core.output_trimmer import _dedupe_consecutive, detect_cjk_bleed, detect_log_mode
+    from core.subprocess_runner import _enforce_sandbox_root
+
+    # 1. Bool is never counted as integer token
+    assert _safe_int(True) == 0
+    assert _safe_int(False) == 0
+    assert _safe_int(42) == 42
+
+    # 2. All newly hardened sandbox escape vectors raise PermissionError
+    box = tmp_path / "box"
+    box.mkdir()
+    escapes = [
+        ["tool", "file://localhost/etc/passwd"],
+        ["tool", "file://evil-host/share/secret.txt"],
+        ["tool", "-o../outside.txt"],
+        ["tool", r"%USERPROFILE%\secret.env"],
+        ["tool", "$HOME/.ssh/id_rsa"],
+        ["tool", r"\\evil-server\share\secret.txt"],
+    ]
+    for cmd in escapes:
+        with pytest.raises(PermissionError, match="Sandbox violation"):
+            _enforce_sandbox_root(cmd, cwd=box, sandbox_root=box)
+    # Normal short flags without path escape still pass
+    _enforce_sandbox_root(["tool", "-v", "-la", "--verbose", "ok.py"], cwd=box, sandbox_root=box)
+
+    # 3. Kill output_trimmer AST mutants (detect_cjk_bleed, _dedupe_consecutive, detect_log_mode thresholds)
+    assert detect_cjk_bleed("hello world")["has_bleed"] is False
+    jp_text = "こんにちは 世界"
+    assert detect_cjk_bleed(jp_text, allow_japanese=True)["has_bleed"] is False
+    assert detect_cjk_bleed(jp_text, allow_japanese=False)["has_bleed"] is True
+
+    # >10 lines & >5 unique Han tokens cap checks
+    many_cjk = "\n".join([f"line {i} \u4e00\u4e01{chr(0x4e02 + i)}" for i in range(15)])
+    bleed_res = detect_cjk_bleed(many_cjk, allow_japanese=False)
+    assert bleed_res["has_bleed"] is True
+    assert len(bleed_res["line_numbers"]) == 10
+    assert len(bleed_res["samples"]) == 5
+
+    # _dedupe_consecutive exact 2x vs 3x boundary (both mid-list and tail)
+    assert _dedupe_consecutive(["a", "a", "b", "b", "b"]) == ["a", "a", "b (repeated 3x)"]
+    assert _dedupe_consecutive(["x", "x", "x", "y", "y"]) == ["x (repeated 3x)", "y", "y"]
+
+    # detect_log_mode exact threshold boundaries & >80 lines tail sampling
+    assert detect_log_mode(["PASSED a::t1", "PASSED a::t2"]) == "pytest"
+    assert detect_log_mode(["a.py:1:1: E501 x", "a.py:2:1: E501 x", "a.py:3:1: E501 x", "a.py:4:1: E501 x"]) == "linter"
+    assert detect_log_mode(["    at fn (app.js:1:1)", "    at fn2 (app.js:2:2)"]) == "js_stack"
+    assert detect_log_mode(["panic: runtime error"]) == "go_rust"
+    tail_panic = ["plain line"] * 85 + ["panic: tail boom"]
+    assert detect_log_mode(tail_panic) == "go_rust"
+
+

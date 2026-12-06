@@ -833,8 +833,9 @@
       const allWithVfFallback = Number(tot.vieforge_tokens || 0);
       const allDoneFallback = Number(tot.checkpoint_done_items || 0);
       const allQaFallback = Number(tot.tier0_qa_runs || 0);
+      const allWrapFallback = Number(tot.cli_wrap_runs || 0);
       const allBridgeFallback = Number(tot.bridge_offload_jobs || 0);
-      const allRuns = allDoneFallback + allQaFallback + allBridgeFallback;
+      const allRuns = allDoneFallback + allQaFallback + allWrapFallback + allBridgeFallback;
 
       const winMap = data.window_summaries || {};
       const bal = winMap[activeWin] || data.account_balance || {};
@@ -864,8 +865,9 @@
       const hasWinBreakdown = activeWin === "all" || bal.local_saved_tokens != null || bal.tier0_qa_runs != null;
       const doneItems = Number(bal.checkpoint_done_items != null ? bal.checkpoint_done_items : (hasWinBreakdown ? allDoneFallback : 0));
       const qaRuns = Number(bal.tier0_qa_runs != null ? bal.tier0_qa_runs : (hasWinBreakdown ? allQaFallback : 0));
+      const wrapRuns = Number(bal.cli_wrap_runs != null ? bal.cli_wrap_runs : (hasWinBreakdown ? allWrapFallback : 0));
       const bridgeJobs = Number(bal.bridge_offload_jobs != null ? bal.bridge_offload_jobs : (hasWinBreakdown ? allBridgeFallback : 0));
-      const totalRuns = doneItems + qaRuns + bridgeJobs;
+      const totalRuns = doneItems + qaRuns + wrapRuns + bridgeJobs;
 
       const winLabels = { "5h": t.win5h, "7d": t.win7d, "30d": t.win30d, "all": t.winAll };
       const activeWinLabel = winLabels[activeWin] || activeWin;
@@ -984,7 +986,7 @@
       if (hasWinBreakdown) {
         document.getElementById("valWorkTotal").textContent = totalRuns.toLocaleString() + " " + t.workUnit;
         document.getElementById("valWorkDetail").textContent =
-          doneItems + " " + t.tasksWord + " · " + qaRuns + " " + t.checksWord + (bridgeJobs > 0 ? (" · " + bridgeJobs + " " + t.srcBridgeRuns) : "");
+          doneItems + " " + t.tasksWord + " · " + qaRuns + " " + t.checksWord + (wrapRuns > 0 ? (" · " + wrapRuns + " wrap") : "") + (bridgeJobs > 0 ? (" · " + bridgeJobs + " " + t.srcBridgeRuns) : "");
       } else {
         document.getElementById("valWorkTotal").textContent = "—";
         document.getElementById("valWorkDetail").textContent = activeWinLabel;

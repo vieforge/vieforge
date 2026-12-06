@@ -112,6 +112,8 @@ def _as_dict(val: Any) -> dict[str, Any]:
 
 
 def _safe_int(val: Any) -> int:
+    if isinstance(val, bool):
+        return 0
     try:
         n = int(val or 0)
         return n if n > 0 else 0

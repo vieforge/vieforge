@@ -50,22 +50,43 @@ def sanitize_child_env(
     return cleaned
 
 
+_ENV_VAR_PATH_RE = re.compile(r"(?:%[A-Za-z_][A-Za-z0-9_]*%|\$\{?[A-Za-z_][A-Za-z0-9_]*\}?)")
+
+
 def _extract_path_candidate(arg: str) -> str | None:
-    """Extract a filesystem path candidate from a CLI argument (including `--flag=path`, `~`, and `file://`)."""
+    """Extract a filesystem path candidate from a CLI argument (including flags, `~`, env vars, and `file://`)."""
     if not arg:
         return None
     val = arg
     if val.startswith("-"):
-        if "=" not in val:
-            return None
-        _, rhs = val.split("=", 1)
-        val = rhs.strip().strip('"').strip("'")
-        if not val:
+        if "=" in val:
+            _, rhs = val.split("=", 1)
+            val = rhs.strip().strip('"').strip("'")
+            if not val:
+                return None
+        elif len(val) > 2 and not val.startswith("--"):
+            # Handle attached short flags like `-o../outside.txt` or `-I/etc/passwd`
+            attached = val[2:].strip().strip('"').strip("'")
+            if (
+                ".." in attached
+                or attached.startswith(("/", "\\", "~"))
+                or (len(attached) >= 2 and attached[1] == ":")
+                or (_ENV_VAR_PATH_RE.search(attached) is not None and ("/" in attached or "\\" in attached))
+            ):
+                val = attached
+            else:
+                return None
+        else:
             return None
 
     low = val.lower()
     if low.startswith("file://"):
         parsed_path = val[7:]
+        if parsed_path.lower().startswith("localhost/"):
+            parsed_path = parsed_path[9:]
+        elif parsed_path and not parsed_path.startswith("/"):
+            # Remote host in file://host/share -> treat as UNC path so sandbox rejects it
+            return "//" + parsed_path
         # Handle Windows `file:///C:/...` -> `C:/...`
         if len(parsed_path) >= 3 and parsed_path[0] == "/" and parsed_path[2] == ":":
             parsed_path = parsed_path[1:]
@@ -76,6 +97,7 @@ def _extract_path_candidate(arg: str) -> str | None:
         ".." in val
         or val.startswith(("/", "\\", "~"))
         or (len(val) >= 2 and val[1] == ":")
+        or (_ENV_VAR_PATH_RE.search(val) is not None and ("/" in val or "\\" in val))
     ):
         return val
     return None
@@ -100,6 +122,17 @@ def _enforce_sandbox_root(
         candidate_str = _extract_path_candidate(arg)
         if candidate_str is None:
             continue
+        if _ENV_VAR_PATH_RE.search(candidate_str):
+            expanded = os.path.expandvars(candidate_str)
+            if _ENV_VAR_PATH_RE.search(expanded):
+                raise PermissionError(
+                    f"Sandbox violation: argument '{arg}' contains unexpanded env-var path outside sandbox_root '{root}'."
+                )
+            candidate_str = expanded
+        if candidate_str.startswith(("\\\\", "//")):
+            raise PermissionError(
+                f"Sandbox violation: argument '{arg}' uses UNC/network path outside sandbox_root '{root}'."
+            )
         if os.name != "nt" and len(candidate_str) >= 2 and candidate_str[1] == ":":
             raise PermissionError(
                 f"Sandbox violation: argument '{arg}' uses drive-qualified path outside sandbox_root '{root}'."
