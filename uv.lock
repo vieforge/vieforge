@@ -2053,7 +2053,7 @@ wheels = [
 
 [[package]]
 name = "vieforge"
-version = "0.6.1"
+version = "0.6.2"
 source = { editable = "." }
 
 [package.optional-dependencies]

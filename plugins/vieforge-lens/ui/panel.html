@@ -1229,7 +1229,7 @@
     applyText();
     (async () => {
       try {
-        const initRes = await sendRpc("ui/initialize", { appInfo: { name: "VieForge Lens", version: "0.6.1" }, appCapabilities: {}, protocolVersion: "2026-01-26" }, 8000);
+        const initRes = await sendRpc("ui/initialize", { appInfo: { name: "VieForge Lens", version: "0.6.2" }, appCapabilities: {}, protocolVersion: "2026-01-26" }, 8000);
         if (initRes && initRes.hostContext) applyHostVars(initRes.hostContext);
         window.parent.postMessage({ jsonrpc: "2.0", method: "ui/notifications/initialized", params: {} }, "*");
         initFallbackTimer = setTimeout(() => {

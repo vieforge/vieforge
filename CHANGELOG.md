@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.6.2] - 2026-12-06
+
+### Fixed
+- **VieForge Lens Honest Window-Synced Telemetry & UI Polish (`plugins/vieforge-lens/ui/panel.html`, `scripts/mcp_server.py`, `scripts/savings_report.py`, `scripts/pre_push_check.py`):**
+  - Synced Hero, Plan Impact, and Sources cards together to the active rolling window (`5h`/`7d`/`30d`/`all`) and prevented mixing all-time totals into narrower windows.
+  - Excluded failed Tier-0 QA runs (`passed: false`) and accounted for compact QA summary handoff overhead (`AVG_VIEFORGE_TOKENS_PER_QA_AUDIT = 120`), replacing inflated `300x+` ratios with honest real-world savings.
+  - Added live `pre_push_6gate` audit logging on successful pre-push runs (isolated from pytest via `tests/conftest.py`) so the `5h` tab stays live during daily development.
+  - Fixed white-on-white native `<select>` dropdown menus on Windows Dark Mode, added full Light/Dark theme support + host background auto-detection, responsive narrow side-pane layout, plan-vs-window mismatch warnings, persistent UI language (`en`/`vi`/`ja`/`de`/`ko`) in `~/.tierforge/user_plan.json`, 0.8s initial auto-refresh fallback, and accurate recommended Ollama model + GPU VRAM (`free/total GB`) display.
+- **Sandbox Security & Core Coverage Hardening (`core/subprocess_runner.py`, `core/workspace_snapshot.py`, `core/repair_loop.py`):**
+  - Closed sandbox path bypasses in `subprocess_runner` (`--flag=path`, `~`, `file://` URIs) and lifted its AST mutation score to `100%` (23/23).
+  - Prevented orphan snapshot directories when `workspace_snapshot` validation fails and capped `session_id` length (`[:80]`) in `repair_loop`.
+  - Lifted total `core/` test coverage above `90%` (`90.12%` across 31 stdlib modules; `150/150` tests; `100/100` test hygiene).
+
 ## [0.6.1] - 2026-12-05
 
 ### Added
