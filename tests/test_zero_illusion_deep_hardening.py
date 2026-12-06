@@ -61,6 +61,7 @@ def test_subprocess_runner_sandbox_blocks_flag_equals_tilde_file_uri_and_drive_p
         ["tool", f"--file={outside / 'evil.txt'}"],
         ["tool", "~/secret.env"],
         ["tool", "file:///C:/Windows/win.ini"],
+        ["tool", "file:///etc/passwd"],
         ["tool", str(outside / "abs_escape.txt")],
     ]
     for cmd in escape_cmds:

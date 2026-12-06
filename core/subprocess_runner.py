@@ -100,6 +100,10 @@ def _enforce_sandbox_root(
         candidate_str = _extract_path_candidate(arg)
         if candidate_str is None:
             continue
+        if os.name != "nt" and len(candidate_str) >= 2 and candidate_str[1] == ":":
+            raise PermissionError(
+                f"Sandbox violation: argument '{arg}' uses drive-qualified path outside sandbox_root '{root}'."
+            )
         candidate = Path(candidate_str).expanduser()
         resolved = candidate.resolve() if candidate.is_absolute() else (effective_cwd / candidate).resolve()
         try:
