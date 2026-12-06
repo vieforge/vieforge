@@ -18,10 +18,13 @@ from __future__ import annotations
 import argparse
 import ast
 import importlib.util
+import json
+import os
 import shutil
 import stat
 import subprocess
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -186,6 +189,22 @@ def main(argv: list[str] | None = None) -> int:
         print("\n[BLOCKED] Push aborted because Zero-Illusion test hygiene check failed.", file=sys.stderr)
         return 1
     print("[PRE-PUSH PASS] 6/6 Zero-Illusion Test Hygiene Audit", flush=True)
+
+    if os.getenv("TIERFORGE_DISABLE_LIVE_AUDIT_LOG", "").strip() != "1":
+        try:
+            log_path = REPO_ROOT / "data" / "step_audit_log.jsonl"
+            log_path.parent.mkdir(parents=True, exist_ok=True)
+            entry = {
+                "step_name": "pre_push_6gate",
+                "checked_at": datetime.now(timezone.utc).isoformat(),
+                "passed": True,
+                "core_gate_passed": True,
+                "local_score": 100.0,
+            }
+            with log_path.open("a", encoding="utf-8") as fh:
+                fh.write(json.dumps(entry, ensure_ascii=False) + "\n")
+        except OSError:
+            pass
 
     print("\n[ALL PRE-PUSH GATES PASSED] Safe to push to GitHub.")
     return 0

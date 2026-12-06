@@ -477,10 +477,24 @@ def _compact_window_balance(totals: dict[str, Any]) -> dict[str, Any]:
         "burn_pct": round((spent / baseline) * 100.0, 2) if baseline > 0 else 0.0,
         "shield_pct": round((saved / baseline) * 100.0, 2) if baseline > 0 else 0.0,
         "shield_ratio": round(saved / max(1, spent), 1) if saved > 0 else 0.0,
+        "reduction_pct": float(totals.get("reduction_pct", 0.0) or 0.0),
+        "multiplier": float(totals.get("multiplier", 1.0) or 1.0),
+        "local_saved_tokens": int(totals.get("local_saved_tokens", 0) or 0),
+        "bridge_saved_tokens": int(totals.get("bridge_saved_tokens", 0) or 0),
+        "checkpoint_done_items": int(totals.get("checkpoint_done_items", 0) or 0),
+        "tier0_qa_runs": int(totals.get("tier0_qa_runs", 0) or 0),
+        "bridge_offload_jobs": int(totals.get("bridge_offload_jobs", 0) or 0),
+        "llm_cache_hits": int(totals.get("llm_cache_hits", 0) or 0),
     }
 
 
 VALID_WINDOWS = ("5h", "7d", "30d", "all")
+VALID_LANGS = ("en", "vi", "ja", "de", "ko")
+
+
+def _normalize_lang(lang: str) -> str:
+    clean = (lang or "").strip().lower()
+    return clean if clean in VALID_LANGS else ""
 
 
 def _resolve_panel_target(project_dir: str = "") -> Path:
@@ -512,7 +526,7 @@ def _normalize_window(win: str, plan_id: str = "") -> str:
 
 
 def load_user_plan(plan_path: Path | None = None) -> dict[str, Any]:
-    """Load the user's configured subscription/API token quota from ~/.tierforge/user_plan.json or env."""
+    """Load the user's configured subscription/API token quota, window & UI language."""
     env_q = os.getenv("TIERFORGE_USER_QUOTA_TOKENS", "").strip()
     if env_q.isdigit() and int(env_q) >= 10_000:
         plan_id = os.getenv("TIERFORGE_USER_PLAN_ID", "custom").strip() or "custom"
@@ -521,6 +535,7 @@ def load_user_plan(plan_path: Path | None = None) -> dict[str, Any]:
             "plan_label": os.getenv("TIERFORGE_USER_PLAN_LABEL", "Custom Plan").strip() or "Custom Plan",
             "quota_tokens": int(env_q),
             "window": _normalize_window(os.getenv("TIERFORGE_USER_PLAN_WINDOW", ""), plan_id),
+            "lang": _normalize_lang(os.getenv("TIERFORGE_LENS_LANG", "")),
             "source": "env",
         }
     p = plan_path or USER_PLAN_PATH
@@ -535,11 +550,13 @@ def load_user_plan(plan_path: Path | None = None) -> dict[str, Any]:
                     "plan_label": str(raw.get("plan_label") or "Custom Plan"),
                     "quota_tokens": q,
                     "window": _normalize_window(str(raw.get("window") or ""), pid),
+                    "lang": _normalize_lang(str(raw.get("lang") or "")),
                     "source": "saved",
                 }
         except (OSError, ValueError, TypeError, json.JSONDecodeError):
             pass
     default_plan = dict(DEFAULT_USER_PLANS["pro_20"])
+    default_plan["lang"] = ""
     default_plan["source"] = "default"
     return default_plan
 
@@ -549,10 +566,11 @@ def tool_app_set_user_plan(
     quota_tokens: int = 2_000_000,
     plan_label: str = "",
     window: str = "",
+    lang: str = "",
     project_dir: str = "",
     plan_path: Path | None = None,
 ) -> dict[str, Any]:
-    """App-only helper: persist the user's actual plan/token quota & window locally and return updated panel payload."""
+    """App-only helper: persist the user's actual plan/token quota, window & language locally."""
     clean_id = (plan_id or "custom").strip()[:40]
     preset = DEFAULT_USER_PLANS.get(clean_id)
     try:
@@ -563,20 +581,20 @@ def tool_app_set_user_plan(
     final_label = (plan_label or (preset["plan_label"] if preset else "Custom")).strip()[:40]
     final_window = _normalize_window(window, clean_id)
     target_path = plan_path or USER_PLAN_PATH
+    existing_lang = load_user_plan(plan_path=target_path).get("lang", "")
+    final_lang = _normalize_lang(lang) or existing_lang
     target_path.parent.mkdir(parents=True, exist_ok=True)
     tmp_path = target_path.with_suffix(".tmp")
+    payload_obj: dict[str, Any] = {
+        "plan_id": clean_id,
+        "plan_label": final_label,
+        "quota_tokens": final_quota,
+        "window": final_window,
+    }
+    if final_lang:
+        payload_obj["lang"] = final_lang
     tmp_path.write_text(
-        json.dumps(
-            {
-                "plan_id": clean_id,
-                "plan_label": final_label,
-                "quota_tokens": final_quota,
-                "window": final_window,
-            },
-            indent=2,
-            ensure_ascii=False,
-        )
-        + "\n",
+        json.dumps(payload_obj, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
     tmp_path.replace(target_path)

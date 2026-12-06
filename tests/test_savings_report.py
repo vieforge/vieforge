@@ -79,3 +79,28 @@ def test_browser_bridge_offload_logged_privately_and_counted_in_savings(tmp_path
     assert tot["saved_tokens"] > 0
     txt = format_terminal_report(rep)
     assert "Browser Bridge (Gemini/Web)" in txt
+
+
+def test_savings_report_skips_failed_qa_runs_and_accounts_for_qa_handoff_overhead(tmp_path: Path) -> None:
+    from scripts.savings_report import AVG_VIEFORGE_TOKENS_PER_QA_AUDIT
+
+    proj = tmp_path / "qa_proj"
+    data_dir = proj / "data"
+    data_dir.mkdir(parents=True)
+    rows = [
+        json.dumps({"step_name": f"pass_{i}", "passed": True})
+        for i in range(6)
+    ] + [
+        json.dumps({"step_name": f"fail_{i}", "passed": False})
+        for i in range(4)
+    ]
+    (data_dir / "step_audit_log.jsonl").write_text("\n".join(rows) + "\n", encoding="utf-8")
+
+    rep = collect_project_savings([proj])
+    tot = rep["totals"]
+    assert tot["tier0_qa_runs"] == 6
+    assert tot["vieforge_tokens"] >= 6 * AVG_VIEFORGE_TOKENS_PER_QA_AUDIT
+    # Realistic upper bound: QA handoff overhead prevents 300x+ inflated claims
+    assert 1.0 < tot["multiplier"] < 40.0
+    assert tot["reduction_pct"] < 98.0
+

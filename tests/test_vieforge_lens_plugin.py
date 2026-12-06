@@ -49,6 +49,8 @@ def test_vieforge_lens_plugin_manifest_and_csp_safe_html() -> None:
         "valRemWithout",
         "valBalDisclaimer",
         "valScopeGuardBadge",
+        "valWinMismatch",
+        "valRepairHint",
         "benchResult",
     ):
         assert elem_id in html
@@ -70,6 +72,16 @@ def test_tool_open_vieforge_panel_returns_structured_telemetry(tmp_path: Path) -
         assert w in data["window_summaries"]
         wb = data["window_summaries"][w]
         assert wb["net_tokens"] == wb["saved_tokens"] - wb["spent_tokens"]
+        for key in (
+            "reduction_pct",
+            "multiplier",
+            "local_saved_tokens",
+            "bridge_saved_tokens",
+            "checkpoint_done_items",
+            "tier0_qa_runs",
+            "bridge_offload_jobs",
+        ):
+            assert key in wb
     bal = data["account_balance"]
     assert bal["net_tokens"] == bal["saved_tokens"] - bal["spent_tokens"]
     assert "burn_pct" in bal and "shield_ratio" in bal
@@ -115,12 +127,14 @@ def test_rolling_window_since_ts_and_user_plan_persistence(tmp_path: Path) -> No
         quota_tokens=1_200_000,
         plan_label="Custom 1.2M",
         window="5h",
+        lang="en",
         project_dir=str(tmp_path),
         plan_path=plan_file,
     )
     loaded = load_user_plan(plan_path=plan_file)
     assert loaded["quota_tokens"] == 1_200_000
     assert loaded["window"] == "5h"
+    assert loaded["lang"] == "en"
     assert loaded["source"] == "saved"
 
     # Legacy user_plan.json without `window` infers preset window (`ag_claude_5h` -> `5h`)
@@ -158,8 +172,58 @@ def test_panel_html_interactive_js_buttons_and_rpc_e2e(tmp_path: Path) -> None:
         "plan_label": "Antigravity / Claude (5h · 500K)",
         "quota_tokens": 500_000,
         "window": "5h",
+        "lang": "vi",
         "source": "saved",
     }
+    init_payload["window_summaries"]["5h"] = {
+        "spent_tokens": 0,
+        "saved_tokens": 0,
+        "net_tokens": 0,
+        "spent_usd": 0.0,
+        "saved_usd": 0.0,
+        "net_usd": 0.0,
+        "cloud_baseline_tokens": 0,
+        "burn_pct": 0.0,
+        "shield_ratio": 1.0,
+        "reduction_pct": 0.0,
+        "multiplier": 1.0,
+        "local_saved_tokens": 0,
+        "bridge_saved_tokens": 0,
+        "checkpoint_done_items": 0,
+        "tier0_qa_runs": 0,
+        "bridge_offload_jobs": 0,
+        "llm_cache_hits": 0,
+    }
+    init_payload["window_summaries"]["7d"] = {
+        "spent_tokens": 5_000,
+        "saved_tokens": 95_000,
+        "net_tokens": 90_000,
+        "spent_usd": 0.03,
+        "saved_usd": 0.57,
+        "net_usd": 0.54,
+        "cloud_baseline_tokens": 100_000,
+        "burn_pct": 5.0,
+        "shield_ratio": 20.0,
+        "reduction_pct": 95.0,
+        "multiplier": 20.0,
+        "local_saved_tokens": 90_000,
+        "bridge_saved_tokens": 5_000,
+        "checkpoint_done_items": 10,
+        "tier0_qa_runs": 12,
+        "bridge_offload_jobs": 1,
+        "llm_cache_hits": 2,
+    }
+    init_payload["preflight"]["recommended_local_model"] = {"model": "qwen2.5:7b"}
+    init_payload["preflight"]["checks"]["ollama"] = {
+        "status": "OK",
+        "models_count": 4,
+        "models_sample": ["qwen3-coder:30b", "qwen2.5:7b"],
+    }
+    init_payload["preflight"]["checks"]["gpu"] = {
+        "profile": "8GB VRAM",
+        "gpus": [{"name": "NVIDIA GeForce RTX 3060 Ti", "free_vram_mb": 6964, "total_vram_mb": 8192}],
+    }
+    init_payload["repair_health"] = {"memory_incidents": 0, "snapshots_count": 0, "pending_approvals": 0}
     bench_payload = tool_app_run_benchmark()
     bench_payload["user_plan"] = dict(init_payload["user_plan"])
 
@@ -255,7 +319,7 @@ const sandbox = {
       postMessage(msg) {
         sentToHost.push(msg);
         if (msg && msg.method === "ui/initialize") {
-          deliver({ jsonrpc: "2.0", id: msg.id, result: { hostContext: { styles: { variables: { "--color-background-primary": "#111111" } } } } });
+          deliver({ jsonrpc: "2.0", id: msg.id, result: { hostContext: { theme: "light", styles: { variables: { "--color-background-primary": "#111111" } } } } });
         } else if (msg && msg.method === "tools/call") {
           const name = msg.params && msg.params.name;
           if (name === "app_run_benchmark") {
@@ -271,6 +335,7 @@ const sandbox = {
           } else if (name === "app_set_user_plan") {
             const updated = JSON.parse(JSON.stringify(cfg.init_payload));
             updated.user_plan.window = msg.params.arguments.window || updated.user_plan.window;
+            if (msg.params.arguments.lang) updated.user_plan.lang = msg.params.arguments.lang;
             deliver({ jsonrpc: "2.0", id: msg.id, result: { structuredContent: updated } });
           }
         }
@@ -296,6 +361,10 @@ vm.runInNewContext(cfg.script_src, sandbox);
   await new Promise((r) => setTimeout(r, 20));
 
   const win5hActiveAfterInit = byId.get("btnWin5h").classList.contains("active");
+  const heroPctOn5h = byId.get("valReduction").textContent;
+  const mismatchOn5h = byId.get("valWinMismatch").classList.contains("open");
+  const healthText = byId.get("healthList").collectText();
+  const repairHintOpen = byId.get("valRepairHint").classList.contains("open");
 
   // 3. Click Benchmark button
   byId.get("btnBench").dispatch("click");
@@ -313,6 +382,9 @@ vm.runInNewContext(cfg.script_src, sandbox);
   holdNextRefresh = true;
   activeIntervals[0].fn();
   byId.get("btnWin7d").dispatch("click");
+  const heroPctOn7d = byId.get("valReduction").textContent;
+  const heroMultOn7d = byId.get("valMult").textContent;
+  const mismatchOn7d = byId.get("valWinMismatch").classList.contains("open");
   byId.get("btnBench").dispatch("click");
   await new Promise((r) => setTimeout(r, 30));
   const buttonsUnlockedWhileSilentPending = !byId.get("btnBench").disabled && !byId.get("btnRefresh").disabled;
@@ -320,16 +392,25 @@ vm.runInNewContext(cfg.script_src, sandbox);
   await new Promise((r) => setTimeout(r, 30));
   const win7dActiveAfterStaleRefresh = byId.get("btnWin7d").classList.contains("active");
 
-  // 6. Switch language to EN
+  // 6. Switch language to EN (must persist via app_set_user_plan)
   langSel.value = "en";
   langSel.dispatch("change");
+  await new Promise((r) => setTimeout(r, 20));
   const enBenchTitle = byId.get("benchResult").collectText();
 
   const out = {
     sentMethods: sentToHost.map((m) => m.method || (m.id === 999 ? "ping_reply" : "other")),
     calledTools: sentToHost.filter((m) => m.method === "tools/call").map((m) => ({ name: m.params.name, args: m.params.arguments })),
     hostVarApplied: sandbox.document.documentElement.style._vars["--color-background-primary"],
+    themeApplied: sandbox.document.documentElement.getAttribute("data-theme"),
     win5hActiveAfterInit,
+    heroPctOn5h,
+    mismatchOn5h,
+    heroPctOn7d,
+    heroMultOn7d,
+    mismatchOn7d,
+    healthText,
+    repairHintOpen,
     benchOpen,
     benchStillOpen,
     benchText,
@@ -375,7 +456,18 @@ vm.runInNewContext(cfg.script_src, sandbox);
     assert "ui/notifications/initialized" in res["sentMethods"]
     assert "ping_reply" in res["sentMethods"]
     assert res["hostVarApplied"] == "#111111"
+    assert res["themeApplied"] == "light"
     assert res["win5hActiveAfterInit"] is True
+    assert res["heroPctOn5h"] == "0.0%"
+    assert res["mismatchOn5h"] is False
+    assert res["heroPctOn7d"] == "95.0%"
+    assert "20.0x" in res["heroMultOn7d"]
+    assert res["mismatchOn7d"] is True
+    assert "qwen2.5:7b" in res["healthText"]
+    assert "qwen3-coder:30b" not in res["healthText"]
+    assert "RTX 3060 Ti" in res["healthText"]
+    assert "6.8/8.0 GB" in res["healthText"]
+    assert res["repairHintOpen"] is True
     assert res["benchOpen"] is True
     assert res["benchStillOpen"] is True
     assert "94.0%" in res["benchText"]
@@ -393,3 +485,4 @@ vm.runInNewContext(cfg.script_src, sandbox);
     assert "app_refresh_panel" in tool_names
     set_plan_calls = [c for c in res["calledTools"] if c["name"] == "app_set_user_plan"]
     assert set_plan_calls and set_plan_calls[-1]["args"].get("window") == "7d"
+    assert set_plan_calls[-1]["args"].get("lang") == "en"
