@@ -6,7 +6,7 @@
   <title>VieForge Lens — Side Pane</title>
   <style>
     :root {
-      color-scheme: dark light;
+      color-scheme: dark;
       --bg: var(--color-background-primary, #050811);
       --card: var(--color-background-secondary, #0c1324);
       --card-alt: var(--color-background-tertiary, #121c33);
@@ -22,6 +22,7 @@
     }
     @media (prefers-color-scheme: light) {
       :root:not([data-theme="dark"]) {
+        color-scheme: light;
         --bg: var(--color-background-primary, #f8fafc);
         --card: var(--color-background-secondary, #ffffff);
         --card-alt: var(--color-background-tertiary, #f1f5f9);
@@ -34,8 +35,15 @@
         --accent: #0284c7;
         --surface-sub: rgba(15, 23, 42, 0.045);
       }
+      :root:not([data-theme="dark"]) select { color-scheme: light; }
+      :root:not([data-theme="dark"]) select option,
+      :root:not([data-theme="dark"]) select optgroup {
+        background-color: #ffffff;
+        color: #0f172a;
+      }
     }
     :root[data-theme="light"] {
+      color-scheme: light;
       --bg: var(--color-background-primary, #f8fafc);
       --card: var(--color-background-secondary, #ffffff);
       --card-alt: var(--color-background-tertiary, #f1f5f9);
@@ -47,6 +55,12 @@
       --err: var(--color-text-danger, #dc2626);
       --accent: #0284c7;
       --surface-sub: rgba(15, 23, 42, 0.045);
+    }
+    :root[data-theme="light"] select { color-scheme: light; }
+    :root[data-theme="light"] select option,
+    :root[data-theme="light"] select optgroup {
+      background-color: #ffffff;
+      color: #0f172a;
     }
     * { box-sizing: border-box; }
     body { margin: 0; padding: 12px; background: var(--bg); color: var(--text); font-family: var(--font); font-size: 13px; line-height: 1.45; }
@@ -60,7 +74,8 @@
     button:disabled { opacity: 0.6; cursor: wait; }
     button.primary { background: rgba(56, 189, 248, 0.16); border-color: rgba(56, 189, 248, 0.5); color: var(--text); }
     button.full { width: 100%; padding: 8px 12px; font-size: 12px; }
-    select { background: var(--card-alt); color: var(--text); border: 1px solid var(--border); border-radius: 9px; padding: 5px 8px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; }
+    select { background: var(--card-alt); color: var(--text); border: 1px solid var(--border); border-radius: 9px; padding: 5px 8px; font-size: 12px; font-weight: 600; cursor: pointer; font-family: inherit; color-scheme: dark; }
+    select option, select optgroup { background-color: #0c1324; color: #f8fafc; }
 
     .bento { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; margin-bottom: 10px; align-items: stretch; }
     .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 11px 12px; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
@@ -587,11 +602,26 @@
     }
 
     function applyHostVars(ctx) {
-      if (ctx && ctx.theme && (ctx.theme === "light" || ctx.theme === "dark")) {
-        document.documentElement.setAttribute("data-theme", String(ctx.theme));
-      }
       const vars = (ctx && ctx.styles && ctx.styles.variables) || {};
       Object.entries(vars).forEach(([k, v]) => document.documentElement.style.setProperty(k, String(v)));
+      if (ctx && ctx.theme && (ctx.theme === "light" || ctx.theme === "dark")) {
+        document.documentElement.setAttribute("data-theme", String(ctx.theme));
+      } else {
+        const bgRaw = String(vars["--color-background-primary"] || "").trim().toLowerCase();
+        if (bgRaw.startsWith("#")) {
+          const hex = bgRaw.slice(1);
+          const full = hex.length === 3 ? hex.split("").map((c) => c + c).join("") : hex.slice(0, 6);
+          if (full.length === 6) {
+            const r = parseInt(full.slice(0, 2), 16);
+            const g = parseInt(full.slice(2, 4), 16);
+            const b = parseInt(full.slice(4, 6), 16);
+            if (!Number.isNaN(r) && !Number.isNaN(g) && !Number.isNaN(b)) {
+              const lum = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+              document.documentElement.setAttribute("data-theme", lum > 0.6 ? "light" : "dark");
+            }
+          }
+        }
+      }
     }
 
     function renderBenchmark(bm) {
@@ -776,9 +806,10 @@
           ? bal.multiplier
           : (balSpent > 0 ? (balBase / balSpent) : (tot.multiplier || 1))
       );
-      const doneItems = Number(bal.checkpoint_done_items != null ? bal.checkpoint_done_items : allDoneFallback);
-      const qaRuns = Number(bal.tier0_qa_runs != null ? bal.tier0_qa_runs : allQaFallback);
-      const bridgeJobs = Number(bal.bridge_offload_jobs != null ? bal.bridge_offload_jobs : allBridgeFallback);
+      const hasWinBreakdown = activeWin === "all" || bal.local_saved_tokens != null || bal.tier0_qa_runs != null;
+      const doneItems = Number(bal.checkpoint_done_items != null ? bal.checkpoint_done_items : (hasWinBreakdown ? allDoneFallback : 0));
+      const qaRuns = Number(bal.tier0_qa_runs != null ? bal.tier0_qa_runs : (hasWinBreakdown ? allQaFallback : 0));
+      const bridgeJobs = Number(bal.bridge_offload_jobs != null ? bal.bridge_offload_jobs : (hasWinBreakdown ? allBridgeFallback : 0));
       const totalRuns = doneItems + qaRuns + bridgeJobs;
 
       const winLabels = { "5h": t.win5h, "7d": t.win7d, "30d": t.win30d, "all": t.winAll };
@@ -883,15 +914,24 @@
       document.getElementById("valSavedTok").textContent = balSaved.toLocaleString();
       document.getElementById("valUsdSaved").textContent = t.usdPrefix + fmtUsd(balSavedUsd);
 
-      document.getElementById("valWorkTotal").textContent = totalRuns.toLocaleString() + " " + t.workUnit;
-      document.getElementById("valWorkDetail").textContent =
-        doneItems + " " + t.tasksWord + " · " + qaRuns + " " + t.checksWord + (bridgeJobs > 0 ? (" · " + bridgeJobs + " " + t.srcBridgeRuns) : "");
+      if (hasWinBreakdown) {
+        document.getElementById("valWorkTotal").textContent = totalRuns.toLocaleString() + " " + t.workUnit;
+        document.getElementById("valWorkDetail").textContent =
+          doneItems + " " + t.tasksWord + " · " + qaRuns + " " + t.checksWord + (bridgeJobs > 0 ? (" · " + bridgeJobs + " " + t.srcBridgeRuns) : "");
+      } else {
+        document.getElementById("valWorkTotal").textContent = "—";
+        document.getElementById("valWorkDetail").textContent = activeWinLabel;
+      }
 
       const sl = document.getElementById("sourceList");
       if (sl) {
         sl.replaceChildren();
-        const localTok = Number(bal.local_saved_tokens != null ? bal.local_saved_tokens : (tot.local_saved_tokens != null ? tot.local_saved_tokens : balSaved));
-        const bridgeTok = Number(bal.bridge_saved_tokens != null ? bal.bridge_saved_tokens : (tot.bridge_saved_tokens || 0));
+        const localTok = hasWinBreakdown
+          ? Number(bal.local_saved_tokens != null ? bal.local_saved_tokens : (tot.local_saved_tokens != null ? tot.local_saved_tokens : balSaved))
+          : balSaved;
+        const bridgeTok = hasWinBreakdown
+          ? Number(bal.bridge_saved_tokens != null ? bal.bridge_saved_tokens : (tot.bridge_saved_tokens || 0))
+          : 0;
         addStatusRow(sl, "ok", t.srcLocal, localTok.toLocaleString() + " " + t.tokUnit, "status-ok");
         addStatusRow(
           sl,

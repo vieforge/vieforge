@@ -34,6 +34,8 @@ def test_vieforge_lens_plugin_manifest_and_csp_safe_html() -> None:
     assert "innerHTML" not in html
     assert "http://" not in html and "https://" not in html
     assert "--color-background-primary" in html
+    assert "select option" in html and "background-color: #0c1324" in html and "background-color: #ffffff" in html
+    assert "color-scheme: dark;" in html and "color-scheme: light;" in html
     for label in ("English", "Tiếng Việt", "日本語", "Deutsch", "한국어"):
         assert label in html
     for elem_id in (
@@ -385,6 +387,8 @@ vm.runInNewContext(cfg.script_src, sandbox);
   const heroPctOn7d = byId.get("valReduction").textContent;
   const heroMultOn7d = byId.get("valMult").textContent;
   const mismatchOn7d = byId.get("valWinMismatch").classList.contains("open");
+  const sourcesTextOn7d = byId.get("sourceList").collectText();
+  const workTotalOn7d = byId.get("valWorkTotal").textContent;
   byId.get("btnBench").dispatch("click");
   await new Promise((r) => setTimeout(r, 30));
   const buttonsUnlockedWhileSilentPending = !byId.get("btnBench").disabled && !byId.get("btnRefresh").disabled;
@@ -409,6 +413,8 @@ vm.runInNewContext(cfg.script_src, sandbox);
     heroPctOn7d,
     heroMultOn7d,
     mismatchOn7d,
+    sourcesTextOn7d,
+    workTotalOn7d,
     healthText,
     repairHintOpen,
     benchOpen,
@@ -463,6 +469,8 @@ vm.runInNewContext(cfg.script_src, sandbox);
     assert res["heroPctOn7d"] == "95.0%"
     assert "20.0x" in res["heroMultOn7d"]
     assert res["mismatchOn7d"] is True
+    assert "90,000" in res["sourcesTextOn7d"]
+    assert "23" in res["workTotalOn7d"]
     assert "qwen2.5:7b" in res["healthText"]
     assert "qwen3-coder:30b" not in res["healthText"]
     assert "RTX 3060 Ti" in res["healthText"]
