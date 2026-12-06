@@ -9,9 +9,11 @@ from __future__ import annotations
 import importlib
 from typing import Any
 
-__version__ = "0.6.2"
+__version__ = "0.7.0"
 
 _EXPORTS: dict[str, tuple[str, str]] = {
+    "UsageEvent": ("core.agent_log_scanner", "UsageEvent"),
+    "scan_local_agent_usage": ("core.agent_log_scanner", "scan_local_agent_usage"),
     "BrowserCandidate": ("core.cdp_bridge", "BrowserCandidate"),
     "CDPEndpoint": ("core.cdp_bridge", "CDPEndpoint"),
     "ThreeTierRouter": ("core.cdp_bridge", "ThreeTierRouter"),

@@ -28,6 +28,7 @@ SUBCOMMANDS: dict[str, tuple[str, str]] = {
     "check": ("scripts.preflight_check", "Check Python, SQLite WAL, Ollama/OpenAI-compat LLM & GPU"),
     "doctor": ("scripts.preflight_check", "Run full environment, LLM & GPU diagnostics (alias for check)"),
     "bench": ("scripts.benchmark_token_savings", "Run reproducible $0 Cloud token savings benchmark"),
+    "wrap": ("scripts.wrap_cmd", "Run any CLI command (git/docker/npm/cargo/pytest) with 60-90% output compression"),
     "receipt": ("scripts.savings_receipt_30s", "Generate a 30-second $0 Savings Receipt (ASCII / Markdown / SVG)"),
     "savings": ("scripts.savings_report", "Measure real token & USD savings across your local projects"),
     "third-patch": ("scripts.third_patch_gate", "Mechanical gate blocking a 3rd un-diagnosed fix commit in 72h"),

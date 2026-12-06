@@ -53,6 +53,7 @@ def test_vieforge_lens_plugin_manifest_and_csp_safe_html() -> None:
         "valScopeGuardBadge",
         "valWinMismatch",
         "valRepairHint",
+        "machineList",
         "benchResult",
     ):
         assert elem_id in html
@@ -88,6 +89,8 @@ def test_tool_open_vieforge_panel_returns_structured_telemetry(tmp_path: Path) -
     assert bal["net_tokens"] == bal["saved_tokens"] - bal["spent_tokens"]
     assert "burn_pct" in bal and "shield_ratio" in bal
     assert "preflight" in data and "checks" in data["preflight"]
+    assert "machine_usage" in data and "windows" in data["machine_usage"]
+    assert data["machine_usage"]["privacy_mode"] == "local_readonly_counts_only"
 
 
 def test_panel_target_never_falls_into_bare_data_subdir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
@@ -220,6 +223,42 @@ def test_panel_html_interactive_js_buttons_and_rpc_e2e(tmp_path: Path) -> None:
         "status": "OK",
         "models_count": 4,
         "models_sample": ["qwen3-coder:30b", "qwen2.5:7b"],
+        "context_length": {"configured": 0, "effective_est": 4096, "recommended": 32768, "status": "WARN"},
+    }
+    init_payload["machine_usage"] = {
+        "privacy_mode": "local_readonly_counts_only",
+        "detected_agents": ["claude_code"],
+        "external_agents_detected": ["claude_code"],
+        "scope_mode": "MULTI_AGENT_LOCAL",
+        "windows": {
+            "5h": {
+                "events_count": 2,
+                "total_tokens": 12000,
+                "estimated_usd": 0.04,
+                "cache_hit_ratio_pct": 82.5,
+                "cache_saved_usd": 0.03,
+                "cache_health": "WARM",
+                "per_agent": [{"agent": "claude_code", "total_tokens": 12000}],
+            },
+            "7d": {
+                "events_count": 5,
+                "total_tokens": 45000,
+                "estimated_usd": 0.25,
+                "cache_hit_ratio_pct": 8.0,
+                "cache_saved_usd": -0.02,
+                "cache_health": "THRASHING",
+                "per_agent": [{"agent": "claude_code", "total_tokens": 45000}],
+            },
+            "all": {
+                "events_count": 5,
+                "total_tokens": 45000,
+                "estimated_usd": 0.25,
+                "cache_hit_ratio_pct": 8.0,
+                "cache_saved_usd": -0.02,
+                "cache_health": "THRASHING",
+                "per_agent": [{"agent": "claude_code", "total_tokens": 45000}],
+            },
+        },
     }
     init_payload["preflight"]["checks"]["gpu"] = {
         "profile": "8GB VRAM",
@@ -366,6 +405,8 @@ vm.runInNewContext(cfg.script_src, sandbox);
   const heroPctOn5h = byId.get("valReduction").textContent;
   const mismatchOn5h = byId.get("valWinMismatch").classList.contains("open");
   const healthText = byId.get("healthList").collectText();
+  const machineTextOn5h = byId.get("machineList").collectText();
+  const scopeBadgeText = byId.get("valScopeGuardBadge").textContent;
   const repairHintOpen = byId.get("valRepairHint").classList.contains("open");
 
   // 3. Click Benchmark button
@@ -389,6 +430,7 @@ vm.runInNewContext(cfg.script_src, sandbox);
   const mismatchOn7d = byId.get("valWinMismatch").classList.contains("open");
   const sourcesTextOn7d = byId.get("sourceList").collectText();
   const workTotalOn7d = byId.get("valWorkTotal").textContent;
+  const machineTextOn7d = byId.get("machineList").collectText();
   byId.get("btnBench").dispatch("click");
   await new Promise((r) => setTimeout(r, 30));
   const buttonsUnlockedWhileSilentPending = !byId.get("btnBench").disabled && !byId.get("btnRefresh").disabled;
@@ -416,6 +458,9 @@ vm.runInNewContext(cfg.script_src, sandbox);
     sourcesTextOn7d,
     workTotalOn7d,
     healthText,
+    machineTextOn5h,
+    machineTextOn7d,
+    scopeBadgeText,
     repairHintOpen,
     benchOpen,
     benchStillOpen,
@@ -475,6 +520,10 @@ vm.runInNewContext(cfg.script_src, sandbox);
     assert "qwen3-coder:30b" not in res["healthText"]
     assert "RTX 3060 Ti" in res["healthText"]
     assert "6.8/8.0 GB" in res["healthText"]
+    assert "32K" in res["healthText"]
+    assert res["scopeBadgeText"] == "Scope: MULTI-AGENT"
+    assert "82.5% hit" in res["machineTextOn5h"] and "claude_code" in res["machineTextOn5h"]
+    assert "Bị phá cache" in res["machineTextOn7d"]
     assert res["repairHintOpen"] is True
     assert res["benchOpen"] is True
     assert res["benchStillOpen"] is True

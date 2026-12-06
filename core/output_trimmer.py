@@ -58,6 +58,22 @@ _LINTER_TS_RE = re.compile(
 _JS_FRAME_RE = re.compile(r"^\s+at\s+.+:\d+:\d+\)?\s*$")
 _JS_NODE_MODULES_RE = re.compile(r"(?:node_modules[/\\]|node:internal/|internal/modules/)")
 _GO_RUST_PANIC_RE = re.compile(r"(?:^panic:|^\s*goroutine\s+\d+\s+\[|^thread\s+'.+'\s+panicked\s+at)")
+_GIT_MARKER_RE = re.compile(
+    r"^(?:On branch |diff --git |@@ -\d+|Changes not staged for commit:|Changes to be committed:|Untracked files:)"
+)
+_GIT_NOISE_RE = re.compile(
+    r'^\s*\(use "git [^"]+"[^)]*\)\s*$|^(?:Counting objects:|Compressing objects:|Writing objects:|'
+    r"Delta compression using|Enumerating objects:|Total \d+ \(delta \d+\)|remote: Counting|remote: Compressing)"
+)
+_DOCKER_MARKER_RE = re.compile(r"^(?:#\d+\s+\[|Step \d+/\d+\s*:|[0-9a-f]{12}:\s+(?:Pulling|Waiting|Downloading|Extracting|Pull complete))")
+_DOCKER_NOISE_RE = re.compile(
+    r"^(?:[0-9a-f]{12}:\s+(?:Pulling fs layer|Waiting|Downloading|Extracting|Verifying Checksum|Download complete|Already exists)|"
+    r"#\d+\s+(?:sha256:|transferring |load metadata|DONE \d+\.\d+s\s*$))"
+)
+_NPM_MARKER_RE = re.compile(r"^(?:npm\s+(?:warn|WARN|notice|error|ERR!)|added \d+ packages|up to date, audited)")
+_NPM_NOISE_RE = re.compile(r"^(?:npm\s+(?:notice|http fetch|timing)|(?:idealTree|reify):)")
+_CARGO_MARKER_RE = re.compile(r"^\s*(?:Compiling|Downloading|Downloaded|Fresh|Checking|Finished)\s+\S+\s+v?\d")
+_CARGO_NOISE_RE = re.compile(r"^\s*(?:Compiling|Downloading|Downloaded|Fresh|Updating crates\.io index|Locking)\s+")
 _CJK_HAN_RE = re.compile(r"[\u4e00-\u9fff]+")
 _JP_KANA_RE = re.compile(r"[\u3040-\u30ff]")
 
@@ -182,6 +198,10 @@ def detect_log_mode(lines: list[str]) -> str:
     linter_hits = 0
     js_hits = 0
     go_rust_hits = 0
+    git_hits = 0
+    docker_hits = 0
+    npm_hits = 0
+    cargo_hits = 0
     for ln in sample:
         if _PYTEST_MARKER_RE.search(ln) or _PYTEST_PASSED_LINE_RE.match(ln):
             pytest_hits += 1
@@ -191,6 +211,14 @@ def detect_log_mode(lines: list[str]) -> str:
             js_hits += 1
         if _GO_RUST_PANIC_RE.search(ln):
             go_rust_hits += 1
+        if _GIT_MARKER_RE.match(ln):
+            git_hits += 1
+        if _DOCKER_MARKER_RE.match(ln):
+            docker_hits += 1
+        if _NPM_MARKER_RE.match(ln):
+            npm_hits += 1
+        if _CARGO_MARKER_RE.match(ln):
+            cargo_hits += 1
 
     if pytest_hits >= 2:
         return "pytest"
@@ -200,7 +228,96 @@ def detect_log_mode(lines: list[str]) -> str:
         return "js_stack"
     if go_rust_hits >= 1:
         return "go_rust"
+    if git_hits >= 1:
+        return "git"
+    if docker_hits >= 2:
+        return "docker"
+    if cargo_hits >= 2:
+        return "cargo"
+    if npm_hits >= 2:
+        return "npm"
     return "generic"
+
+
+def _compress_git_lines(lines: list[str]) -> tuple[list[str], bool]:
+    """Strip git hint boilerplate, transfer progress, and long unchanged diff context."""
+    out: list[str] = []
+    omitted = 0
+    in_diff = False
+    unchanged_run = 0
+    for ln in lines:
+        if _GIT_NOISE_RE.match(ln):
+            omitted += 1
+            continue
+        if ln.startswith("diff --git "):
+            in_diff = True
+            unchanged_run = 0
+            out.append(ln)
+            continue
+        if in_diff and ln.startswith(" ") and not ln.startswith((" +", " -")):
+            unchanged_run += 1
+            if unchanged_run > 2:
+                omitted += 1
+                continue
+        else:
+            unchanged_run = 0
+        out.append(ln)
+    if omitted > 0:
+        out.append(f"[... {omitted} verbose git lines omitted by VieForge ...]")
+        return out, True
+    return lines, False
+
+
+def _compress_docker_lines(lines: list[str]) -> tuple[list[str], bool]:
+    """Drop repetitive Docker layer download/checksum progress while keeping errors and final IDs."""
+    out: list[str] = []
+    omitted = 0
+    for ln in lines:
+        if _DOCKER_NOISE_RE.match(ln) and not HIGH_SIGNAL_ERROR_RE.search(ln):
+            omitted += 1
+            continue
+        out.append(ln)
+    if omitted > 0:
+        out.insert(min(2, len(out)), f"[... {omitted} Docker progress lines omitted by VieForge ...]")
+        return out, True
+    return lines, False
+
+
+def _compress_npm_lines(lines: list[str]) -> tuple[list[str], bool]:
+    """Drop npm notice/http/progress noise and collapse duplicate npm warnings."""
+    out: list[str] = []
+    seen_warns: set[str] = set()
+    omitted = 0
+    for ln in lines:
+        if _NPM_NOISE_RE.match(ln) and not HIGH_SIGNAL_ERROR_RE.search(ln):
+            omitted += 1
+            continue
+        low = ln.lower()
+        if low.startswith("npm warn"):
+            if low in seen_warns:
+                omitted += 1
+                continue
+            seen_warns.add(low)
+        out.append(ln)
+    if omitted > 0:
+        out.append(f"[... {omitted} verbose npm lines omitted by VieForge ...]")
+        return out, True
+    return lines, False
+
+
+def _compress_cargo_lines(lines: list[str]) -> tuple[list[str], bool]:
+    """Collapse repetitive Cargo Compiling/Downloading lines while keeping errors, warnings & summary."""
+    out: list[str] = []
+    omitted = 0
+    for ln in lines:
+        if _CARGO_NOISE_RE.match(ln) and not HIGH_SIGNAL_ERROR_RE.search(ln):
+            omitted += 1
+            continue
+        out.append(ln)
+    if omitted > 0:
+        out.insert(0, f"[... {omitted} Cargo build/download lines omitted by VieForge ...]")
+        return out, True
+    return lines, False
 
 
 def _compress_pytest_lines(lines: list[str]) -> tuple[list[str], bool]:
@@ -375,6 +492,18 @@ def trim_output(
     elif detected == "go_rust":
         lines, did_gr = _compress_go_rust_stack(lines, max_stack_lines=max(8, max_traceback_lines))
         tb_trimmed = tb_trimmed or did_gr
+    elif detected == "git":
+        lines, did_git = _compress_git_lines(lines)
+        truncated = truncated or did_git
+    elif detected == "docker":
+        lines, did_docker = _compress_docker_lines(lines)
+        truncated = truncated or did_docker
+    elif detected == "npm":
+        lines, did_npm = _compress_npm_lines(lines)
+        truncated = truncated or did_npm
+    elif detected == "cargo":
+        lines, did_cargo = _compress_cargo_lines(lines)
+        truncated = truncated or did_cargo
 
     lines, py_tb_trimmed = _cap_tracebacks(lines, max_tb_lines=max(4, max_traceback_lines))
     tb_trimmed = tb_trimmed or py_tb_trimmed

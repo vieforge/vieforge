@@ -356,11 +356,35 @@ def check_configs() -> dict[str, Any]:
     }
 
 
+def _check_ollama_context_length(gpu_info: dict[str, Any]) -> dict[str, Any]:
+    """Check if OLLAMA_CONTEXT_LENGTH is still at Ollama's cramped 4K default."""
+    raw = os.getenv("OLLAMA_CONTEXT_LENGTH", "").strip()
+    configured = int(raw) if raw.isdigit() and int(raw) > 0 else 0
+    gpus = gpu_info.get("gpus") if isinstance(gpu_info.get("gpus"), list) else []
+    max_mb = max((int(g.get("total_vram_mb", 0) or 0) for g in gpus), default=0)
+    recommended = 65536 if max_mb >= 14000 else (32768 if max_mb >= 7000 else 16384)
+    effective = configured if configured > 0 else 4096
+    is_low = effective < 16384
+    return {
+        "configured": configured,
+        "effective_est": effective,
+        "recommended": recommended,
+        "status": "WARN" if is_low else "OK",
+        "hint": (
+            f"Ollama defaults to 4K context; set OLLAMA_CONTEXT_LENGTH={recommended} to prevent coding-agent context truncation."
+            if is_low
+            else f"OLLAMA_CONTEXT_LENGTH={configured} configured."
+        ),
+    }
+
+
 def run_preflight(ollama_url: str) -> dict[str, Any]:
     py = check_python()
     sq = check_sqlite()
     ol = check_ollama(ollama_url)
     gpu = check_gpu()
+    if ol.get("status") == "OK" and ol.get("provider") == "ollama":
+        ol["context_length"] = _check_ollama_context_length(gpu)
     comp = check_companions()
     cfg = check_configs()
 

@@ -305,6 +305,10 @@
           </div>
         </div>
         <div id="sourceList"></div>
+        <div style="margin-top:10px; padding-top:8px; border-top:1px solid var(--border);">
+          <div class="sec-title" id="lblMachine">Toàn máy &amp; Bộ nhớ đệm (Prompt Cache)</div>
+          <div id="machineList"></div>
+        </div>
       </div>
 
       <div class="card">
@@ -364,6 +368,16 @@
         srcLocal: "Local offload (Estimated · Code/AI)",
         srcBridge: "Browser bridge (Measured · Extension)",
         srcBridgeRuns: "web chats",
+        machineTitle: "Machine Logs & Prompt Cache (Local)",
+        mAgents: "Local agents scanned",
+        mNoLogs: "0 tokens (ready for Claude/Codex/OpenCode)",
+        mCache: "Prompt Cache health",
+        mCacheWarm: "Warm",
+        mCacheLow: "Low",
+        mCacheThrash: "Cache thrashing! (Write > Read)",
+        mCacheNone: "No cache data yet",
+        hOllamaCtx: "Ollama context window",
+        hOllamaCtxWarn: "4K default (set {REC})",
         health: "Your computer status",
         hStorage: "Progress memory", hStorageOk: "Ready", hStorageWarn: "Needs check",
         hLocalAi: "Free local AI", hLocalAiOn: "Running", hLocalAiOff: "Off (light mode)",
@@ -409,6 +423,16 @@
         srcLocal: "Xử lý tại máy (Ước tính quy đổi)",
         srcBridge: "Trình duyệt AI ngoài (Đo trực tiếp)",
         srcBridgeRuns: "phiên web",
+        machineTitle: "Toàn máy & Bộ nhớ đệm (Prompt Cache)",
+        mAgents: "Nhật ký đa công cụ (tại máy)",
+        mNoLogs: "0 token (sẵn sàng đọc Claude/Codex/OpenCode)",
+        mCache: "Hiệu quả bộ nhớ đệm (Cache)",
+        mCacheWarm: "Tốt",
+        mCacheLow: "Thấp",
+        mCacheThrash: "Bị phá cache! (Ghi > Đọc)",
+        mCacheNone: "Chưa có dữ liệu cache",
+        hOllamaCtx: "Độ rộng ngữ cảnh Ollama",
+        hOllamaCtxWarn: "4K mặc định (nên đặt {REC})",
         health: "Trạng thái máy của bạn",
         hStorage: "Bộ nhớ lưu tiến độ", hStorageOk: "Sẵn sàng", hStorageWarn: "Cần kiểm tra",
         hLocalAi: "AI miễn phí trên máy", hLocalAiOn: "Đang bật", hLocalAiOff: "Chưa bật (chế độ nhẹ)",
@@ -454,6 +478,16 @@
         srcLocal: "PCローカル処理（推定換算・コード/AI）",
         srcBridge: "外部ブラウザ連携（実測・拡張機能）",
         srcBridgeRuns: "回のWeb実行",
+        machineTitle: "ローカル全体ログ & Prompt Cache",
+        mAgents: "検出エージェント（読取専用）",
+        mNoLogs: "0トークン（Claude/Codex/OpenCode対応）",
+        mCache: "Prompt Cache効率",
+        mCacheWarm: "良好",
+        mCacheLow: "低め",
+        mCacheThrash: "キャッシュ破棄が多発！(書込>読取)",
+        mCacheNone: "キャッシュ記録なし",
+        hOllamaCtx: "Ollamaコンテキスト長",
+        hOllamaCtxWarn: "既定4K（{REC}推奨）",
         health: "PCの動作状態",
         hStorage: "進捗保存メモリ", hStorageOk: "正常", hStorageWarn: "要確認",
         hLocalAi: "ローカル無料AI", hLocalAiOn: "稼働中", hLocalAiOff: "オフ（軽量モード）",
@@ -499,6 +533,16 @@
         srcLocal: "Lokal auf dem PC (Geschätzt · Code/KI)",
         srcBridge: "Browser-Bridge (Gemessen · Extension)",
         srcBridgeRuns: "Web-Läufe",
+        machineTitle: "Lokale Agent-Logs & Prompt Cache",
+        mAgents: "Erkannte lokale Agenten",
+        mNoLogs: "0 Tokens (bereit für Claude/Codex/OpenCode)",
+        mCache: "Prompt-Cache-Status",
+        mCacheWarm: "Stabil",
+        mCacheLow: "Niedrig",
+        mCacheThrash: "Cache-Thrashing! (Write > Read)",
+        mCacheNone: "Noch keine Cache-Daten",
+        hOllamaCtx: "Ollama-Kontextfenster",
+        hOllamaCtxWarn: "4K Standard ({REC} empfohlen)",
         health: "Status deines Rechners",
         hStorage: "Fortschrittsspeicher", hStorageOk: "Bereit", hStorageWarn: "Prüfen",
         hLocalAi: "Lokale Gratis-KI", hLocalAiOn: "Aktiv", hLocalAiOff: "Aus (Leichtmodus)",
@@ -544,6 +588,16 @@
         srcLocal: "내 PC 처리 (추정 환산 · 코드/AI)",
         srcBridge: "브라우저 브리지 (직접 실측 · 확장)",
         srcBridgeRuns: "회 웹 실행",
+        machineTitle: "전체 에이전트 로그 & Prompt Cache",
+        mAgents: "감지된 로컬 에이전트",
+        mNoLogs: "0토큰 (Claude/Codex/OpenCode 자동 지원)",
+        mCache: "Prompt Cache 효율",
+        mCacheWarm: "양호",
+        mCacheLow: "낮음",
+        mCacheThrash: "캐시 무효화 경고! (쓰기>읽기)",
+        mCacheNone: "캐시 데이터 없음",
+        hOllamaCtx: "Ollama 컨텍스트 길이",
+        hOllamaCtxWarn: "기본 4K ({REC} 권장)",
         health: "내 컴퓨터 상태",
         hStorage: "진행 저장 메모리", hStorageOk: "준비됨", hStorageWarn: "확인 필요",
         hLocalAi: "무료 로컬 AI", hLocalAiOn: "실행 중", hLocalAiOff: "꺼짐 (가벼운 모드)",
@@ -702,6 +756,7 @@
       set("lblSavedTok", t.savedTok);
       set("lblWork", t.work);
       set("lblSources", t.sourcesTitle);
+      set("lblMachine", t.machineTitle);
       set("lblHealth", t.health);
       set("lblRepair", t.repairTitle);
       set("lblProjects", t.projects);
@@ -902,12 +957,24 @@
           ? fmtNote(noSharePct >= 100 ? t.walletNoteDepleted : t.walletNoteSaved)
           : t.balWarmup;
       const audit = data.integrity_audit || sav.integrity_audit || {};
+      const mu = data.machine_usage || {};
+      const muWins = mu.windows || {};
+      const muCur = muWins[activeWin] || muWins.all || {};
+      const multiAgentDetected = mu.scope_mode === "MULTI_AGENT_LOCAL";
       const badgeEl = document.getElementById("valScopeGuardBadge");
       if (badgeEl) {
         const risk = String(audit.illusion_risk || "HIGH").toUpperCase();
         const safeFull = Boolean(audit.safe_to_claim_total_machine_usage);
-        badgeEl.textContent = safeFull ? "Scope: FULL" : ("Scope Guard · " + risk);
-        badgeEl.className = "scope-pill" + (safeFull ? " ok" : "");
+        if (safeFull) {
+          badgeEl.textContent = "Scope: FULL";
+          badgeEl.className = "scope-pill ok";
+        } else if (multiAgentDetected) {
+          badgeEl.textContent = "Scope: MULTI-AGENT";
+          badgeEl.className = "scope-pill ok";
+        } else {
+          badgeEl.textContent = "Scope Guard · " + risk;
+          badgeEl.className = "scope-pill";
+        }
       }
       document.getElementById("valBalDisclaimer").textContent = t.balDisclaimer;
 
@@ -942,6 +1009,40 @@
         );
       }
 
+      const ml = document.getElementById("machineList");
+      if (ml) {
+        ml.replaceChildren();
+        const muTok = Number(muCur.total_tokens || 0);
+        const muUsd = Number(muCur.estimated_usd || 0);
+        const perAg = Array.isArray(muCur.per_agent) ? muCur.per_agent : [];
+        const agNames = perAg.map((a) => String(a.agent || "")).filter(Boolean);
+        const agSummary = muTok > 0
+          ? (muTok.toLocaleString() + " " + t.tokUnit + " (" + fmtUsd(muUsd) + (agNames.length ? (" · " + agNames.join(", ")) : "") + ")")
+          : t.mNoLogs;
+        addStatusRow(ml, muTok > 0 ? "info" : "ok", t.mAgents, agSummary, muTok > 0 ? "status-ok" : "status-muted");
+
+        const cHealth = String(muCur.cache_health || "NO_DATA");
+        const cHitPct = Number(muCur.cache_hit_ratio_pct || 0);
+        const cSavedUsd = Number(muCur.cache_saved_usd || 0);
+        let cDot = "info";
+        let cCls = "status-muted";
+        let cText = t.mCacheNone;
+        if (cHealth === "WARM") {
+          cDot = "ok";
+          cCls = "status-ok";
+          cText = t.mCacheWarm + " · " + cHitPct.toFixed(1) + "% hit" + (cSavedUsd > 0 ? (" (+" + fmtUsd(cSavedUsd) + ")") : "");
+        } else if (cHealth === "THRASHING") {
+          cDot = "warn";
+          cCls = "status-warn";
+          cText = t.mCacheThrash;
+        } else if (cHealth === "LOW") {
+          cDot = "warn";
+          cCls = "status-warn";
+          cText = t.mCacheLow + " · " + cHitPct.toFixed(1) + "% hit";
+        }
+        addStatusRow(ml, cDot, t.mCache, cText, cCls);
+      }
+
       const hl = document.getElementById("healthList");
       hl.replaceChildren();
       const sq = checks.sqlite || {};
@@ -966,6 +1067,20 @@
         ol.status === "OK" ? (t.hLocalAiOn + modelSuffix) : t.hLocalAiOff,
         ol.status === "OK" ? "status-ok" : "status-warn"
       );
+
+      if (ol.status === "OK" && ol.context_length) {
+        const ctxInfo = ol.context_length;
+        const recK = Math.round(Number(ctxInfo.recommended || 32768) / 1024) + "K";
+        const effK = Math.round(Number(ctxInfo.effective_est || 4096) / 1024) + "K";
+        const ctxWarn = ctxInfo.status === "WARN";
+        addStatusRow(
+          hl,
+          ctxWarn ? "warn" : "ok",
+          t.hOllamaCtx,
+          ctxWarn ? t.hOllamaCtxWarn.replace("{REC}", recK) : effK,
+          ctxWarn ? "status-warn" : "status-ok"
+        );
+      }
 
       let hwText = gp.profile && gp.profile !== "CPU-Only" ? gp.profile : t.hCpuOnly;
       if (Array.isArray(gp.gpus) && gp.gpus[0]) {
@@ -1229,7 +1344,7 @@
     applyText();
     (async () => {
       try {
-        const initRes = await sendRpc("ui/initialize", { appInfo: { name: "VieForge Lens", version: "0.6.2" }, appCapabilities: {}, protocolVersion: "2026-01-26" }, 8000);
+        const initRes = await sendRpc("ui/initialize", { appInfo: { name: "VieForge Lens", version: "0.7.0" }, appCapabilities: {}, protocolVersion: "2026-01-26" }, 8000);
         if (initRes && initRes.hostContext) applyHostVars(initRes.hostContext);
         window.parent.postMessage({ jsonrpc: "2.0", method: "ui/notifications/initialized", params: {} }, "*");
         initFallbackTimer = setTimeout(() => {

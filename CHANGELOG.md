@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.7.0] - 2026-12-06
+
+### Added
+- **Read-Only Local Multi-Agent Usage & Prompt Cache Scanner (`core/agent_log_scanner.py`, `scripts/mcp_server.py`, `plugins/vieforge-lens/ui/panel.html`):**
+  - Scans local machine logs read-only (counts only — never stores or exports prompt/code text) across **Claude Code** (`~/.claude/projects/**/*.jsonl` with streaming `requestId` deduplication), **Codex CLI** (`~/.codex/sessions/**/*.jsonl`), **OpenCode**, and **VieForge GenAI traces**.
+  - Computes real-time **Prompt Cache efficiency** (`cache_hit_ratio_pct`, `cache_saved_usd`) and flags **`THRASHING`** (`cache_write > cache_read`) across `5h`/`7d`/`30d`/`all` windows directly inside **VieForge Lens** (all 5 languages) while automatically upgrading the `Scope Guard` badge to `Scope: MULTI-AGENT` when external local logs are present.
+- **1-Click Transparent CLI Output Wrapper (`vieforge wrap`) & RTK-Style Compression (`core/output_trimmer.py`, `scripts/wrap_cmd.py`, `scripts/cli.py`):**
+  - Extended `core/output_trimmer.py` with auto-detected compression profiles for **`git`** (status hints, transfer progress, long diff context), **`docker`** (layer pull/build spam), **`npm`/`pnpm`/`yarn`/`bun`** (notices, progress, duplicate warns), and **`cargo`** (Compiling/Downloading bursts) while preserving errors, exit codes, and secret redaction.
+  - Added `vieforge wrap -- <command...>` (plus `--install-hint` for zero-OS-mutation shell aliases) that compresses stdout/stderr by 60–90% and records verified savings live into `data/step_audit_log.jsonl`.
+- **Ollama 4K Context-Length Preflight Guard (`scripts/preflight_check.py`, `plugins/vieforge-lens/ui/panel.html`):**
+  - Detects when local Ollama is still on its cramped `4096`-token default (`OLLAMA_CONTEXT_LENGTH` unset or `< 16384`) and recommends VRAM-appropriate settings (`32768` for 8GB VRAM, `65536` for 16GB+, `16384` for CPU-only) in both CLI preflight and **VieForge Lens**.
+
+### Fixed
+- **Cross-OS Sandbox Parity (`core/subprocess_runner.py`):** Blocked Windows drive-qualified path arguments (`C:/...`, `file:///C:/...`) consistently on POSIX hosts as well as Windows, achieving full 7/7 green CI across Windows, Ubuntu, and macOS.
+
 ## [0.6.2] - 2026-12-06
 
 ### Fixed

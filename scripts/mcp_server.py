@@ -27,6 +27,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
+from core.agent_log_scanner import scan_local_agent_usage
 from core.cost_tracker import CostTracker
 from core.error_memory import ErrorMemory
 from core.fault_locator import locate_fault
@@ -630,6 +631,7 @@ def tool_open_vieforge_panel(project_dir: str = "") -> dict[str, Any]:
         win_sav = collect_project_savings([target], since_ts=now_ts - sec)
         window_summaries[win_key] = _compact_window_balance(win_sav.get("totals") or {})
     user_plan = load_user_plan()
+    machine_usage = scan_local_agent_usage(project_dir=target, now_ts=now_ts)
 
     return {
         "panel": "vieforge-lens",
@@ -640,6 +642,7 @@ def tool_open_vieforge_panel(project_dir: str = "") -> dict[str, Any]:
         "user_plan": user_plan,
         "account_balance": account_balance,
         "window_summaries": window_summaries,
+        "machine_usage": machine_usage,
         "preflight": preflight,
         "repair_health": {
             "memory_incidents": mem_incidents,
