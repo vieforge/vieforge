@@ -12,6 +12,7 @@ OpenCode, and VieForge GenAI traces) strictly read-only on localhost:
 from __future__ import annotations
 
 import json
+import os
 import time
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
@@ -64,7 +65,7 @@ class UsageEvent:
 
 
 def _parse_timestamp(raw: Any, fallback_mtime: float) -> float:
-    if isinstance(raw, (int, float)) and raw > 0:
+    if isinstance(raw, (int, float)) and not isinstance(raw, bool) and raw > 0:
         val = float(raw)
         return val / 1000.0 if val > 10_000_000_000 else val
     if isinstance(raw, str) and raw.strip():
@@ -293,11 +294,15 @@ def _scan_vieforge_traces(trace_path: Path) -> list[UsageEvent]:
         out_tok = _safe_int(rec.get("gen_ai.usage.output_tokens") or rec.get("output_tokens"))
         if in_tok + out_tok == 0:
             continue
-        cache_hit = bool(rec.get("cache_hit"))
+        cache_hit = bool(rec.get("vieforge.cache_hit") or rec.get("cache_hit"))
         model = str(rec.get("gen_ai.request.model") or rec.get("model") or "ollama")
-        ts = _parse_timestamp(rec.get("timestamp") or rec.get("ts"), mtime)
-        cost_val = rec.get("cost_usd")
-        cost_override = float(cost_val) if isinstance(cost_val, (int, float)) and cost_val >= 0 else None
+        ts = _parse_timestamp(rec.get("timestamp") or rec.get("created_at") or rec.get("ts"), mtime)
+        cost_val = rec.get("vieforge.cost_usd") if rec.get("vieforge.cost_usd") is not None else rec.get("cost_usd")
+        cost_override = (
+            float(cost_val)
+            if isinstance(cost_val, (int, float)) and not isinstance(cost_val, bool) and cost_val >= 0
+            else None
+        )
         events.append(
             UsageEvent(
                 agent="vieforge_local",
@@ -392,6 +397,11 @@ def scan_local_agent_usage(
     events.extend(_scan_claude_code_dir(home / ".claude" / "projects"))
     events.extend(_scan_codex_dir(home / ".codex" / "sessions"))
     events.extend(_scan_opencode_dir(home / ".local" / "share" / "opencode" / "storage"))
+    local_app = os.getenv("LOCALAPPDATA", "").strip()
+    if home_dir is None and local_app:
+        win_oc = Path(local_app) / "opencode" / "storage"
+        if win_oc.is_dir():
+            events.extend(_scan_opencode_dir(win_oc))
     if project_dir is not None:
         events.extend(_scan_vieforge_traces(project_dir / "data" / "genai_traces.jsonl"))
 

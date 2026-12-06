@@ -124,6 +124,9 @@ def collect_project_savings(project_dirs: list[Path], since_ts: float | None = N
 
     total_done_items = 0
     total_qa_runs = 0
+    total_wrap_runs = 0
+    total_wrap_raw_tokens = 0
+    total_wrap_saved_tokens = 0
     total_cache_hits = 0
     total_bridge_jobs = 0
     total_bridge_tokens = 0
@@ -167,6 +170,9 @@ def collect_project_savings(project_dirs: list[Path], since_ts: float | None = N
         search_roots = [p / "data"] if (p / "data").is_dir() else [p]
         p_done = 0
         p_qa = 0
+        p_wrap_runs = 0
+        p_wrap_raw_tok = 0
+        p_wrap_saved_tok = 0
         p_cache_hits = 0
         p_bridge_jobs = 0
         p_bridge_tokens = 0
@@ -197,7 +203,16 @@ def collect_project_savings(project_dirs: list[Path], since_ts: float | None = N
                         ts = _parse_record_ts(rec.get("checked_at") or rec.get("timestamp"))
                         if ts is not None and ts < since_ts:
                             continue
-                    p_qa += 1
+                    step_name = str(rec.get("step_name") or "")
+                    if step_name.startswith("cli_wrap_") and rec.get("saved_tokens_est") is not None:
+                        saved_est = max(0, int(rec.get("saved_tokens_est", 0) or 0))
+                        raw_chars_val = max(0, int(rec.get("raw_chars", 0) or 0))
+                        raw_est = max(saved_est, (raw_chars_val + 3) // 4) if raw_chars_val > 0 else saved_est
+                        p_wrap_runs += 1
+                        p_wrap_raw_tok += raw_est
+                        p_wrap_saved_tok += saved_est
+                    else:
+                        p_qa += 1
 
             trace_log = root / "genai_traces.jsonl"
             if trace_log.is_file():
@@ -224,6 +239,9 @@ def collect_project_savings(project_dirs: list[Path], since_ts: float | None = N
 
         total_done_items += p_done
         total_qa_runs += p_qa
+        total_wrap_runs += p_wrap_runs
+        total_wrap_raw_tokens += p_wrap_raw_tok
+        total_wrap_saved_tokens += p_wrap_saved_tok
         total_cache_hits += p_cache_hits
         total_bridge_jobs += p_bridge_jobs
         total_bridge_tokens += p_bridge_tokens
@@ -236,6 +254,8 @@ def collect_project_savings(project_dirs: list[Path], since_ts: float | None = N
                 "checkpoint_dbs": len(p_dbs),
                 "done_items": p_done,
                 "tier0_qa_runs": p_qa,
+                "cli_wrap_runs": p_wrap_runs,
+                "cli_wrap_saved_tokens": p_wrap_saved_tok,
                 "llm_cache_hits": p_cache_hits,
                 "bridge_offload_jobs": p_bridge_jobs,
                 "bridge_offload_tokens": p_bridge_tokens,
@@ -244,11 +264,13 @@ def collect_project_savings(project_dirs: list[Path], since_ts: float | None = N
         )
 
     overhead = int(tiers_cfg.get("session_overhead_tokens", 1459))
-    effective_units = total_done_items + total_qa_runs + total_cache_hits + total_bridge_jobs
+    effective_units = total_done_items + total_qa_runs + total_wrap_runs + total_cache_hits + total_bridge_jobs
 
+    wrap_trimmed_tokens = max(0, total_wrap_raw_tokens - total_wrap_saved_tokens)
     local_cloud_tokens = (
         total_done_items * AVG_CLOUD_TOKENS_PER_BATCH_ITEM
         + total_qa_runs * AVG_CLOUD_TOKENS_PER_QA_AUDIT
+        + total_wrap_raw_tokens
         + total_cache_hits * 800
     )
     cloud_tokens = local_cloud_tokens + total_bridge_tokens
@@ -257,15 +279,17 @@ def collect_project_savings(project_dirs: list[Path], since_ts: float | None = N
         (overhead if effective_units > 0 else 0)
         + total_done_items * AVG_VIEFORGE_TOKENS_PER_BATCH_ITEM
         + qa_handoff_tokens
+        + wrap_trimmed_tokens
         + total_bridge_jobs * AVG_VIEFORGE_TOKENS_PER_BRIDGE_HANDOFF
     )
     local_saved_tokens = max(
         0,
         local_cloud_tokens
         - (
-            (overhead if (total_done_items + total_qa_runs + total_cache_hits) > 0 else 0)
+            (overhead if (total_done_items + total_qa_runs + total_wrap_runs + total_cache_hits) > 0 else 0)
             + total_done_items * AVG_VIEFORGE_TOKENS_PER_BATCH_ITEM
             + qa_handoff_tokens
+            + wrap_trimmed_tokens
         ),
     )
     bridge_saved_tokens = max(0, total_bridge_tokens - total_bridge_jobs * AVG_VIEFORGE_TOKENS_PER_BRIDGE_HANDOFF)
@@ -300,6 +324,8 @@ def collect_project_savings(project_dirs: list[Path], since_ts: float | None = N
             "effective_units": effective_units,
             "checkpoint_done_items": total_done_items,
             "tier0_qa_runs": total_qa_runs,
+            "cli_wrap_runs": total_wrap_runs,
+            "cli_wrap_saved_tokens": total_wrap_saved_tokens,
             "llm_cache_hits": total_cache_hits,
             "bridge_offload_jobs": total_bridge_jobs,
             "bridge_offload_tokens": total_bridge_tokens,

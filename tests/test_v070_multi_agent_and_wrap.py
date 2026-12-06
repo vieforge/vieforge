@@ -315,3 +315,118 @@ def test_preflight_ollama_context_length_warning_and_ok(monkeypatch: pytest.Monk
     ok_ctx = _check_ollama_context_length({"gpus": [{"total_vram_mb": 8192}]})
     assert ok_ctx["status"] == "OK"
     assert ok_ctx["configured"] == 32768
+
+
+def test_agent_log_scanner_exact_pricing_timestamp_and_qa_logger_compat(tmp_path: Path) -> None:
+    from core.agent_log_scanner import (
+        UsageEvent,
+        _estimate_event_usd,
+        _parse_timestamp,
+        _rate_for_model,
+    )
+    from core.qa_logger import emit_genai_span
+
+    # Exact timestamp boundaries (0 / negative / bool / epoch seconds / epoch ms / ISO-8601 / blank)
+    assert _parse_timestamp(0, 123.0) == 123.0
+    assert _parse_timestamp(-5, 123.0) == 123.0
+    assert _parse_timestamp(True, 123.0) == 123.0
+    assert _parse_timestamp(10_000_000_000, 123.0) == 10_000_000_000.0
+    assert _parse_timestamp(10_000_000_001, 123.0) == pytest.approx(10_000_000.001)
+    assert _parse_timestamp("   ", 123.0) == 123.0
+    assert _parse_timestamp("2026-12-06T00:00:00Z", 123.0) > 1_700_000_000.0
+    assert _parse_timestamp("not-a-date", 123.0) == 123.0
+
+    # Exact model rate & local zero-cost checks
+    assert _rate_for_model("") == (0.0, 0.0)
+    assert _rate_for_model("qwen2.5:7b") == (0.0, 0.0)
+    assert _rate_for_model("claude-sonnet-4") == (3.0, 15.0)
+    assert _rate_for_model("unknown-cloud-model") == (3.0, 15.0)
+
+    # Exact USD math kills all arithmetic/sign/boundary mutants in _estimate_event_usd
+    ev_sonnet = UsageEvent(
+        agent="claude_code",
+        timestamp=1000.0,
+        model="claude-sonnet-4",
+        input_tokens=1_000_000,
+        output_tokens=200_000,
+        cache_read_tokens=2_000_000,
+        cache_write_tokens=400_000,
+    )
+    actual, saved = _estimate_event_usd(ev_sonnet)
+    # in=3.0, out=3.0, cache_read=2*(3*0.1)=0.6, cache_write=0.4*(3*1.25)=1.5 -> total=8.1
+    assert actual == pytest.approx(8.1, abs=1e-6)
+    # saved = (2.0*0.9 - 0.4*0.25) * 3.0 = 1.7 * 3.0 = 5.1
+    assert saved == pytest.approx(5.1, abs=1e-6)
+
+    # cost_usd_override == 0.0 and negative override boundary
+    ev_zero = UsageEvent("vieforge_local", 1000.0, "claude-sonnet-4", 500_000, 100_000, cost_usd_override=0.0)
+    assert _estimate_event_usd(ev_zero) == (0.0, 0.0)
+    ev_neg = UsageEvent("vieforge_local", 1000.0, "claude-sonnet-4", 1_000_000, 0, cost_usd_override=-1.0)
+    assert _estimate_event_usd(ev_neg)[0] == pytest.approx(3.0, abs=1e-6)
+    ev_local = UsageEvent("vieforge_local", 1000.0, "qwen2.5:7b", 500_000, 100_000)
+    assert _estimate_event_usd(ev_local) == (0.0, 0.0)
+
+    # Compatibility with real emit_genai_span (`vieforge.cache_hit` / `vieforge.cost_usd`) & 7d window
+    now = time.time()
+    proj = tmp_path / "proj_span"
+    trace_file = proj / "data" / "genai_traces.jsonl"
+    emit_genai_span(
+        operation="chat",
+        provider="ollama",
+        model="qwen2.5:7b",
+        input_tokens=800,
+        output_tokens=150,
+        cost_usd=0.0,
+        cache_hit=True,
+        trace_path=trace_file,
+    )
+    # Also write a 3-day-old Claude event (inside 7d, outside 5h) to pin 7d = 7 * 86400
+    c_dir = tmp_path / "h7" / ".claude" / "projects" / "d"
+    c_dir.mkdir(parents=True)
+    (c_dir / "s.jsonl").write_text(
+        json.dumps(
+            {
+                "timestamp": now - 3 * 86400,
+                "message": {
+                    "model": "claude-sonnet-4",
+                    "usage": {"input_tokens": 500, "output_tokens": 100, "cache_read_input_tokens": 100, "cache_creation_input_tokens": 0},
+                },
+            }
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    rep = scan_local_agent_usage(project_dir=proj, home_dir=tmp_path / "h7", now_ts=now)
+    assert rep["windows"]["5h"]["cache_read_tokens"] == 800
+    assert rep["windows"]["5h"]["events_count"] == 1
+    assert rep["windows"]["7d"]["events_count"] == 2
+    assert rep["windows"]["7d"]["cache_health"] == "WARM"
+
+
+def test_savings_report_measures_cli_wrap_honestly_without_4200_qa_inflation(tmp_path: Path) -> None:
+    from scripts.savings_report import collect_project_savings
+
+    proj = tmp_path / "wrap_proj"
+    data_dir = proj / "data"
+    data_dir.mkdir(parents=True)
+    rows = [
+        json.dumps(
+            {
+                "step_name": "cli_wrap_git",
+                "passed": True,
+                "raw_chars": 2000,
+                "saved_chars": 1600,
+                "saved_tokens_est": 400,
+            }
+        )
+        for _ in range(5)
+    ]
+    (data_dir / "step_audit_log.jsonl").write_text("\n".join(rows) + "\n", encoding="utf-8")
+    rep = collect_project_savings([proj])
+    tot = rep["totals"]
+    assert tot["tier0_qa_runs"] == 0
+    assert tot["cli_wrap_runs"] == 5
+    assert tot["cli_wrap_saved_tokens"] == 2000
+    # Raw baseline is 5 * 500 = 2,500 tokens (NOT 5 * 4,200 = 21,000!)
+    assert tot["cloud_only_tokens"] == 2500
+

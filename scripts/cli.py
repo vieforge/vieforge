@@ -38,7 +38,7 @@ SUBCOMMANDS: dict[str, tuple[str, str]] = {
     "map": ("scripts.repo_map", "Token-budgeted repository map & GREEN/YELLOW/RED blast-radius impact guard"),
     "hooks": ("scripts.hooks", "Deterministic lifecycle hooks (pre_command, post_edit, pre_commit)"),
     "rollback": ("scripts.rollback", "Instant per-file workspace snapshots, diff & safe rollback"),
-    "eval": ("scripts.eval_repair", "Run 16-case offline ($0) repair eval suite & harvest recurring lessons"),
+    "eval": ("scripts.eval_repair", "Run 18-case offline ($0) repair eval suite & harvest recurring lessons"),
     "mcp": ("scripts.mcp_server", "Start lightweight stdio MCP worker server (or --check)"),
     "audit": ("scripts.audit_step", "Run 2-Axis quality gate & export 3-Judge audit prompt"),
     "verify-os": ("scripts.verify_cross_os", "Run clean-wheel E2E + multi-process OS lock & parity gate"),
