@@ -122,7 +122,9 @@ def _check_stdlib_purity(project_root: Path) -> list[str]:
     local_pkgs = {"core", "mcp", "scripts", "tests", "qa", "stages"}
     violations: list[str] = []
 
-    for py_file in sorted(core_dir.glob("*.py")):
+    for py_file in sorted(core_dir.rglob("*.py")):
+        if "_bundled_assets" in py_file.parts:
+            continue
         try:
             tree = ast.parse(py_file.read_text(encoding="utf-8"))
         except Exception as exc:

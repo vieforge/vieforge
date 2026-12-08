@@ -9,9 +9,13 @@ from __future__ import annotations
 import importlib
 from typing import Any
 
-__version__ = "0.8.0"
+__version__ = "0.9.0"
 
 _EXPORTS: dict[str, tuple[str, str]] = {
+    "StreamChunk": ("core.llm_router", "StreamChunk"),
+    "extract_usage_metrics": ("core.llm_router", "extract_usage_metrics"),
+    "build_os_sandbox_command": ("core.subprocess_runner", "build_os_sandbox_command"),
+    "detect_os_sandbox_backend": ("core.subprocess_runner", "detect_os_sandbox_backend"),
     "PoisonFinding": ("core.mcp_guard", "PoisonFinding"),
     "canonical_tool_hash": ("core.mcp_guard", "canonical_tool_hash"),
     "pin_tools": ("core.mcp_guard", "pin_tools"),

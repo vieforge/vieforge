@@ -111,7 +111,11 @@ def test_subprocess_runner_stderr_timeout_and_exact_saved_pct(tmp_path: Path) ->
         output="partial_out_text",
         stderr=b"partial_err_bytes",
     )
-    with mock.patch("core.subprocess_runner.subprocess.run", side_effect=to_exc):
+    fake_proc = mock.MagicMock()
+    fake_proc.pid = 999999
+    fake_proc._handle = None
+    fake_proc.communicate.side_effect = [to_exc, ("", "")]
+    with mock.patch("core.subprocess_runner.subprocess.Popen", return_value=fake_proc):
         t_res = run_isolated([sys.executable, "-c", "pass"], cwd=tmp_path, timeout_sec=0.5)
     assert t_res.timed_out is True
     assert t_res.returncode == 124
@@ -120,7 +124,11 @@ def test_subprocess_runner_stderr_timeout_and_exact_saved_pct(tmp_path: Path) ->
     assert "[TierForge] Process timed out" in t_res.stderr_trimmed
 
     to_str_exc = subprocess.TimeoutExpired(cmd=["py"], timeout=0.5, output=None, stderr="str_err_detail")
-    with mock.patch("core.subprocess_runner.subprocess.run", side_effect=to_str_exc):
+    fake_proc2 = mock.MagicMock()
+    fake_proc2.pid = 999998
+    fake_proc2._handle = None
+    fake_proc2.communicate.side_effect = [to_str_exc, ("", "")]
+    with mock.patch("core.subprocess_runner.subprocess.Popen", return_value=fake_proc2):
         t_res2 = run_isolated([sys.executable, "-c", "pass"], cwd=tmp_path, timeout_sec=0.5)
     assert "str_err_detail" in t_res2.stderr_trimmed
 

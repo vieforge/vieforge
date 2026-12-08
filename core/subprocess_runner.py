@@ -7,9 +7,14 @@ Zero OS mutations; 100% Python stdlib.
 
 from __future__ import annotations
 
+import contextlib
+import ctypes
 import os
 import re
+import shutil
+import signal
 import subprocess
+import sys
 import time
 from dataclasses import asdict, dataclass
 from pathlib import Path
@@ -151,6 +156,166 @@ class VRAMInsufficientError(RuntimeError):
     """Raised when pre-flight free VRAM is below the required threshold."""
 
 
+_JOB_OBJECT_EXTENDED_LIMIT_INFORMATION_CLASS = 9
+_JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE = 0x00002000
+
+
+class _JobObjectBasicLimitInfo(ctypes.Structure):
+    _fields_ = [
+        ("PerProcessUserTimeLimit", ctypes.c_int64),
+        ("PerJobUserTimeLimit", ctypes.c_int64),
+        ("LimitFlags", ctypes.c_uint32),
+        ("MinimumWorkingSetSize", ctypes.c_size_t),
+        ("MaximumWorkingSetSize", ctypes.c_size_t),
+        ("ActiveProcessLimit", ctypes.c_uint32),
+        ("Affinity", ctypes.c_size_t),
+        ("PriorityClass", ctypes.c_uint32),
+        ("SchedulingClass", ctypes.c_uint32),
+    ]
+
+
+class _IOCounters(ctypes.Structure):
+    _fields_ = [
+        ("ReadOperationCount", ctypes.c_uint64),
+        ("WriteOperationCount", ctypes.c_uint64),
+        ("OtherOperationCount", ctypes.c_uint64),
+        ("ReadTransferCount", ctypes.c_uint64),
+        ("WriteTransferCount", ctypes.c_uint64),
+        ("OtherTransferCount", ctypes.c_uint64),
+    ]
+
+
+class _JobObjectExtendedLimitInfo(ctypes.Structure):
+    _fields_ = [
+        ("BasicLimitInformation", _JobObjectBasicLimitInfo),
+        ("IoInfo", _IOCounters),
+        ("ProcessMemoryLimit", ctypes.c_size_t),
+        ("JobMemoryLimit", ctypes.c_size_t),
+        ("PeakProcessMemoryUsed", ctypes.c_size_t),
+        ("PeakJobMemoryUsed", ctypes.c_size_t),
+    ]
+
+
+def _create_win32_kill_on_close_job() -> int | None:
+    """Create a Win32 Job Object configured with KILL_ON_JOB_CLOSE (returns handle or None)."""
+    if os.name != "nt":
+        return None
+    windll = getattr(ctypes, "windll", None)
+    if windll is None:
+        return None
+    kernel32 = windll.kernel32
+    kernel32.CreateJobObjectW.argtypes = [ctypes.c_void_p, ctypes.c_wchar_p]
+    kernel32.CreateJobObjectW.restype = ctypes.c_void_p
+    kernel32.SetInformationJobObject.argtypes = [
+        ctypes.c_void_p,
+        ctypes.c_int,
+        ctypes.c_void_p,
+        ctypes.c_uint32,
+    ]
+    kernel32.SetInformationJobObject.restype = ctypes.c_int
+    kernel32.CloseHandle.argtypes = [ctypes.c_void_p]
+    kernel32.CloseHandle.restype = ctypes.c_int
+
+    job_handle = kernel32.CreateJobObjectW(None, None)
+    if not job_handle:
+        return None
+    info = _JobObjectExtendedLimitInfo()
+    info.BasicLimitInformation.LimitFlags = _JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+    ok = kernel32.SetInformationJobObject(
+        job_handle,
+        _JOB_OBJECT_EXTENDED_LIMIT_INFORMATION_CLASS,
+        ctypes.byref(info),
+        ctypes.sizeof(info),
+    )
+    if not ok:
+        kernel32.CloseHandle(job_handle)
+        return None
+    return int(job_handle)
+
+
+def _assign_proc_to_win32_job(job_handle: int | None, proc: subprocess.Popen[str]) -> bool:
+    """Attach a running Windows Popen child to a Job Object for process-tree cleanup."""
+    if not job_handle or os.name != "nt":
+        return False
+    windll = getattr(ctypes, "windll", None)
+    proc_handle = getattr(proc, "_handle", None)
+    if windll is None or not proc_handle:
+        return False
+    kernel32 = windll.kernel32
+    kernel32.AssignProcessToJobObject.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
+    kernel32.AssignProcessToJobObject.restype = ctypes.c_int
+    return bool(kernel32.AssignProcessToJobObject(ctypes.c_void_p(job_handle), ctypes.c_void_p(int(proc_handle))))
+
+
+def _close_win32_handle(handle: int | None) -> None:
+    if not handle or os.name != "nt":
+        return
+    windll = getattr(ctypes, "windll", None)
+    if windll is None:
+        return
+    with contextlib.suppress(OSError):
+        windll.kernel32.CloseHandle(ctypes.c_void_p(handle))
+
+
+def detect_os_sandbox_backend() -> str:
+    """Detect the strongest available OS-level isolation backend on the current host."""
+    if os.name == "nt":
+        return "windows-job-object"
+    if sys.platform.startswith("linux") and shutil.which("bwrap"):
+        return "bwrap"
+    if sys.platform == "darwin" and shutil.which("sandbox-exec"):
+        return "sandbox-exec"
+    return "posix-pgid"
+
+
+def build_os_sandbox_command(
+    cmd_list: list[str],
+    *,
+    sandbox_root: Path | str | None,
+    cwd: Path | str | None = None,
+    backend: str | None = None,
+) -> tuple[list[str], str]:
+    """Optionally wrap a command with Linux `bwrap` or macOS `sandbox-exec` when requested."""
+    active = backend or detect_os_sandbox_backend()
+    if sandbox_root is None:
+        return list(cmd_list), active
+    root = Path(sandbox_root).resolve()
+    effective_cwd = Path(cwd).resolve() if cwd else root
+
+    if active == "bwrap" and shutil.which("bwrap"):
+        wrapped = [
+            "bwrap",
+            "--ro-bind",
+            "/",
+            "/",
+            "--dev",
+            "/dev",
+            "--proc",
+            "/proc",
+            "--bind",
+            str(root),
+            str(root),
+            "--chdir",
+            str(effective_cwd),
+            "--die-with-parent",
+            "--",
+            *cmd_list,
+        ]
+        return wrapped, "bwrap"
+
+    if active == "sandbox-exec" and shutil.which("sandbox-exec"):
+        escaped_root = str(root).replace("\\", "\\\\").replace('"', '\\"')
+        profile = (
+            "(version 1)"
+            "(allow default)"
+            "(deny file-write*)"
+            f'(allow file-write* (subpath "{escaped_root}") (subpath "/tmp") (subpath "/private/tmp") (literal "/dev/null"))'
+        )
+        return ["sandbox-exec", "-p", profile, *cmd_list], "sandbox-exec"
+
+    return list(cmd_list), active
+
+
 @dataclass
 class SubprocessResult:
     command: list[str]
@@ -163,6 +328,7 @@ class SubprocessResult:
     duration_s: float
     timed_out: bool = False
     vram_record: dict[str, Any] | None = None
+    isolation_backend: str = ""
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -185,11 +351,23 @@ def run_isolated(
     max_output_chars: int = 4000,
     strip_secret_env: bool = True,
     sandbox_root: Path | str | None = None,
+    os_sandbox: bool = False,
+    kill_process_tree: bool = True,
 ) -> SubprocessResult:
-    """Execute a command in an isolated child process with optional VRAM guard, sandbox & log trimming."""
+    """Execute a command in an isolated child process with optional VRAM guard, OS sandbox & log trimming."""
     cmd_list = [str(c) for c in command]
     if sandbox_root is not None:
         _enforce_sandbox_root(cmd_list, cwd=cwd, sandbox_root=sandbox_root)
+
+    exec_cmd = list(cmd_list)
+    isolation_backend = detect_os_sandbox_backend()
+    if os_sandbox and sandbox_root is not None:
+        exec_cmd, isolation_backend = build_os_sandbox_command(
+            cmd_list,
+            sandbox_root=sandbox_root,
+            cwd=cwd,
+            backend=isolation_backend,
+        )
 
     def _run_body() -> SubprocessResult:
         if unload_ollama_before:
@@ -222,29 +400,66 @@ def run_isolated(
 
         def _exec() -> None:
             nonlocal timed_out, raw_stdout, raw_stderr, returncode
+            job_handle = _create_win32_kill_on_close_job() if (kill_process_tree and os.name == "nt") else None
+            popen_kwargs: dict[str, Any] = {
+                "cwd": str(cwd) if cwd else None,
+                "env": merged_env,
+                "stdout": subprocess.PIPE,
+                "stderr": subprocess.PIPE,
+                "text": True,
+                "encoding": "utf-8",
+                "errors": "replace",
+            }
+            if kill_process_tree and os.name != "nt":
+                popen_kwargs["start_new_session"] = True
+
+            proc: subprocess.Popen[str] | None = None
             try:
-                proc = subprocess.run(
-                    cmd_list,
-                    cwd=str(cwd) if cwd else None,
-                    env=merged_env,
-                    capture_output=True,
-                    text=True,
-                    encoding="utf-8",
-                    errors="replace",
-                    timeout=timeout_sec,
-                    check=False,
-                )
-                returncode = proc.returncode
-                raw_stdout = proc.stdout or ""
-                raw_stderr = proc.stderr or ""
+                proc = subprocess.Popen(exec_cmd, **popen_kwargs)
+                if job_handle is not None:
+                    _assign_proc_to_win32_job(job_handle, proc)
+                stdout_str, stderr_str = proc.communicate(timeout=timeout_sec)
+                returncode = int(proc.returncode if proc.returncode is not None else -1)
+                raw_stdout = stdout_str or ""
+                raw_stderr = stderr_str or ""
             except subprocess.TimeoutExpired as exc:
                 timed_out = True
                 returncode = 124
-                raw_stdout = exc.stdout.decode("utf-8", errors="replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
+                # Terminate full process tree immediately before draining remaining pipe buffers
+                if job_handle is not None:
+                    _close_win32_handle(job_handle)
+                    job_handle = None
+                if proc is not None:
+                    if kill_process_tree and os.name != "nt":
+                        killpg_fn = getattr(os, "killpg", None)
+                        sigkill = getattr(signal, "SIGKILL", signal.SIGTERM)
+                        if killpg_fn is not None:
+                            try:
+                                killpg_fn(proc.pid, sigkill)
+                            except OSError:
+                                proc.kill()
+                        else:
+                            proc.kill()
+                    else:
+                        with contextlib.suppress(OSError):
+                            proc.kill()
+                    try:
+                        rem_out, rem_err = proc.communicate(timeout=3.0)
+                    except (subprocess.TimeoutExpired, OSError):
+                        rem_out, rem_err = "", ""
+                else:
+                    rem_out, rem_err = "", ""
+                exc_out = exc.stdout.decode("utf-8", errors="replace") if isinstance(exc.stdout, bytes) else (exc.stdout or "")
+                exc_err = exc.stderr.decode("utf-8", errors="replace") if isinstance(exc.stderr, bytes) else (exc.stderr or "")
+                raw_stdout = (exc_out or "") + (rem_out or "")
                 raw_stderr = (
-                    (exc.stderr.decode("utf-8", errors="replace") if isinstance(exc.stderr, bytes) else (exc.stderr or ""))
+                    (exc_err or "")
+                    + (rem_err or "")
                     + f"\n[TierForge] Process timed out after {timeout_sec}s."
                 )
+            finally:
+                if job_handle is not None:
+                    _close_win32_handle(job_handle)
 
         if profile_vram:
             with vram_phase_profiler(stage_name, job_id=job_id) as holder:
@@ -276,6 +491,7 @@ def run_isolated(
             duration_s=duration_s,
             timed_out=timed_out,
             vram_record=asdict(vram_rec) if vram_rec is not None else None,
+            isolation_backend=isolation_backend,
         )
 
     if exclusive_gpu:

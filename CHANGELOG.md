@@ -2,6 +2,21 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.9.0] - 2026-12-08
+
+### Added
+- **OS-Level Process-Tree Isolation & Sandbox Wrappers (`core/subprocess_runner.py`):**
+  - Implemented Win32 **Job Objects (`JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`)** via 100% stdlib `ctypes` on Windows and `start_new_session` + `os.killpg` on POSIX, guaranteeing that timed-out child processes and all spawned grandchildren are reaped cleanly with zero orphan leaks.
+  - Added `detect_os_sandbox_backend()`, `build_os_sandbox_command()`, and `os_sandbox=True` support for optional Linux **`bwrap` (`bubblewrap`)** and macOS **`sandbox-exec`** filesystem write isolation, plus `SubprocessResult.isolation_backend` reporting.
+- **Real SSE / NDJSON Streaming & Live API Prompt Cache Telemetry (`core/_llm/streaming.py`, `core/llm_router.py`):**
+  - Added zero-dependency `LLMRouter.generate_stream(...)` yielding incremental `StreamChunk` deltas across **OpenAI-compatible SSE**, **Anthropic Messages SSE**, **Ollama NDJSON**, and offline mock mode.
+  - Automatically extracts normalized token and Prompt Cache counters (`cache_read_tokens`, `cache_creation_tokens`) from live OpenAI, Anthropic, and Ollama responses into `LLMResponse` and optional OTel `gen_ai.*` trace logs (`trace_log_path` / `TIERFORGE_GENAI_TRACE_LOG`), ingested directly by `core/agent_log_scanner.py`.
+
+### Refactored
+- **Modular Facade Decomposition (`core/_trimmers/`, `core/_scanners/`, `core/_llm/`):**
+  - Split the 3 largest core modules (`core/output_trimmer.py`, `core/agent_log_scanner.py`, `core/llm_router.py`) into compact public Facades backed by focused internal stdlib modules while preserving 100% backward API compatibility.
+  - Upgraded `core/step_auditor.py` stdlib-purity auditing to recursively inspect all `core/` subpackages (`rglob("*.py")`).
+
 ## [0.8.0] - 2026-12-08
 
 ### Added
