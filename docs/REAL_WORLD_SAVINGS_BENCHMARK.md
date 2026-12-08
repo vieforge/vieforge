@@ -35,11 +35,11 @@ Run `python scripts/benchmark_token_savings.py` on any machine (including CPU-on
 
 | Harness Workload | Execution Mode | Cloud-Only Tokens | VieForge Cloud Tokens | Factor | Saved |
 | :--- | :--- | ---: | ---: | ---: | ---: |
-| **Session Overhead (Fixed One-Time)** | Measured (`SKILL.md` + `AGENTS.md` + MCP) | 0 | 1,488 | — | Paid once |
+| **Session Overhead (Fixed One-Time)** | Measured (`SKILL.md` + `AGENTS.md` + MCP) | 0 | 1,039 | — | Paid once |
 | **100-Doc Classification & JSON Batch** | Real `StateDB` + mocked local LLM | 23,662 | 200 | **118.3x** | **-99.2%** *(batch offload)* |
 | **389-Line Pytest/CI Log Compression** | **100% Real** `output_trimmer.py` | 11,150 | 998 | **11.2x** | **-91.0%** |
 | **50-Item Job Crash at 30/50 + Resume** | Real SQLite WAL + local offload *(Cloud-only resume saves `37.5%`)* | 17,920 | 457 | **39.2x** | **-97.4%** |
-| **COMBINED NET (incl. 1,488 overhead)** | Mixed batch + CI + resume simulation | **52,732** | **3,143** | **16.8x** | **-94.0%** |
+| **COMBINED NET (incl. 1,039 overhead)** | Mixed batch + CI + resume simulation | **52,732** | **2,694** | **19.6x** | **-94.9%** |
 
 ---
 
@@ -47,7 +47,7 @@ Run `python scripts/benchmark_token_savings.py` on any machine (including CPU-on
 
 | Usage Tier | Target User Segment | Typical Volume | Realistic Net Reduction | Recommended Setup |
 | :--- | :--- | :---: | :---: | :--- |
-| **L0 — Casual** | Quick Q&A, single-file edits | `< 5` items/session | **`0%`** *(below 1,488-token break-even)* | Call Cloud Agent directly; no harness needed |
+| **L0 — Casual** | Quick Q&A, single-file edits | `< 5` items/session | **`0%`** *(below 1,039-token break-even)* | Call Cloud Agent directly; no harness needed |
 | **L1 — Solo Dev / Interactive Coding** | Daily debugging, CI logs, small scripts | `5–50` items/day | **`30%–65%`** on coding sessions · **`80%–91%`** on CI logs | `pip install vieforge && vieforge setup` |
 | **L2 — Power Dev / Batch Pipelines** | Multi-project devs, short `<4K` doc/data batches | `51–500` items/day | **`70%–92%`** on offloaded loops (`30%–65%` on coding) | `batch_session()` + SQLite WAL Cache + `exclusive_gpu` |
 | **L3 — High-Volume Batch / CI Workers** | Automated doc extraction, multi-repo CI triage | `500+` items/day | **`85%–97%`** on schema-locked batch & log triage | Non-root `compose.yml` + `PolicyGuard` + OTel `gen_ai.*` |

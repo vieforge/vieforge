@@ -2,6 +2,27 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.8.0] - 2026-12-08
+
+### Added
+- **1-Click Project Hook Installer & `.pre-commit-hooks.yaml` (`scripts/hook_install.py`, `.pre-commit-hooks.yaml`, `vieforge hook-install`):**
+  - Generates project-scoped **Claude Code `PreToolUse`** hooks (strict `hookSpecificOutput.updatedInput` JSON rewrite into `vieforge wrap --`, fail-closed `exit 2` blocking destructive patterns and `git commit --no-verify`, zero stray stdout) and **Cursor `beforeShellExecution`** guardrails with `--dry-run` preview and zero OS mutation.
+  - Added repository-root `.pre-commit-hooks.yaml` exposing `vieforge-license-audit`, `vieforge-third-patch-gate`, `vieforge-doc-drift-gate`, and `vieforge-mcp-pin-verify`.
+- **MCP Contract Pinning & Anti-Tool-Poisoning Guard (`core/mcp_guard.py`, `scripts/mcp_pin.py`, `vieforge mcp-pin`):**
+  - Canonical `SHA-256` tool schema lockfile (`mcp-tools.lock.json`) detecting post-approval rug-pulls (`DRIFT_QUARANTINE`), unexpected additions, or removals.
+  - Static metadata scanner blocking invisible/bidi/tag Unicode smuggling and embedded prompt-injection / exfiltration patterns (`<IMPORTANT>`, `ignore previous instructions`, `~/.ssh`, `curl | sh`).
+- **Zero-Dependency CycloneDX 1.6 SBOM Exporter (`core/sbom_exporter.py`, `scripts/sbom_cli.py`, `vieforge sbom`):**
+  - Exports spec-compliant CycloneDX 1.6 JSON SBOMs using 100% Python stdlib bundled with clean-room license audit attestations.
+- **Expanded Multi-Agent Log Scanner & DevOps/JS/Java Output Compression (`core/agent_log_scanner.py`, `core/output_trimmer.py`):**
+  - Added read-only local token & Prompt Cache scanning for **Cline**, **Gemini CLI**, and **GitHub Copilot CLI** (6 external coding agents + VieForge traces total; zero prompt/token-secret extraction).
+  - Added auto-detected output compression profiles for **`gradle`/`mvn`** (95–99%), **`jest`/`vitest`** (70–90%), **`terraform`** (60–85%), and **`kubectl`** (50–80%).
+- **Native Cloud Prompt Caching in `LLMRouter` (`core/llm_router.py`):**
+  - Automatically attaches Anthropic `cache_control: {"type": "ephemeral"}` (with optional `5m`/`1h` TTL) for long static system prompts (`>= 3500` chars) and sticky OpenAI `prompt_cache_key` hashes (with automatic 400/422 fallback for non-OpenAI compatible servers).
+
+### Improved
+- **Progressive Disclosure Context Overhead Reduction (`AGENTS.md`, `skills/three-tier-orchestrator/SKILL.md`):** Trimmed session startup overhead from `1,488 / 1,500` down below `1,250 / 1,500` tokens while retaining 100% of core guardrails.
+- **Honest `cli_wrap` Accounting & Sandbox Hardening (`core/subprocess_runner.py`, `scripts/savings_report.py`, `scripts/mcp_server.py`, `plugins/vieforge-lens/ui/panel.html`):** Closed `file://localhost`, attached short-flag (`-o../`), UNC, and env-var (`%USERPROFILE%`/`$HOME`) sandbox escape vectors, rejected boolean tokens, wired `cli_wrap_runs` cleanly into VieForge Lens, and eliminated all `mypy scripts/` errors.
+
 ## [0.7.0] - 2026-12-06
 
 ### Added

@@ -74,6 +74,14 @@ _NPM_MARKER_RE = re.compile(r"^(?:npm\s+(?:warn|WARN|notice|error|ERR!)|added \d
 _NPM_NOISE_RE = re.compile(r"^(?:npm\s+(?:notice|http fetch|timing)|(?:idealTree|reify):)")
 _CARGO_MARKER_RE = re.compile(r"^\s*(?:Compiling|Downloading|Downloaded|Fresh|Checking|Finished)\s+\S+\s+v?\d")
 _CARGO_NOISE_RE = re.compile(r"^\s*(?:Compiling|Downloading|Downloaded|Fresh|Updating crates\.io index|Locking)\s+")
+_GRADLE_MARKER_RE = re.compile(r"^(?:> Task :\S+|BUILD (?:SUCCESSFUL|FAILED) in |\[INFO\] (?:Building |Downloading from |--- ))")
+_GRADLE_NOISE_RE = re.compile(r"^(?:> Task :\S+\s+(?:UP-TO-DATE|FROM-CACHE|NO-SOURCE)\s*$|\[INFO\] (?:Downloading from |Downloaded from |--- |Building ))")
+_JEST_MARKER_RE = re.compile(r"^(?:\s*(?:PASS|FAIL)\s+\S+\.(?:[jt]sx?|mjs|cjs)|\s*Test Files\s+\d+|\s*Test Suites:\s+)")
+_JEST_NOISE_RE = re.compile(r"^\s*(?:PASS\s+\S+|[\u2713\u2714]\s+.+\(\d+\s*m?s\)\s*$)")
+_TERRAFORM_MARKER_RE = re.compile(r"^(?:Terraform (?:used the selected|will perform)|Plan: \d+ to add,|Apply complete!|\s*Refreshing state\.\.\.)")
+_TERRAFORM_NOISE_RE = re.compile(r"^(?:\S+:\s+(?:Refreshing state\.\.\.|Reading\.\.\.|Read complete after)|No changes\.)")
+_KUBECTL_MARKER_RE = re.compile(r"^(?:apiVersion:\s+\S+|Name:\s+\S+|Namespace:\s+\S+|NAME\s+READY\s+STATUS\s+RESTARTS)")
+_KUBECTL_NOISE_KEY_RE = re.compile(r"^\s*(?:managedFields:|f:[A-Za-z0-9_.\-]+:|selfLink:|uid:\s+[0-9a-f\-]{36}|resourceVersion:\s+)")
 _CJK_HAN_RE = re.compile(r"[\u4e00-\u9fff]+")
 _JP_KANA_RE = re.compile(r"[\u3040-\u30ff]")
 
@@ -202,6 +210,10 @@ def detect_log_mode(lines: list[str]) -> str:
     docker_hits = 0
     npm_hits = 0
     cargo_hits = 0
+    gradle_hits = 0
+    jest_hits = 0
+    terraform_hits = 0
+    kubectl_hits = 0
     for ln in sample:
         if _PYTEST_MARKER_RE.search(ln) or _PYTEST_PASSED_LINE_RE.match(ln):
             pytest_hits += 1
@@ -219,11 +231,21 @@ def detect_log_mode(lines: list[str]) -> str:
             npm_hits += 1
         if _CARGO_MARKER_RE.match(ln):
             cargo_hits += 1
+        if _GRADLE_MARKER_RE.match(ln):
+            gradle_hits += 1
+        if _JEST_MARKER_RE.match(ln):
+            jest_hits += 1
+        if _TERRAFORM_MARKER_RE.match(ln):
+            terraform_hits += 1
+        if _KUBECTL_MARKER_RE.match(ln):
+            kubectl_hits += 1
 
     if pytest_hits >= 2:
         return "pytest"
     if linter_hits >= 4:
         return "linter"
+    if jest_hits >= 2:
+        return "jest"
     if js_hits >= 2:
         return "js_stack"
     if go_rust_hits >= 1:
@@ -234,6 +256,12 @@ def detect_log_mode(lines: list[str]) -> str:
         return "docker"
     if cargo_hits >= 2:
         return "cargo"
+    if gradle_hits >= 2:
+        return "gradle"
+    if terraform_hits >= 1:
+        return "terraform"
+    if kubectl_hits >= 2:
+        return "kubectl"
     if npm_hits >= 2:
         return "npm"
     return "generic"
@@ -316,6 +344,81 @@ def _compress_cargo_lines(lines: list[str]) -> tuple[list[str], bool]:
         out.append(ln)
     if omitted > 0:
         out.insert(0, f"[... {omitted} Cargo build/download lines omitted by VieForge ...]")
+        return out, True
+    return lines, False
+
+
+def _compress_gradle_lines(lines: list[str]) -> tuple[list[str], bool]:
+    """Drop UP-TO-DATE Gradle tasks and Maven download spam while preserving failures and summaries."""
+    out: list[str] = []
+    omitted = 0
+    for ln in lines:
+        if _GRADLE_NOISE_RE.match(ln) and not HIGH_SIGNAL_ERROR_RE.search(ln):
+            omitted += 1
+            continue
+        out.append(ln)
+    if omitted > 0:
+        out.insert(0, f"[... {omitted} Gradle/Maven progress lines omitted by VieForge ...]")
+        return out, True
+    return lines, False
+
+
+def _compress_jest_lines(lines: list[str]) -> tuple[list[str], bool]:
+    """Drop passing Jest/Vitest files & checkmarks while preserving FAIL blocks and summaries."""
+    out: list[str] = []
+    omitted = 0
+    for ln in lines:
+        if _JEST_NOISE_RE.match(ln) and not HIGH_SIGNAL_ERROR_RE.search(ln):
+            omitted += 1
+            continue
+        out.append(ln)
+    if omitted > 0:
+        out.insert(0, f"[... {omitted} passing Jest/Vitest lines omitted by VieForge ...]")
+        return out, True
+    return lines, False
+
+
+def _compress_terraform_lines(lines: list[str]) -> tuple[list[str], bool]:
+    """Drop Terraform state-refresh noise while keeping Plan/Apply summaries, +/-/~ changes and errors."""
+    out: list[str] = []
+    omitted = 0
+    for ln in lines:
+        if _TERRAFORM_NOISE_RE.match(ln) and not HIGH_SIGNAL_ERROR_RE.search(ln):
+            omitted += 1
+            continue
+        out.append(ln)
+    if omitted > 0:
+        out.insert(0, f"[... {omitted} Terraform refresh lines omitted by VieForge ...]")
+        return out, True
+    return lines, False
+
+
+def _compress_kubectl_lines(lines: list[str]) -> tuple[list[str], bool]:
+    """Strip noisy Kubernetes managedFields/uid/resourceVersion metadata while keeping status & errors."""
+    out: list[str] = []
+    omitted = 0
+    in_managed_fields = False
+    mf_indent = 0
+    for ln in lines:
+        stripped = ln.lstrip()
+        indent = len(ln) - len(stripped)
+        if stripped.startswith("managedFields:"):
+            in_managed_fields = True
+            mf_indent = indent
+            omitted += 1
+            continue
+        if in_managed_fields:
+            if stripped and indent <= mf_indent:
+                in_managed_fields = False
+            else:
+                omitted += 1
+                continue
+        if _KUBECTL_NOISE_KEY_RE.match(ln) and not HIGH_SIGNAL_ERROR_RE.search(ln):
+            omitted += 1
+            continue
+        out.append(ln)
+    if omitted > 0:
+        out.append(f"[... {omitted} Kubernetes metadata lines omitted by VieForge ...]")
         return out, True
     return lines, False
 
@@ -504,6 +607,18 @@ def trim_output(
     elif detected == "cargo":
         lines, did_cargo = _compress_cargo_lines(lines)
         truncated = truncated or did_cargo
+    elif detected == "gradle":
+        lines, did_gradle = _compress_gradle_lines(lines)
+        truncated = truncated or did_gradle
+    elif detected == "jest":
+        lines, did_jest = _compress_jest_lines(lines)
+        truncated = truncated or did_jest
+    elif detected == "terraform":
+        lines, did_tf = _compress_terraform_lines(lines)
+        truncated = truncated or did_tf
+    elif detected == "kubectl":
+        lines, did_k8s = _compress_kubectl_lines(lines)
+        truncated = truncated or did_k8s
 
     lines, py_tb_trimmed = _cap_tracebacks(lines, max_tb_lines=max(4, max_traceback_lines))
     tb_trimmed = tb_trimmed or py_tb_trimmed

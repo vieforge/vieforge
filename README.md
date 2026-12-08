@@ -66,6 +66,15 @@ flowchart LR
 pip install vieforge
 vieforge setup
 
+# 1-Click Terminal Compression (cuts 60-95% of noisy git/docker/npm/cargo/gradle/jest/terraform/kubectl/pytest output)
+vieforge wrap -- git status
+vieforge wrap -- pytest -v
+vieforge hook-install --target all --dry-run   # Auto-wire Claude Code PreToolUse & Cursor beforeShellExecution
+
+# Security & Enterprise Compliance (0 external dependencies, MIT clean-room)
+vieforge mcp-pin scan                          # Scan MCP tools for Tool Poisoning / hidden Unicode
+vieforge sbom --out sbom.cdx.json              # Export CycloneDX 1.6 SBOM + MIT license attestation
+
 # Option B: Clone the repository
 git clone https://github.com/vieforge/vieforge.git
 cd vieforge
@@ -120,13 +129,13 @@ python scripts/benchmark_token_savings.py
 
 | Harness Workload | Mode | Cloud-Only Tokens | VieForge Cloud Tokens | Factor | Saved |
 | :--- | :--- | ---: | ---: | ---: | ---: |
-| One-time Session Overhead (`SKILL.md` 691 + `AGENTS.md` 477 + MCP 320) | Measured | 0 | 1,488 | — | Paid once |
+| One-time Session Overhead (`SKILL.md` 412 + `AGENTS.md` 307 + MCP 320) | Measured | 0 | 1,039 | — | Paid once |
 | 100-Document Batch Classification & JSON Extraction | Real `StateDB` + mock LLM | 23,662 | 200 | **118.3x** | **-99.2%** *(batch offload)* |
 | Noisy CI / Pytest Log + Traceback Compression (389 lines) | **100% Real** `output_trimmer` | 11,150 | 998 | **11.2x** | **-91.0%** |
 | 50-Item Job Crashed at 30/50 + SQLite Checkpoint Resume | Real SQLite WAL + offload *(Cloud-only resume saves `37.5%`)* | 17,920 | 457 | **39.2x** | **-97.4%** |
-| **COMBINED NET (incl. 1,488-token session overhead)** | Mixed batch + CI simulation | **52,732** | **3,143** | **16.8x** | **-94.0%** |
+| **COMBINED NET (incl. 1,039-token session overhead)** | Mixed batch + CI simulation | **52,732** | **2,694** | **19.6x** | **-94.9%** |
 
-> **Break-even transparency:** VieForge pays off its 1,488-token one-time session overhead after just **1 noisy CI log** or **3–5 batch items**.
+> **Break-even transparency:** VieForge pays off its 1,039-token one-time session overhead after just **1 noisy CI log** or **3–5 batch items**.
 >
 > **Measurement Scope & Anti-Illusion Guard (`core/telemetry.py`):** VieForge telemetry measures *only* workloads routed through VieForge tools/bridges. Proprietary host IDE multi-turn replay, direct tool calls outside VieForge, and server-side hidden reasoning/thinking tokens (High mode) cannot be read by any local harness and are explicitly flagged by `verify_telemetry_integrity()` to prevent misleading "low-token" illusions. For quick 1-turn Q&A or single-file edits, you do not need to invoke VieForge. Run **`vieforge savings`** (or `vieforge savings --html savings.html`) to measure your real local token & USD savings and see your Usage Tier (`L0`–`L3`).
 

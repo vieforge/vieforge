@@ -534,12 +534,22 @@ class LLMRouter:
             payload["temperature"] = temperature
         if json_mode:
             payload["response_format"] = {"type": "json_object"}
+        # OpenAI prompt_cache_key keeps long static system prefixes sticky to the same KV-cache node
+        sys_text = "".join(m.get("content", "") for m in messages if m.get("role") == "system")
+        explicit_cache_key = os.getenv("TIERFORGE_OPENAI_PROMPT_CACHE_KEY", "").strip()
+        if explicit_cache_key:
+            payload["prompt_cache_key"] = explicit_cache_key
+        elif len(sys_text) >= 3500 and "api.openai.com" in self.chat_endpoint.lower():
+            payload["prompt_cache_key"] = f"vf:{hashlib.sha256(sys_text.encode('utf-8')).hexdigest()[:16]}"
 
         try:
             data = self._post_json(self.chat_endpoint, payload, headers)
         except urllib.error.HTTPError as exc:
-            # Some local/reasoning OpenAI-compatible servers reject response_format or temperature with HTTP 400/422.
-            if exc.code in (400, 422) and ("response_format" in payload or "temperature" in payload):
+            # Some local/reasoning OpenAI-compatible servers reject response_format, temperature, or prompt_cache_key.
+            if exc.code in (400, 422) and (
+                "response_format" in payload or "temperature" in payload or "prompt_cache_key" in payload
+            ):
+                payload.pop("prompt_cache_key", None)
                 if json_mode and "response_format" in payload:
                     payload.pop("response_format", None)
                 else:
@@ -599,7 +609,15 @@ class LLMRouter:
             "messages": [{"role": "user", "content": prompt}],
         }
         if system:
-            payload["system"] = system
+            force_cache = os.getenv("TIERFORGE_ANTHROPIC_PROMPT_CACHE", "").strip() == "1"
+            if len(system) >= 3500 or force_cache:
+                cache_ctrl: dict[str, str] = {"type": "ephemeral"}
+                ttl = os.getenv("TIERFORGE_ANTHROPIC_CACHE_TTL", "").strip()
+                if ttl in ("5m", "1h"):
+                    cache_ctrl["ttl"] = ttl
+                payload["system"] = [{"type": "text", "text": system, "cache_control": cache_ctrl}]
+            else:
+                payload["system"] = system
 
         try:
             data = self._post_json(self.chat_endpoint, payload, headers)

@@ -274,6 +274,163 @@ def _scan_opencode_dir(root: Path) -> list[UsageEvent]:
     return events
 
 
+def _scan_cline_dir(root: Path) -> list[UsageEvent]:
+    """Read-only scan of Cline VS Code / CLI `ui_messages.json` numeric token counters."""
+    events: list[UsageEvent] = []
+    for fpath in _iter_recent_files(root, "ui_messages.json"):
+        try:
+            mtime = fpath.stat().st_mtime
+            raw = json.loads(fpath.read_text(encoding="utf-8", errors="ignore"))
+        except (OSError, json.JSONDecodeError):
+            continue
+        if not isinstance(raw, list):
+            continue
+        for item in raw:
+            if not isinstance(item, dict) or item.get("say") != "api_req_started":
+                continue
+            payload = item.get("text")
+            if isinstance(payload, str):
+                try:
+                    payload = json.loads(payload)
+                except json.JSONDecodeError:
+                    continue
+            info = _as_dict(payload)
+            if not info:
+                continue
+            in_tok = _safe_int(info.get("tokensIn"))
+            out_tok = _safe_int(info.get("tokensOut"))
+            c_read = _safe_int(info.get("cacheReads"))
+            c_write = _safe_int(info.get("cacheWrites"))
+            if in_tok + out_tok + c_read + c_write == 0:
+                continue
+            ts = _parse_timestamp(item.get("ts") or item.get("timestamp"), mtime)
+            cost_val = info.get("cost")
+            cost_override = (
+                float(cost_val)
+                if isinstance(cost_val, (int, float)) and not isinstance(cost_val, bool) and cost_val >= 0
+                else None
+            )
+            events.append(
+                UsageEvent(
+                    agent="cline",
+                    timestamp=ts,
+                    model=str(info.get("apiModelId") or info.get("model") or "cline"),
+                    input_tokens=in_tok,
+                    output_tokens=out_tok,
+                    cache_read_tokens=c_read,
+                    cache_write_tokens=c_write,
+                    cost_usd_override=cost_override,
+                )
+            )
+    return events
+
+
+def _scan_gemini_cli_dir(root: Path) -> list[UsageEvent]:
+    """Read-only scan of Gemini CLI `~/.gemini/tmp/*/chats/*.json*` numeric usage records."""
+    events: list[UsageEvent] = []
+    files = _iter_recent_files(root, "*.json", max_files=120) + _iter_recent_files(root, "*.jsonl", max_files=120)
+    for fpath in files:
+        if "chats" not in fpath.parts:
+            continue
+        try:
+            mtime = fpath.stat().st_mtime
+            text = fpath.read_text(encoding="utf-8", errors="ignore")
+        except OSError:
+            continue
+        records: list[dict[str, Any]] = []
+        if fpath.suffix == ".jsonl":
+            for ln in text.splitlines():
+                if not ln.strip():
+                    continue
+                try:
+                    obj = json.loads(ln)
+                    if isinstance(obj, dict):
+                        records.append(obj)
+                except json.JSONDecodeError:
+                    continue
+        else:
+            try:
+                parsed = json.loads(text)
+            except json.JSONDecodeError:
+                continue
+            if isinstance(parsed, dict) and isinstance(parsed.get("messages"), list):
+                records.extend(m for m in parsed["messages"] if isinstance(m, dict))
+            elif isinstance(parsed, list):
+                records.extend(m for m in parsed if isinstance(m, dict))
+            elif isinstance(parsed, dict):
+                records.append(parsed)
+        for rec in records:
+            tok = _as_dict(rec.get("tokens")) or _as_dict(rec.get("usageMetadata"))
+            if not tok:
+                continue
+            in_tok = _safe_int(tok.get("input") or tok.get("promptTokenCount"))
+            out_tok = _safe_int(tok.get("output") or tok.get("candidatesTokenCount")) + _safe_int(
+                tok.get("thoughts") or tok.get("thoughtsTokenCount")
+            )
+            c_read = _safe_int(tok.get("cached") or tok.get("cachedContentTokenCount"))
+            non_cached_in = max(0, in_tok - c_read) if c_read > 0 and in_tok >= c_read else in_tok
+            if non_cached_in + out_tok + c_read == 0:
+                continue
+            ts = _parse_timestamp(rec.get("timestamp") or rec.get("time"), mtime)
+            model = str(rec.get("model") or "gemini-2.5-pro")
+            events.append(
+                UsageEvent(
+                    agent="gemini_cli",
+                    timestamp=ts,
+                    model=model,
+                    input_tokens=non_cached_in,
+                    output_tokens=out_tok,
+                    cache_read_tokens=c_read,
+                    cache_write_tokens=0,
+                )
+            )
+    return events
+
+
+def _scan_copilot_cli_dir(root: Path) -> list[UsageEvent]:
+    """Read-only scan of GitHub Copilot CLI `~/.copilot/session-state/*/events.jsonl` usage records."""
+    events: list[UsageEvent] = []
+    for fpath in _iter_recent_files(root, "*.jsonl"):
+        try:
+            mtime = fpath.stat().st_mtime
+            lines = fpath.read_text(encoding="utf-8", errors="ignore").splitlines()
+        except OSError:
+            continue
+        for ln in lines:
+            if "usage" not in ln and "token" not in ln:
+                continue
+            try:
+                rec = json.loads(ln)
+            except json.JSONDecodeError:
+                continue
+            if not isinstance(rec, dict):
+                continue
+            data = _as_dict(rec.get("data"))
+            usage = _as_dict(data.get("usage")) or _as_dict(rec.get("usage"))
+            if not usage:
+                continue
+            in_tok = _safe_int(usage.get("input_tokens") or usage.get("prompt_tokens"))
+            out_tok = _safe_int(usage.get("output_tokens") or usage.get("completion_tokens"))
+            c_read = _safe_int(usage.get("cached_input_tokens") or usage.get("cache_read_input_tokens"))
+            non_cached_in = max(0, in_tok - c_read) if c_read > 0 and in_tok >= c_read else in_tok
+            if non_cached_in + out_tok + c_read == 0:
+                continue
+            ts = _parse_timestamp(rec.get("timestamp"), mtime)
+            model = str(data.get("model") or rec.get("model") or "copilot-cli")
+            events.append(
+                UsageEvent(
+                    agent="copilot_cli",
+                    timestamp=ts,
+                    model=model,
+                    input_tokens=non_cached_in,
+                    output_tokens=out_tok,
+                    cache_read_tokens=c_read,
+                    cache_write_tokens=0,
+                )
+            )
+    return events
+
+
 def _scan_vieforge_traces(trace_path: Path) -> list[UsageEvent]:
     if not trace_path.is_file():
         return []
@@ -404,6 +561,32 @@ def scan_local_agent_usage(
         win_oc = Path(local_app) / "opencode" / "storage"
         if win_oc.is_dir():
             events.extend(_scan_opencode_dir(win_oc))
+
+    # Cline VS Code / CLI (read-only numeric usage only)
+    cline_candidates = [
+        home / ".cline" / "data" / "sessions",
+        home / ".config" / "Code" / "User" / "globalStorage" / "saoudrizwan.claude-dev" / "tasks",
+        home / "Library" / "Application Support" / "Code" / "User" / "globalStorage" / "saoudrizwan.claude-dev" / "tasks",
+    ]
+    appdata = os.getenv("APPDATA", "").strip()
+    if home_dir is None and appdata:
+        cline_candidates.append(
+            Path(appdata) / "Code" / "User" / "globalStorage" / "saoudrizwan.claude-dev" / "tasks"
+        )
+    for c_dir in cline_candidates:
+        if c_dir.is_dir():
+            events.extend(_scan_cline_dir(c_dir))
+
+    # Gemini CLI & GitHub Copilot CLI (read-only numeric usage only)
+    events.extend(_scan_gemini_cli_dir(home / ".gemini" / "tmp"))
+    copilot_home = os.getenv("COPILOT_HOME", "").strip()
+    copilot_root = (
+        Path(copilot_home) / "session-state"
+        if home_dir is None and copilot_home
+        else home / ".copilot" / "session-state"
+    )
+    events.extend(_scan_copilot_cli_dir(copilot_root))
+
     if project_dir is not None:
         events.extend(_scan_vieforge_traces(project_dir / "data" / "genai_traces.jsonl"))
 

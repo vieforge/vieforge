@@ -99,7 +99,7 @@ python scripts/benchmark_token_savings.py --live-ollama --model qwen3:8b --items
 
 | Cấp độ | Phân khúc người dùng | Lưu lượng | Mức tiết kiệm thực tế | Cấu hình khuyến nghị |
 | :--- | :--- | :---: | :---: | :--- |
-| **L0 — Cơ bản** | Hỏi đáp nhanh, sửa 1 tệp | `< 5` mục/phiên | **`0%`** *(dưới điểm hòa vốn `1.488` token)* | Gọi thẳng Cloud Agent |
+| **L0 — Cơ bản** | Hỏi đáp nhanh, sửa 1 tệp | `< 5` mục/phiên | **`0%`** *(dưới điểm hòa vốn `1.039` token)* | Gọi thẳng Cloud Agent |
 | **L1 — Dev cá nhân / Code hằng ngày** | Gỡ lỗi, đọc log CI, tác vụ nhỏ | `5–50` mục/ngày | **`30%–65%`** khi code · **`80%–91%`** nén log CI | `pip install vieforge && vieforge setup` |
 | **L2 — Power Dev / Xử lý lô ngắn** | Máy đa dự án, lô trích xuất `<4K` | `51–500` mục/ngày | **`70%–92%`** lô lặp (`30%–65%` khi code) | `batch_session()` + SQLite Cache + `exclusive_gpu` |
 | **L3 — Xử lý lô lớn & CI đa kho** | Trích xuất theo mẫu cố định, CI nhiều repo | `500+` mục/ngày | **`85%–97%`** riêng cho lô lặp & nén log | `compose.yml` non-root + `PolicyGuard` + OTel `gen_ai.*` |
@@ -116,13 +116,13 @@ python scripts/benchmark_token_savings.py
 
 | Kịch bản kiểm chứng | Chế độ chạy | Không dùng VieForge | Dùng VieForge (Cloud) | Giảm | Tiết kiệm |
 | :--- | :--- | ---: | ---: | ---: | ---: |
-| Chi phí nền 1 lần mỗi phiên (`SKILL.md` 691 + `AGENTS.md` 477 + MCP 320) | Đo thật | 0 | 1,488 | — | Tính 1 lần |
+| Chi phí nền 1 lần mỗi phiên (`SKILL.md` 412 + `AGENTS.md` 307 + MCP 320) | Đo thật | 0 | 1,039 | — | Tính 1 lần |
 | Phân loại & trích xuất JSON lô 100 tài liệu | `StateDB` thật + mock LLM | 23,662 | 200 | **118.3x** | **-99.2%** *(lô lặp)* |
 | Nén log CI / Pytest + Traceback lỗi dài 389 dòng | **100% thật** `output_trimmer` | 11,150 | 998 | **11.2x** | **-91.0%** |
 | Lô 50 mục sập ở 30/50 + nối tiếp Checkpoint SQLite | SQLite WAL thật + đẩy lô *(riêng Cloud-only cứu `37,5%`)* | 17,920 | 457 | **39.2x** | **-97.4%** |
-| **TỔNG THỰC CHI (đã cộng 1,488 token nền)** | Mô phỏng gộp lô + CI | **52,732** | **3,143** | **16.8x** | **-94.0%** |
+| **TỔNG THỰC CHI (đã cộng 1,039 token nền)** | Mô phỏng gộp lô + CI | **52,732** | **2,694** | **19.6x** | **-94.9%** |
 
-> **Minh bạch điểm hòa vốn:** VieForge hoàn vốn 1,488 token nền chỉ sau **1 lần nén log lỗi** hoặc **3–5 mục xử lý lô**.
+> **Minh bạch điểm hòa vốn:** VieForge hoàn vốn 1,039 token nền chỉ sau **1 lần nén log lỗi** hoặc **3–5 mục xử lý lô**.
 >
 > **Phạm vi đo & Cơ chế chống ảo giác số liệu (`core/telemetry.py`):** Đồng hồ VieForge *chỉ đo* phần khối lượng đi qua công cụ/cầu nối của VieForge. Lịch sử chat gửi lặp của IDE chủ, lệnh gọi trực tiếp ngoài VieForge và token suy luận ẩn trên máy chủ (chế độ High/Thinking) không thể đọc trực tiếp từ máy cục bộ và luôn được `verify_telemetry_integrity()` gắn cờ cảnh báo minh bạch để tránh ảo tưởng số liệu. Với câu hỏi chat ngắn 1–2 lượt, không cần bật VieForge.
 

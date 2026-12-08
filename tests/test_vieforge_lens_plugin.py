@@ -527,8 +527,11 @@ vm.runInNewContext(cfg.script_src, sandbox);
     assert res["repairHintOpen"] is True
     assert res["benchOpen"] is True
     assert res["benchStillOpen"] is True
-    assert "94.0%" in res["benchText"]
-    assert "16.8x" in res["benchText"]
+    cn = bench_payload["benchmark"]["combined_net"]
+    assert cn["net_reduction_pct"] >= 94.0
+    assert cn["net_multiplier"] >= 16.0
+    assert f"{cn['net_reduction_pct']:.1f}%" in res["benchText"]
+    assert f"{cn['net_multiplier']:.1f}x" in res["benchText"]
     assert "ms" in res["benchText"]
     assert "100-Document Batch" in res["benchText"]
     assert re.search(r"\d{2}:\d{2}:\d{2}", res["statusAfterRefresh"])

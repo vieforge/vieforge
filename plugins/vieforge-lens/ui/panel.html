@@ -370,7 +370,7 @@
         srcBridgeRuns: "web chats",
         machineTitle: "Machine Logs & Prompt Cache (Local)",
         mAgents: "Local agents scanned",
-        mNoLogs: "0 tokens (ready for Claude/Codex/OpenCode)",
+        mNoLogs: "0 tokens (ready for Claude/Codex/OpenCode/Cline/Gemini/Copilot)",
         mCache: "Prompt Cache health",
         mCacheWarm: "Warm",
         mCacheLow: "Low",
@@ -425,7 +425,7 @@
         srcBridgeRuns: "phiên web",
         machineTitle: "Toàn máy & Bộ nhớ đệm (Prompt Cache)",
         mAgents: "Nhật ký đa công cụ (tại máy)",
-        mNoLogs: "0 token (sẵn sàng đọc Claude/Codex/OpenCode)",
+        mNoLogs: "0 token (sẵn sàng đọc Claude/Codex/OpenCode/Cline/Gemini/Copilot)",
         mCache: "Hiệu quả bộ nhớ đệm (Cache)",
         mCacheWarm: "Tốt",
         mCacheLow: "Thấp",
@@ -1346,7 +1346,7 @@
     applyText();
     (async () => {
       try {
-        const initRes = await sendRpc("ui/initialize", { appInfo: { name: "VieForge Lens", version: "0.7.0" }, appCapabilities: {}, protocolVersion: "2026-01-26" }, 8000);
+        const initRes = await sendRpc("ui/initialize", { appInfo: { name: "VieForge Lens", version: "0.8.0" }, appCapabilities: {}, protocolVersion: "2026-01-26" }, 8000);
         if (initRes && initRes.hostContext) applyHostVars(initRes.hostContext);
         window.parent.postMessage({ jsonrpc: "2.0", method: "ui/notifications/initialized", params: {} }, "*");
         initFallbackTimer = setTimeout(() => {

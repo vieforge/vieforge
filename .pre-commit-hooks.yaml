@@ -1,0 +1,24 @@
+- id: vieforge-license-audit
+  name: VieForge Clean-Room License Audit (Block AGPL/BUSL/NC)
+  entry: vieforge check --json
+  language: python
+  pass_filenames: false
+  always_run: true
+
+- id: vieforge-third-patch-gate
+  name: VieForge Third-Patch Discipline Gate
+  entry: vieforge third-patch
+  language: python
+  pass_filenames: false
+
+- id: vieforge-doc-drift-gate
+  name: VieForge Doc-Drift Gate
+  entry: vieforge doc-drift
+  language: python
+  pass_filenames: false
+
+- id: vieforge-mcp-pin-verify
+  name: VieForge MCP Contract Pinning & Anti-Poisoning Scan
+  entry: vieforge mcp-pin scan
+  language: python
+  pass_filenames: false
