@@ -69,15 +69,20 @@ def test_bridge_launcher_portable_and_extension_hardening(capsys) -> None:
     ext_dir = Path(capsys.readouterr().out.strip())
     assert (ext_dir / "manifest.json").is_file()
 
-    # 3. Verify MV3 extension hardening (onStartup, CAPTCHA/login stop, execCommand insertText, zero innerHTML XSS)
+    # 3. Verify MV3 extension v2 hardening (onStartup, WebSocket keepalive, CAPTCHA/login guard, modern ClipboardEvent + MutationObserver, zero innerHTML XSS)
     bg_js = (ext_dir / "background.js").read_text(encoding="utf-8")
     cs_js = (ext_dir / "content_bridge.js").read_text(encoding="utf-8")
     pop_js = (ext_dir / "popup.js").read_text(encoding="utf-8")
     assert "onStartup" in bg_js
     assert "ensurePollAlarm" in bg_js
+    assert "WebSocket" in bg_js
+    assert "chrome.storage.session" in bg_js
+    assert "isBlockedAuthOrCaptchaUrl" in bg_js
     assert "LOGIN_OR_CAPTCHA_REQUIRED" in cs_js
     assert "waitForInputEl" in cs_js
-    assert 'execCommand("insertText"' in cs_js
+    assert "ClipboardEvent" in cs_js
+    assert "MutationObserver" in cs_js
+    assert "execCommand" not in cs_js
     assert "innerHTML" not in pop_js
 
 

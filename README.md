@@ -213,7 +213,8 @@ TierForge's core is **100% MIT-licensed Python stdlib** with an automated clean-
 ## Zero-Cost Architect Handoff & Optional BYOA Companion
 
 - **Pattern A — Zero-Dependency Prompt Handoff (100% Enterprise-Safe):** Export a compact spec/audit prompt (e.g., via `scripts/audit_step.py`), paste it into any Web AI to draft a Blueprint, and hand the Blueprint back to TierForge for local execution.
-- **Pattern B — Optional Personal BYOA Browser Bridge:** For personal productivity on your own machine, `extensions/tierforge-bridge/` provides an auditable, localhost-only (`127.0.0.1:19876`) Manifest V3 bridge. See [LEGAL_AND_COMPLIANCE.md](LEGAL_AND_COMPLIANCE.md) — **enterprise/high-volume commercial workloads should use official paid APIs via Tier 3 budget guards rather than Web UI automation.**
+- **Pattern B — Optional Personal BYOA Browser Bridge (v2):** For personal productivity on your own machine, `extensions/tierforge-bridge/` provides an auditable, localhost-only (`127.0.0.1:19876`, RFC 6455 WebSocket + Direct CDP fallback) Manifest V3 bridge. See [extensions/tierforge-bridge/SECURITY.md](extensions/tierforge-bridge/SECURITY.md) and [LEGAL_AND_COMPLIANCE.md](LEGAL_AND_COMPLIANCE.md).
+  > **SSO Account Safety Warning:** Always run browser automation inside an **isolated profile (`--user-data-dir`) signed into a dedicated working account** — never run high-frequency automation on your primary personal Google/banking SSO profile. Enterprise/high-volume commercial workloads should use official paid APIs via Tier 3 budget guards rather than Web UI automation.
 
 ---
 

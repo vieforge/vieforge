@@ -183,7 +183,9 @@ def test_cdp_bridge_zero_touch_auto_launch_fallback(monkeypatch, tmp_path: Path)
     assert launched_cmds[0][0] == "C:\\Fake\\browser.exe"
     assert "--remote-debugging-port=9244" in launched_cmds[0]
     assert any(arg.startswith("--user-data-dir=") for arg in launched_cmds[0])
-    assert "--remote-allow-origins=*" in launched_cmds[0]
+    assert "--remote-allow-origins=*" not in launched_cmds[0]
+    assert "--remote-allow-origins=http://127.0.0.1:9244,http://localhost:9244" in launched_cmds[0]
+    assert "--disable-renderer-backgrounding" in launched_cmds[0]
 
 
 def test_step_auditor_local_telemetry_and_prompt_export(tmp_path: Path) -> None:
@@ -274,7 +276,18 @@ def test_extension_bridge_e2e_roundtrip_and_manifest() -> None:
         assert pair_data["token"] == token
         assert pair_data["pinned_origin"] == "chrome-extension://abcdef123456"
 
-        # 2b. TOFU Lock: a second rogue extension origin MUST be hard-blocked with HTTP 403
+        # 2b. Multi-browser allowlist allows up to max_paired_origins (default 4), then hard-blocks 5th with HTTP 403
+        for idx in range(2, 5):
+            extra_req = urllib.request.Request(
+                f"{server.base_url}/extension/pair",
+                data=json.dumps({"browser": "chrome"}).encode("utf-8"),
+                headers={"Content-Type": "application/json", "Origin": f"chrome-extension://browser00000{idx}"},
+                method="POST",
+            )
+            with urllib.request.urlopen(extra_req, timeout=5.0) as extra_resp:
+                extra_data = json.loads(extra_resp.read().decode("utf-8"))
+            assert extra_data["ok"] is True
+
         rogue_ext_req = urllib.request.Request(
             f"{server.base_url}/extension/pair",
             data=json.dumps({"browser": "chrome"}).encode("utf-8"),

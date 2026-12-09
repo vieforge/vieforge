@@ -27,6 +27,7 @@ def _load_manifest_tools(manifest_path: Path) -> list[dict[str, Any]]:
 
 def _default_vieforge_tools() -> list[dict[str, Any]]:
     from scripts.mcp_server import (
+        tool_ask_web_ai,
         tool_diagnose_and_locate,
         tool_estimate_batch_dry_run,
         tool_get_job_summary,
@@ -45,6 +46,7 @@ def _default_vieforge_tools() -> list[dict[str, Any]]:
         ("get_job_summary", tool_get_job_summary),
         ("diagnose_and_locate", tool_diagnose_and_locate),
         ("workspace_guard", tool_workspace_guard),
+        ("ask_web_ai", tool_ask_web_ai),
         ("open_vieforge_panel", tool_open_vieforge_panel),
     ]
     return [

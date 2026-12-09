@@ -1,10 +1,15 @@
-// TierForge AI Bridge — Manifest V3 Background Worker
+// TierForge AI Bridge v2 — Manifest V3 Background Worker
 // Works on Chrome, Coc Coc, Edge, Brave, Opera, Vivaldi, and Firefox MV3.
+// - Persistent localhost WebSocket (ws://127.0.0.1:<port>/ws) keeps MV3 SW alive 24/7 (Chrome 116+).
+// - Session state stored in chrome.storage.session (immune to SW suspension).
+// - Instant ACK + async TIERFORGE_JOB_PROGRESS / TIERFORGE_JOB_RESULT (zero 90s port timeouts).
+// - Pre-executeScript URL guard catches login/CAPTCHA redirects without extra host_permissions.
 
 const DEFAULT_CONFIG = {
   enabled: true,
   port: 19876,
   token: "",
+  isolatedWindow: false,
 };
 
 const SERVICE_URLS = {
@@ -21,11 +26,41 @@ const SERVICE_MATCHERS = {
   flow: (u) => u.includes("flow.google.com") || u.includes("labs.google"),
 };
 
-let isBusy = false;
-let clientId = "";
+const BLOCKED_AUTH_PATTERNS = [
+  "accounts.google.com",
+  "/auth/login",
+  "/login",
+  "challenges.cloudflare.com",
+];
+
+let wsSocket = null;
+let wsReconnectAttempt = 0;
+let wsReconnectTimer = null;
+
+function getSessionStorage() {
+  if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.session) {
+    return chrome.storage.session;
+  }
+  return chrome.storage.local;
+}
+
+async function getSessionState() {
+  const store = getSessionStorage();
+  const data = await store.get(["clientId", "activeJobId", "connected"]);
+  return {
+    clientId: String(data.clientId || ""),
+    activeJobId: String(data.activeJobId || ""),
+    connected: Boolean(data.connected),
+  };
+}
+
+async function setSessionState(patch) {
+  const store = getSessionStorage();
+  await store.set(patch);
+}
 
 function detectBrowserName() {
-  const ua = navigator.userAgent || "";
+  const ua = (typeof navigator !== "undefined" && navigator.userAgent) || "";
   if (ua.includes("coc_coc_browser")) return "coccoc";
   if (ua.includes("Edg/")) return "edge";
   if (ua.includes("OPR/")) return "opera";
@@ -34,19 +69,32 @@ function detectBrowserName() {
   return "chrome";
 }
 
+function isBlockedAuthOrCaptchaUrl(rawUrl) {
+  const u = String(rawUrl || "").toLowerCase();
+  if (!u) return false;
+  return BLOCKED_AUTH_PATTERNS.some((pat) => u.includes(pat));
+}
+
 async function getConfig() {
-  const stored = await chrome.storage.local.get(["enabled", "port", "token", "clientId"]);
-  if (!stored.clientId) {
-    clientId = `${detectBrowserName()}_${Math.random().toString(36).slice(2, 10)}`;
-    await chrome.storage.local.set({ clientId });
-  } else {
-    clientId = stored.clientId;
+  const stored = await chrome.storage.local.get([
+    "enabled",
+    "port",
+    "token",
+    "clientId",
+    "isolatedWindow",
+  ]);
+  let cid = String(stored.clientId || "");
+  if (!cid) {
+    cid = `${detectBrowserName()}_${Math.random().toString(36).slice(2, 10)}`;
+    await chrome.storage.local.set({ clientId: cid });
   }
+  await setSessionState({ clientId: cid });
   return {
     enabled: stored.enabled !== undefined ? Boolean(stored.enabled) : DEFAULT_CONFIG.enabled,
     port: Number(stored.port || DEFAULT_CONFIG.port),
     token: String(stored.token || ""),
-    clientId,
+    isolatedWindow: Boolean(stored.isolatedWindow || DEFAULT_CONFIG.isolatedWindow),
+    clientId: cid,
   };
 }
 
@@ -54,27 +102,20 @@ async function listAiTabs() {
   const tabs = await chrome.tabs.query({});
   return tabs
     .map((t) => String(t.url || ""))
-    .filter((u) =>
-      u.includes("gemini.google.com") ||
-      u.includes("chatgpt.com") ||
-      u.includes("claude.ai") ||
-      u.includes("labs.google") ||
-      u.includes("flow.google.com")
+    .filter(
+      (u) =>
+        u.includes("gemini.google.com") ||
+        u.includes("chatgpt.com") ||
+        u.includes("claude.ai") ||
+        u.includes("labs.google") ||
+        u.includes("flow.google.com")
     );
 }
 
-async function findOrOpenServiceTab(service) {
-  const matcher = SERVICE_MATCHERS[service] || SERVICE_MATCHERS.gemini;
-  const tabs = await chrome.tabs.query({});
-  const existing = tabs.find((t) => matcher(String(t.url || "")));
-  if (existing && existing.id) {
-    return existing;
-  }
-  const url = SERVICE_URLS[service] || SERVICE_URLS.gemini;
-  const created = await chrome.tabs.create({ url, active: false });
+async function waitForTabLoad(tabId, timeoutMs = 12000) {
   await new Promise((resolve) => {
-    const listener = (tabId, info) => {
-      if (tabId === created.id && info.status === "complete") {
+    const listener = (updatedId, info) => {
+      if (updatedId === tabId && info.status === "complete") {
         chrome.tabs.onUpdated.removeListener(listener);
         resolve();
       }
@@ -83,8 +124,48 @@ async function findOrOpenServiceTab(service) {
     setTimeout(() => {
       chrome.tabs.onUpdated.removeListener(listener);
       resolve();
-    }, 12000);
+    }, timeoutMs);
   });
+}
+
+async function findOrOpenServiceTab(service, cfg) {
+  const matcher = SERVICE_MATCHERS[service] || SERVICE_MATCHERS.gemini;
+  const tabs = await chrome.tabs.query({});
+  const existing = tabs.find((t) => matcher(String(t.url || "")));
+  if (existing && existing.id) {
+    try {
+      await chrome.tabs.update(existing.id, { active: true });
+    } catch (_err) {
+      // Ignore if tab cannot be activated
+    }
+    return existing;
+  }
+
+  const url = SERVICE_URLS[service] || SERVICE_URLS.gemini;
+  let created = null;
+  if (cfg && cfg.isolatedWindow && chrome.windows && chrome.windows.create) {
+    const win = await chrome.windows.create({
+      url,
+      focused: true,
+      width: 960,
+      height: 780,
+    });
+    created = win && Array.isArray(win.tabs) && win.tabs[0] ? win.tabs[0] : null;
+  }
+  if (!created) {
+    // Active tab by default prevents Chrome background timer throttling & SSE stream drops.
+    created = await chrome.tabs.create({ url, active: true });
+  }
+  if (created && created.id) {
+    await waitForTabLoad(created.id, 12000);
+    if (chrome.tabs.get) {
+      try {
+        return await chrome.tabs.get(created.id);
+      } catch (_err) {
+        return created;
+      }
+    }
+  }
   return created;
 }
 
@@ -107,45 +188,22 @@ async function appendActivity(service, chars, status) {
   await chrome.storage.local.set({ activityLog: log.slice(0, 10) });
 }
 
-async function executeJob(cfg, job) {
-  isBusy = true;
-  await setBadge("RUN", "#ea580c");
-  const svc = job.service || "gemini";
-  const promptLen = String(job.prompt || "").length;
-  try {
-    const tab = await findOrOpenServiceTab(svc);
-    await chrome.scripting.executeScript({
-      target: { tabId: tab.id },
-      files: ["content_bridge.js"],
-    });
-    const res = await chrome.tabs.sendMessage(tab.id, {
-      type: "TIERFORGE_RUN_PROMPT",
-      service: svc,
-      prompt: job.prompt,
-    });
-    const ok = Boolean(res && res.ok);
-    await appendActivity(svc, promptLen, ok ? "OK" : "ERR");
-    await postResult(cfg, {
-      job_id: job.job_id,
-      ok,
-      response_text: (res && res.response_text) || "",
-      error: (res && res.error) || "",
-    });
-  } catch (err) {
-    await appendActivity(svc, promptLen, "ERR");
-    await postResult(cfg, {
-      job_id: job.job_id,
-      ok: false,
-      response_text: "",
-      error: String(err && err.message ? err.message : err),
-    });
-  } finally {
-    isBusy = false;
-    await setBadge("ON", "#16a34a");
+function sendViaWebSocket(payload) {
+  if (wsSocket && wsSocket.readyState === 1) {
+    try {
+      wsSocket.send(JSON.stringify(payload));
+      return true;
+    } catch (_err) {
+      return false;
+    }
   }
+  return false;
 }
 
 async function postResult(cfg, payload) {
+  if (sendViaWebSocket({ type: "result", ...payload })) {
+    return;
+  }
   const headers = { "Content-Type": "application/json" };
   if (cfg.token) headers["X-TierForge-Token"] = cfg.token;
   await fetch(`http://127.0.0.1:${cfg.port}/extension/result`, {
@@ -153,6 +211,87 @@ async function postResult(cfg, payload) {
     headers,
     body: JSON.stringify(payload),
   });
+}
+
+async function postProgress(cfg, jobId, stage = "streaming") {
+  const body = { job_id: jobId, client_id: cfg.clientId, stage };
+  if (sendViaWebSocket({ type: "progress", ...body })) {
+    return;
+  }
+  const headers = { "Content-Type": "application/json" };
+  if (cfg.token) headers["X-TierForge-Token"] = cfg.token;
+  try {
+    await fetch(`http://127.0.0.1:${cfg.port}/extension/progress`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(body),
+    });
+  } catch (_err) {
+    // Best-effort keepalive
+  }
+}
+
+async function executeJob(cfg, job) {
+  const svc = job.service || "gemini";
+  const promptLen = String(job.prompt || "").length;
+  await setSessionState({ activeJobId: job.job_id });
+  await chrome.storage.local.set({
+    activeJobMeta: { job_id: job.job_id, service: svc, promptLen },
+  });
+  await setBadge("RUN", "#ea580c");
+
+  try {
+    const tab = await findOrOpenServiceTab(svc, cfg);
+    const liveTab = tab && tab.id && chrome.tabs.get ? await chrome.tabs.get(tab.id).catch(() => tab) : tab;
+    const currentUrl = String((liveTab && liveTab.url) || (tab && tab.url) || "");
+
+    // Guard BEFORE chrome.scripting.executeScript so login/CAPTCHA redirects never throw host permission errors.
+    if (isBlockedAuthOrCaptchaUrl(currentUrl)) {
+      const errMsg =
+        "LOGIN_OR_CAPTCHA_REQUIRED: Browser tab redirected to login or human verification. Sign in manually in this tab, then retry.";
+      await appendActivity(svc, promptLen, "AUTH");
+      await setSessionState({ activeJobId: "" });
+      await setBadge("ON", "#16a34a");
+      await postResult(cfg, {
+        job_id: job.job_id,
+        ok: false,
+        response_text: "",
+        error: errMsg,
+      });
+      return { ok: false, error: errMsg, executedScript: false };
+    }
+
+    await chrome.scripting.executeScript({
+      target: { tabId: tab.id },
+      files: ["content_bridge.js"],
+    });
+
+    // Instant ACK (<50ms) — content_bridge.js sends async TIERFORGE_JOB_PROGRESS & TIERFORGE_JOB_RESULT.
+    const ack = await chrome.tabs.sendMessage(tab.id, {
+      type: "TIERFORGE_START_JOB",
+      job_id: job.job_id,
+      service: svc,
+      prompt: job.prompt,
+      timeout_ms: Number(job.timeout_ms || 180000),
+    });
+
+    if (!ack || !ack.accepted) {
+      throw new Error((ack && ack.error) || "content_bridge did not accept job");
+    }
+    return { ok: true, accepted: true, executedScript: true };
+  } catch (err) {
+    const errMsg = String(err && err.message ? err.message : err);
+    await appendActivity(svc, promptLen, "ERR");
+    await setSessionState({ activeJobId: "" });
+    await setBadge("ON", "#16a34a");
+    await postResult(cfg, {
+      job_id: job.job_id,
+      ok: false,
+      response_text: "",
+      error: errMsg,
+    });
+    return { ok: false, error: errMsg };
+  }
 }
 
 async function tryAutoPair(port) {
@@ -169,21 +308,152 @@ async function tryAutoPair(port) {
       return data.token;
     }
   } catch (_err) {
-    // Bridge offline; will retry automatically on next tick
+    // Bridge offline; will retry automatically
   }
   return "";
+}
+
+function scheduleWsReconnect() {
+  if (wsReconnectTimer) return;
+  const delayMs = Math.min(30000, 1000 * Math.pow(2, Math.min(wsReconnectAttempt, 5)));
+  wsReconnectAttempt += 1;
+  wsReconnectTimer = setTimeout(() => {
+    wsReconnectTimer = null;
+    connectWebSocket();
+  }, delayMs);
+}
+
+async function connectWebSocket() {
+  if (typeof WebSocket === "undefined") return false;
+  const cfg = await getConfig();
+  if (!cfg.enabled) {
+    if (wsSocket) {
+      try {
+        wsSocket.close();
+      } catch (_err) {
+        // ignore
+      }
+      wsSocket = null;
+    }
+    await setSessionState({ connected: false });
+    await setBadge("OFF", "#475569");
+    await chrome.storage.local.set({ lastStatus: "Paused by user", lastConnected: false });
+    return false;
+  }
+
+  if (wsSocket && (wsSocket.readyState === 0 || wsSocket.readyState === 1)) {
+    return true;
+  }
+
+  let activeToken = cfg.token;
+  if (!activeToken) {
+    activeToken = await tryAutoPair(cfg.port);
+    cfg.token = activeToken;
+  }
+
+  const tokenQuery = activeToken ? `?token=${encodeURIComponent(activeToken)}` : "";
+  const url = `ws://127.0.0.1:${cfg.port}/ws${tokenQuery}`;
+
+  try {
+    const sock = new WebSocket(url);
+    wsSocket = sock;
+
+    sock.onopen = async () => {
+      wsReconnectAttempt = 0;
+      const tabs = await listAiTabs();
+      sock.send(
+        JSON.stringify({
+          type: "hello",
+          token: activeToken,
+          client_id: cfg.clientId,
+          browser: detectBrowserName(),
+          tabs,
+        })
+      );
+      await setSessionState({ connected: true });
+      await setBadge("ON", "#16a34a");
+      await chrome.storage.local.set({
+        lastStatus: "Connected (WebSocket ✓)",
+        lastConnected: true,
+        lastHeartbeatAt: Date.now(),
+      });
+    };
+
+    sock.onmessage = async (event) => {
+      let msg = null;
+      try {
+        msg = JSON.parse(String(event.data || ""));
+      } catch (_err) {
+        return;
+      }
+      if (!msg || typeof msg !== "object") return;
+      if (msg.type === "job" && msg.job) {
+        const curCfg = await getConfig();
+        const sess = await getSessionState();
+        if (!sess.activeJobId) {
+          await executeJob(curCfg, msg.job);
+        }
+      } else if (msg.type === "error" && msg.error === "unauthorized") {
+        await tryAutoPair(cfg.port);
+      }
+    };
+
+    sock.onclose = async () => {
+      if (wsSocket === sock) wsSocket = null;
+      await setSessionState({ connected: false });
+      await setBadge("", "#475569");
+      await chrome.storage.local.set({
+        lastStatus: "Reconnecting local WebSocket...",
+        lastConnected: false,
+      });
+      scheduleWsReconnect();
+    };
+
+    sock.onerror = () => {
+      try {
+        sock.close();
+      } catch (_err) {
+        // ignore
+      }
+    };
+    return true;
+  } catch (_err) {
+    scheduleWsReconnect();
+    return false;
+  }
 }
 
 async function heartbeatTick() {
   const cfg = await getConfig();
   if (!cfg.enabled) {
+    await setSessionState({ connected: false });
     await setBadge("OFF", "#475569");
     await chrome.storage.local.set({ lastStatus: "Paused by user", lastConnected: false });
     return;
   }
-  if (isBusy) return;
+
+  // Primary path: keep WebSocket alive & refresh tab list
+  if (wsSocket && wsSocket.readyState === 1) {
+    const tabs = await listAiTabs();
+    sendViaWebSocket({
+      type: "heartbeat",
+      client_id: cfg.clientId,
+      browser: detectBrowserName(),
+      tabs,
+    });
+    return;
+  }
+
+  await connectWebSocket();
+  if (wsSocket && wsSocket.readyState === 1) {
+    return;
+  }
+
+  // HTTP fallback when WebSocket is temporarily unavailable
+  const sess = await getSessionState();
+  if (sess.activeJobId) return;
+
   try {
-    // Zero-config: auto-pair silently if token is empty
     let activeToken = cfg.token;
     if (!activeToken) {
       activeToken = await tryAutoPair(cfg.port);
@@ -206,7 +476,6 @@ async function heartbeatTick() {
       }),
     });
 
-    // If token rotated or stale (HTTP 401), re-pair automatically once without user action
     if (resp.status === 401) {
       const freshToken = await tryAutoPair(cfg.port);
       if (freshToken) {
@@ -230,9 +499,10 @@ async function heartbeatTick() {
       return;
     }
     const data = await resp.json();
+    await setSessionState({ connected: true });
     await setBadge("ON", "#16a34a");
     await chrome.storage.local.set({
-      lastStatus: "Connected (Auto-Paired ✓)",
+      lastStatus: "Connected (HTTP Fallback ✓)",
       lastConnected: true,
       lastHeartbeatAt: Date.now(),
     });
@@ -241,8 +511,12 @@ async function heartbeatTick() {
       await executeJob(cfg, data.job);
     }
   } catch (_err) {
+    await setSessionState({ connected: false });
     await setBadge("", "#475569");
-    await chrome.storage.local.set({ lastStatus: "Offline (Waiting for local bridge...)", lastConnected: false });
+    await chrome.storage.local.set({
+      lastStatus: "Offline (Waiting for local bridge...)",
+      lastConnected: false,
+    });
   }
 }
 
@@ -254,35 +528,78 @@ function ensurePollAlarm() {
   }
 }
 
-chrome.runtime.onInstalled.addListener(() => {
+if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.onInstalled) {
+  chrome.runtime.onInstalled.addListener(() => {
+    ensurePollAlarm();
+    connectWebSocket();
+  });
+}
+
+if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.onStartup) {
+  chrome.runtime.onStartup.addListener(() => {
+    ensurePollAlarm();
+    connectWebSocket();
+  });
+}
+
+if (typeof chrome !== "undefined" && chrome.alarms && chrome.alarms.onAlarm) {
+  chrome.alarms.onAlarm.addListener((alarm) => {
+    if (alarm.name === "tierforge_poll") {
+      heartbeatTick();
+    }
+  });
+}
+
+if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.onMessage) {
+  chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+    if (!msg || typeof msg !== "object") return false;
+
+    if (msg.type === "TIERFORGE_PING_NOW") {
+      heartbeatTick().then(() => sendResponse({ ok: true }));
+      return true;
+    }
+
+    if (msg.type === "TIERFORGE_JOB_PROGRESS") {
+      getConfig().then((cfg) => postProgress(cfg, String(msg.job_id || ""), String(msg.stage || "streaming")));
+      sendResponse({ ok: true });
+      return false;
+    }
+
+    if (msg.type === "TIERFORGE_JOB_RESULT") {
+      (async () => {
+        const cfg = await getConfig();
+        const stored = await chrome.storage.local.get(["activeJobMeta"]);
+        const meta = stored.activeJobMeta || {};
+        const ok = Boolean(msg.ok);
+        await appendActivity(meta.service || "ai", meta.promptLen || 0, ok ? "OK" : "ERR");
+        await setSessionState({ activeJobId: "" });
+        await setBadge("ON", "#16a34a");
+        await postResult(cfg, {
+          job_id: String(msg.job_id || meta.job_id || ""),
+          ok,
+          response_text: String(msg.response_text || ""),
+          error: String(msg.error || ""),
+        });
+        sendResponse({ ok: true });
+      })();
+      return true;
+    }
+
+    return false;
+  });
+}
+
+if (typeof globalThis !== "undefined") {
+  globalThis.__TIERFORGE_BG_TEST__ = {
+    isBlockedAuthOrCaptchaUrl,
+    executeJob,
+    findOrOpenServiceTab,
+    connectWebSocket,
+    heartbeatTick,
+  };
+}
+
+if (typeof chrome !== "undefined" && chrome.alarms && !globalThis.__TIERFORGE_TEST_MODE__) {
   ensurePollAlarm();
-  heartbeatTick();
-});
-
-chrome.runtime.onStartup.addListener(() => {
-  ensurePollAlarm();
-  heartbeatTick();
-});
-
-chrome.alarms.onAlarm.addListener((alarm) => {
-  if (alarm.name === "tierforge_poll") {
-    heartbeatTick();
-  }
-});
-
-// Ensure alarm is registered whenever MV3 service worker wakes up
-ensurePollAlarm();
-heartbeatTick();
-
-// High-frequency local loop while service worker is awake (every 2s)
-setInterval(() => {
-  heartbeatTick();
-}, 2000);
-
-chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
-  if (msg && msg.type === "TIERFORGE_PING_NOW") {
-    heartbeatTick().then(() => sendResponse({ ok: true }));
-    return true;
-  }
-  return false;
-});
+  connectWebSocket();
+}

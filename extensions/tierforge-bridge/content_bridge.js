@@ -1,8 +1,25 @@
-// TierForge AI Bridge — Content Script Adapter (Gemini Web, ChatGPT, Claude Web)
+// TierForge AI Bridge v2 — Content Script Adapter (Gemini Web, ChatGPT, Claude Web)
+// - 2-tier modern input injection: ClipboardEvent("paste") via DataTransfer -> InputEvent / native value setter.
+// - Thinking-Mode safe MutationObserver state machine (waits for Stop button removal, thinking end, and >= 1.6s stability).
+// - Instant ACK on TIERFORGE_START_JOB + 15s TIERFORGE_JOB_PROGRESS keepalives + async TIERFORGE_JOB_RESULT.
+
 if (!window.__TIERFORGE_BRIDGE_LOADED__) {
   window.__TIERFORGE_BRIDGE_LOADED__ = true;
 
   const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+  const STOP_BUTTON_SELECTORS = [
+    'button[aria-label*="Stop"]',
+    'button[aria-label*="Dừng"]',
+    '[data-testid="stop-button"]',
+    '.stop-generating-button',
+  ];
+
+  const THINKING_SELECTORS = [
+    '.thinking-process',
+    'model-thoughts',
+    '[data-testid="thought-container"]',
+  ];
 
   function detectAuthOrCaptchaBlock() {
     const href = String(window.location.href || "").toLowerCase();
@@ -26,6 +43,45 @@ if (!window.__TIERFORGE_BRIDGE_LOADED__) {
       return "LOGIN_OR_CAPTCHA_REQUIRED: Human verification / CAPTCHA detected. Complete it manually in the browser tab.";
     }
     return "";
+  }
+
+  function isElementVisible(el) {
+    if (!el) return false;
+    if (el.hidden) return false;
+    if (el.getAttribute && el.getAttribute("aria-hidden") === "true") return false;
+    if (el.style && (el.style.display === "none" || el.style.visibility === "hidden")) return false;
+    return true;
+  }
+
+  function isStopButtonPresent() {
+    for (const sel of STOP_BUTTON_SELECTORS) {
+      const el = document.querySelector(sel);
+      if (el && isElementVisible(el)) return true;
+    }
+    return false;
+  }
+
+  function isThinkingRunning() {
+    for (const sel of THINKING_SELECTORS) {
+      const nodes = document.querySelectorAll(sel);
+      for (const el of nodes) {
+        if (!isElementVisible(el)) continue;
+        const busy = String((el.getAttribute && el.getAttribute("aria-busy")) || "").toLowerCase();
+        const state = String((el.getAttribute && el.getAttribute("data-state")) || "").toLowerCase();
+        const cls = String(el.className || "").toLowerCase();
+        if (
+          busy === "true" ||
+          state === "streaming" ||
+          state === "running" ||
+          cls.includes("thinking-active") ||
+          cls.includes("is-thinking") ||
+          cls.includes("streaming")
+        ) {
+          return true;
+        }
+      }
+    }
+    return false;
   }
 
   function findInputEl(service) {
@@ -60,7 +116,7 @@ if (!window.__TIERFORGE_BRIDGE_LOADED__) {
       if (block) return { el: null, blockError: block };
       const el = findInputEl(service);
       if (el) return { el, blockError: "" };
-      await sleep(400);
+      await sleep(300);
     }
     return { el: null, blockError: "" };
   }
@@ -89,25 +145,87 @@ if (!window.__TIERFORGE_BRIDGE_LOADED__) {
     return null;
   }
 
-  function setEditorText(input, prompt) {
-    input.focus();
+  function readEditorValue(input) {
     if (input.tagName === "TEXTAREA" || input.tagName === "INPUT") {
-      input.value = prompt;
-      input.dispatchEvent(new Event("input", { bubbles: true }));
+      return String(input.value || "");
+    }
+    return String(input.innerText || input.textContent || "");
+  }
+
+  function setNativeInputValue(el, value) {
+    const proto = el.tagName === "TEXTAREA"
+      ? (typeof HTMLTextAreaElement !== "undefined" ? HTMLTextAreaElement.prototype : null)
+      : (typeof HTMLInputElement !== "undefined" ? HTMLInputElement.prototype : null);
+    const desc = proto ? Object.getOwnPropertyDescriptor(proto, "value") : null;
+    if (desc && typeof desc.set === "function") {
+      desc.set.call(el, value);
+    } else {
+      el.value = value;
+    }
+  }
+
+  function setEditorText(input, prompt) {
+    if (typeof input.focus === "function") input.focus();
+
+    if (input.tagName === "TEXTAREA" || input.tagName === "INPUT") {
+      setNativeInputValue(input, prompt);
+      if (typeof InputEvent !== "undefined") {
+        input.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: prompt }));
+      } else {
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      input.dispatchEvent(new Event("change", { bubbles: true }));
       return;
     }
-    // Native execCommand updates Quill (Gemini) and ProseMirror (ChatGPT/Claude) internal state reliably
-    let inserted = false;
+
+    // Tier 1: Modern ClipboardEvent("paste") with DataTransfer (works cleanly on React / Quill / ProseMirror)
     try {
-      document.execCommand("selectAll", false, null);
-      inserted = document.execCommand("insertText", false, prompt);
+      if (typeof DataTransfer !== "undefined" && typeof ClipboardEvent !== "undefined") {
+        const dt = new DataTransfer();
+        dt.setData("text/plain", prompt);
+        const pasteEv = new ClipboardEvent("paste", {
+          bubbles: true,
+          cancelable: true,
+          clipboardData: dt,
+        });
+        input.dispatchEvent(pasteEv);
+      }
     } catch (_err) {
-      inserted = false;
+      // Fall through to Tier 2
     }
-    if (!inserted || !String(input.innerText || "").trim()) {
-      input.innerText = prompt;
-      input.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: prompt }));
+
+    // Tier 2 fallback: if editor text is still empty, write text directly & emit InputEvent("insertText")
+    if (!readEditorValue(input).trim()) {
+      if ("innerText" in input) {
+        input.innerText = prompt;
+      } else {
+        input.textContent = prompt;
+      }
+      if (typeof InputEvent !== "undefined") {
+        input.dispatchEvent(new InputEvent("input", { bubbles: true, inputType: "insertText", data: prompt }));
+      } else {
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+      }
     }
+  }
+
+  function extractCleanAnswerText(node) {
+    if (!node) return "";
+    if (typeof node.cloneNode === "function") {
+      const clone = node.cloneNode(true);
+      if (clone && typeof clone.querySelectorAll === "function") {
+        for (const sel of THINKING_SELECTORS) {
+          const thoughtNodes = clone.querySelectorAll(sel);
+          for (const tn of thoughtNodes) {
+            if (tn && tn.parentNode && typeof tn.parentNode.removeChild === "function") {
+              tn.parentNode.removeChild(tn);
+            }
+          }
+        }
+      }
+      return String((clone && (clone.innerText || clone.textContent)) || "").trim();
+    }
+    return String(node.innerText || node.textContent || "").trim();
   }
 
   function readLatestResponseText(service) {
@@ -120,31 +238,116 @@ if (!window.__TIERFORGE_BRIDGE_LOADED__) {
     for (const sel of list) {
       const nodes = document.querySelectorAll(sel);
       if (nodes.length > 0) {
-        return (nodes[nodes.length - 1].innerText || "").trim();
+        for (let i = nodes.length - 1; i >= 0; i -= 1) {
+          const txt = extractCleanAnswerText(nodes[i]);
+          if (txt) return txt;
+        }
       }
     }
     return "";
   }
 
-  async function runPromptInDom(service, prompt) {
-    const { el: input, blockError } = await waitForInputEl(service, 12000);
+  async function waitForStableCompletion(service, beforeText, options = {}) {
+    const timeoutMs = Number(options.timeoutMs || 180000);
+    const stableMs = Number(options.stableMs || 1600);
+    const pollMs = Number(options.pollMs || 250);
+    const deadline = Date.now() + timeoutMs;
+
+    let lastText = beforeText;
+    let stableSince = 0;
+
+    return await new Promise((resolve) => {
+      let settled = false;
+      let observer = null;
+      let timerId = null;
+
+      const finish = (result) => {
+        if (settled) return;
+        settled = true;
+        if (observer && typeof observer.disconnect === "function") observer.disconnect();
+        if (timerId) clearInterval(timerId);
+        resolve(result);
+      };
+
+      const check = () => {
+        if (settled) return;
+        const now = Date.now();
+        const midBlock = detectAuthOrCaptchaBlock();
+        if (midBlock) {
+          finish({ ok: false, error: midBlock });
+          return;
+        }
+
+        const stopPresent = isStopButtonPresent();
+        const thinkingNow = isThinkingRunning();
+        const cur = readLatestResponseText(service);
+
+        if (cur !== lastText) {
+          lastText = cur;
+          stableSince = 0;
+        }
+
+        const hasNewAnswer = Boolean(cur && cur !== beforeText);
+
+        // Must satisfy ALL 3 conditions simultaneously:
+        // (1) Stop button absent, (2) Thinking block not running, (3) Answer text stable >= stableMs.
+        if (!stopPresent && !thinkingNow && hasNewAnswer) {
+          if (!stableSince) {
+            stableSince = now;
+          } else if (now - stableSince >= stableMs) {
+            finish({ ok: true, response_text: cur });
+            return;
+          }
+        } else {
+          stableSince = 0;
+        }
+
+        if (now >= deadline) {
+          if (lastText && lastText !== beforeText && !stopPresent && !thinkingNow) {
+            finish({ ok: true, response_text: lastText });
+          } else {
+            finish({ ok: false, error: `Timed out waiting for Web AI response (${Math.round(timeoutMs / 1000)}s).` });
+          }
+        }
+      };
+
+      if (typeof MutationObserver !== "undefined" && document.body) {
+        try {
+          observer = new MutationObserver(() => check());
+          observer.observe(document.body, {
+            childList: true,
+            subtree: true,
+            characterData: true,
+            attributes: true,
+          });
+        } catch (_err) {
+          observer = null;
+        }
+      }
+
+      timerId = setInterval(check, pollMs);
+      check();
+    });
+  }
+
+  async function runPromptInDom(service, prompt, options = {}) {
+    const { el: input, blockError } = await waitForInputEl(service, Number(options.inputTimeoutMs || 12000));
     if (blockError) {
       return { ok: false, error: blockError };
     }
     if (!input) {
-      return { ok: false, error: `Input box not found on ${service} tab after 12s (verify tab is open & signed in).` };
+      return { ok: false, error: `Input box not found on ${service} tab (verify tab is open & signed in).` };
     }
 
     const beforeText = readLatestResponseText(service);
     setEditorText(input, prompt);
 
-    // Wait up to 2.5s for Send button to enable after editor state sync
     let btn = null;
-    const btnDeadline = Date.now() + 2500;
+    const btnDeadline = Date.now() + Number(options.sendTimeoutMs || 2500);
     while (Date.now() < btnDeadline) {
       btn = findSendButton(service);
       if (btn) break;
-      await sleep(200);
+      await sleep(150);
     }
     if (btn) {
       btn.click();
@@ -152,42 +355,78 @@ if (!window.__TIERFORGE_BRIDGE_LOADED__) {
       input.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", bubbles: true }));
     }
 
-    // Wait for response text to appear and stabilize for ~2.4s (up to 90s)
-    const deadline = Date.now() + 90000;
-    let lastText = beforeText;
-    let stableCount = 0;
-
-    while (Date.now() < deadline) {
-      await sleep(800);
-      const midBlock = detectAuthOrCaptchaBlock();
-      if (midBlock) {
-        return { ok: false, error: midBlock };
-      }
-      const cur = readLatestResponseText(service);
-      if (cur && cur !== beforeText) {
-        if (cur === lastText) {
-          stableCount += 1;
-          if (stableCount >= 3) {
-            return { ok: true, response_text: cur };
-          }
-        } else {
-          lastText = cur;
-          stableCount = 0;
-        }
-      }
-    }
-
-    if (lastText && lastText !== beforeText) {
-      return { ok: true, response_text: lastText };
-    }
-    return { ok: false, error: "Timed out waiting for Web AI response (90s)." };
+    return await waitForStableCompletion(service, beforeText, options);
   }
 
-  chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
-    if (msg && msg.type === "TIERFORGE_RUN_PROMPT") {
-      runPromptInDom(msg.service || "gemini", msg.prompt || "").then(sendResponse);
-      return true;
-    }
-    return false;
-  });
+  function startAsyncJob(jobId, service, prompt, timeoutMs) {
+    const progressTimer = setInterval(() => {
+      try {
+        chrome.runtime.sendMessage({
+          type: "TIERFORGE_JOB_PROGRESS",
+          job_id: jobId,
+          stage: isThinkingRunning() ? "thinking" : "streaming",
+        });
+      } catch (_err) {
+        // ignore
+      }
+    }, 15000);
+
+    runPromptInDom(service, prompt, { timeoutMs })
+      .then((res) => {
+        clearInterval(progressTimer);
+        chrome.runtime.sendMessage({
+          type: "TIERFORGE_JOB_RESULT",
+          job_id: jobId,
+          ok: Boolean(res && res.ok),
+          response_text: (res && res.response_text) || "",
+          error: (res && res.error) || "",
+        });
+      })
+      .catch((err) => {
+        clearInterval(progressTimer);
+        chrome.runtime.sendMessage({
+          type: "TIERFORGE_JOB_RESULT",
+          job_id: jobId,
+          ok: false,
+          response_text: "",
+          error: String(err && err.message ? err.message : err),
+        });
+      });
+  }
+
+  if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.onMessage) {
+    chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
+      if (!msg || typeof msg !== "object") return false;
+
+      if (msg.type === "TIERFORGE_START_JOB") {
+        // Instant ACK (<50ms) prevents MV3 "The message port closed" timeouts on long thinking responses.
+        const jobId = String(msg.job_id || "");
+        const svc = String(msg.service || "gemini");
+        const prompt = String(msg.prompt || "");
+        const timeoutMs = Number(msg.timeout_ms || 180000);
+        sendResponse({ accepted: true, job_id: jobId });
+        startAsyncJob(jobId, svc, prompt, timeoutMs);
+        return false;
+      }
+
+      if (msg.type === "TIERFORGE_RUN_PROMPT") {
+        runPromptInDom(msg.service || "gemini", msg.prompt || "", {
+          timeoutMs: Number(msg.timeout_ms || 180000),
+        }).then(sendResponse);
+        return true;
+      }
+
+      return false;
+    });
+  }
+
+  window.__TIERFORGE_CONTENT_API__ = {
+    detectAuthOrCaptchaBlock,
+    isStopButtonPresent,
+    isThinkingRunning,
+    setEditorText,
+    readLatestResponseText,
+    waitForStableCompletion,
+    runPromptInDom,
+  };
 }

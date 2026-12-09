@@ -25,6 +25,7 @@ from core.cdp_bridge import (  # noqa: E402
     get_default_profile_dir,
     launch_managed_browser,
     resolve_cdp_url,
+    run_tier1_cdp,
 )
 
 
@@ -41,6 +42,17 @@ def main() -> None:
     p_login = sub.add_parser("login", help="Launch dedicated worker profile once for one-time account login")
     p_login.add_argument("--service", default="gemini", choices=["gemini", "flow", "chatgpt", "claude"])
     p_login.add_argument("--browser", default=None, help="Preferred browser (chrome, coccoc, edge, brave)")
+    p_login.add_argument(
+        "--with-cdp",
+        action="store_true",
+        help="Keep CDP enabled during login (default uses clean login_mode=True with zero automation flags)",
+    )
+
+    p_ask = sub.add_parser("ask", help="Send a prompt directly to a live CDP tab via pure stdlib WebSocket")
+    p_ask.add_argument("--service", default="gemini", choices=["gemini", "flow", "chatgpt", "claude"])
+    p_ask.add_argument("--prompt", required=True)
+    p_ask.add_argument("--port", type=int, default=None)
+    p_ask.add_argument("--timeout", type=float, default=180.0)
 
     args = parser.parse_args()
 
@@ -65,20 +77,37 @@ def main() -> None:
         return
 
     if args.cmd == "login":
-        ep = launch_managed_browser(service=args.service, preferred_browser=args.browser, headless=False)
+        clean_login = not bool(args.with_cdp)
+        ep = launch_managed_browser(
+            service=args.service,
+            preferred_browser=args.browser,
+            headless=False,
+            login_mode=clean_login,
+        )
         print(
             json.dumps(
                 {
                     "status": "browser_opened_for_login",
                     "browser": ep.browser,
+                    "login_mode": clean_login,
                     "cdp_url": ep.url,
                     "profile_dir": str(get_default_profile_dir()),
-                    "note": "Log in once in the opened window. Future TierForge runs will attach automatically.",
+                    "note": "Sign in once using a dedicated working account, close the window, then run `ensure`.",
                 },
                 indent=2,
                 ensure_ascii=False,
             )
         )
+        return
+
+    if args.cmd == "ask":
+        text = run_tier1_cdp(
+            args.prompt,
+            service=args.service,
+            port=args.port,
+            timeout_sec=args.timeout,
+        )
+        print(json.dumps({"ok": True, "service": args.service, "response_text": text}, indent=2, ensure_ascii=False))
 
 
 if __name__ == "__main__":

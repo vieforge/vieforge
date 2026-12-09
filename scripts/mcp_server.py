@@ -28,12 +28,14 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from core.agent_log_scanner import scan_local_agent_usage
+from core.cdp_bridge import discover_cdp_endpoints, run_tier1_cdp
 from core.cost_tracker import CostTracker
 from core.error_memory import ErrorMemory
+from core.extension_bridge import ExtensionBridgeClient
 from core.fault_locator import locate_fault
 from core.impact_guard import assess_impact
 from core.llm_router import LLMRouter
-from core.output_trimmer import compact_job_summary, trim_output
+from core.output_trimmer import compact_job_summary, redact_secrets_text, trim_output
 from core.paths import default_data_dir
 from core.policy_guard import PolicyGuard
 from core.repair_loop import RepairLoopManager
@@ -437,6 +439,103 @@ def tool_workspace_guard(
     )
 
 
+def tool_ask_web_ai(
+    prompt: str,
+    service: str = "gemini",
+    mode: str = "auto",
+    timeout_sec: float = 120.0,
+) -> str:
+    """Send a redacted prompt to a local Web AI tab via Extension Bridge or Direct CDP (127.0.0.1 only)."""
+    raw_prompt = (prompt or "").strip()
+    if not raw_prompt:
+        return compact_job_summary({"ok": False, "error": "empty_prompt"})
+
+    clean_prompt, redacted_count = redact_secrets_text(raw_prompt)
+    selected_mode = (mode or "auto").strip().lower()
+    svc = (service or "gemini").strip().lower()
+    timeout = max(5.0, float(timeout_sec))
+
+    if selected_mode not in ("auto", "extension", "cdp"):
+        return compact_job_summary(
+            {"ok": False, "error": f"invalid_mode: {mode!r}. Use 'auto', 'extension', or 'cdp'."}
+        )
+
+    if selected_mode in ("auto", "extension"):
+        client = ExtensionBridgeClient()
+        ext_ready = selected_mode == "extension" or client.is_ready(timeout=0.8)
+        if ext_ready:
+            try:
+                text = client.dispatch_prompt(
+                    clean_prompt,
+                    service=svc,
+                    timeout_sec=timeout,
+                    redact_secrets=False,
+                )
+                return compact_job_summary(
+                    {
+                        "ok": True,
+                        "transport": "extension_bridge",
+                        "service": svc,
+                        "secrets_redacted": redacted_count,
+                        "response_text": text,
+                    }
+                )
+            except Exception as exc:
+                if selected_mode == "extension":
+                    return compact_job_summary(
+                        {
+                            "ok": False,
+                            "transport": "extension_bridge",
+                            "service": svc,
+                            "secrets_redacted": redacted_count,
+                            "error": str(exc),
+                        }
+                    )
+
+    if selected_mode in ("auto", "cdp"):
+        live_eps = discover_cdp_endpoints(timeout=0.8) if selected_mode == "auto" else []
+        if selected_mode == "cdp" or live_eps:
+            try:
+                text = run_tier1_cdp(
+                    clean_prompt,
+                    service=svc,
+                    timeout_sec=timeout,
+                    redact_secrets=False,
+                )
+                return compact_job_summary(
+                    {
+                        "ok": True,
+                        "transport": "direct_cdp",
+                        "service": svc,
+                        "secrets_redacted": redacted_count,
+                        "response_text": text,
+                    }
+                )
+            except Exception as exc:
+                return compact_job_summary(
+                    {
+                        "ok": False,
+                        "transport": "direct_cdp",
+                        "service": svc,
+                        "secrets_redacted": redacted_count,
+                        "error": str(exc),
+                    }
+                )
+
+    return compact_job_summary(
+        {
+            "ok": False,
+            "error": "no_browser_bridge_connected",
+            "service": svc,
+            "secrets_redacted": redacted_count,
+            "hint": (
+                "Start the Extension Bridge (`vieforge bridge serve`) or launch an isolated CDP browser "
+                "(`python scripts/browser_bridge.py login --service gemini`)."
+            ),
+        }
+    )
+
+
 def _load_panel_html() -> str:
     for candidate in (PANEL_HTML_PATH, PANEL_BUNDLED_HTML_PATH):
         if candidate.is_file():
@@ -696,6 +795,7 @@ def build_mcp_server() -> Any:
     mcp.tool(name="get_job_summary")(tool_get_job_summary)
     mcp.tool(name="diagnose_and_locate")(tool_diagnose_and_locate)
     mcp.tool(name="workspace_guard")(tool_workspace_guard)
+    mcp.tool(name="ask_web_ai")(tool_ask_web_ai)
 
     pane_meta = {
         "ui": {"resourceUri": PANEL_APP_URI},

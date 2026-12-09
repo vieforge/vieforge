@@ -286,10 +286,14 @@ def test_extension_bridge_services_tokens_pruning_and_pairing(tmp_path: Path) ->
     assert len(st2._jobs) == 2
     assert q1.job_id not in st2._jobs and q2.job_id in st2._jobs and q3.job_id in st2._jobs
 
-    # TOFU origin pairing & stale browser pruning + empty browser name fallback
+    # Multi-browser origin allowlist (cap=4) & stale browser pruning + empty browser name fallback
+    assert st.try_pair_origin("https://evil.example") == (False, "extension_origin_required")
     assert st.try_pair_origin("chrome-extension://aaa") == (True, "chrome-extension://aaa")
     assert st.try_pair_origin("chrome-extension://aaa") == (True, "chrome-extension://aaa")
-    assert st.try_pair_origin("chrome-extension://bbb") == (False, "already_paired_to_another_origin")
+    assert st.try_pair_origin("moz-extension://bbb") == (True, "moz-extension://bbb")
+    assert st.try_pair_origin("chrome-extension://ccc") == (True, "chrome-extension://ccc")
+    assert st.try_pair_origin("chrome-extension://ddd") == (True, "chrome-extension://ddd")
+    assert st.try_pair_origin("chrome-extension://eee") == (False, "already_paired_to_another_origin")
 
     st.register_heartbeat("fresh", "chrome", ["https://gemini.google.com/app"])
     st.register_heartbeat("anon", "", [])

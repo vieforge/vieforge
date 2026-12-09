@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "TierForge AI Bridge",
-  "version": "1.0.0",
-  "description": "Zero-CDP bridge connecting Chrome, Coc Coc, Edge, Brave, Opera, and Firefox to local TierForge Harness (Tier-1 Web AI).",
+  "version": "2.0.0",
+  "description": "Zero-CDP WebSocket + MV3 bridge connecting Chrome, Coc Coc, Edge, Brave, Opera, and Firefox to local TierForge Harness (Tier-1 Web AI).",
   "permissions": [
     "tabs",
     "scripting",
