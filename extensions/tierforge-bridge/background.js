@@ -114,17 +114,21 @@ async function listAiTabs() {
 
 async function waitForTabLoad(tabId, timeoutMs = 12000) {
   await new Promise((resolve) => {
-    const listener = (updatedId, info) => {
-      if (updatedId === tabId && info.status === "complete") {
-        chrome.tabs.onUpdated.removeListener(listener);
-        resolve();
-      }
-    };
-    chrome.tabs.onUpdated.addListener(listener);
-    setTimeout(() => {
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
       chrome.tabs.onUpdated.removeListener(listener);
       resolve();
-    }, timeoutMs);
+    };
+    const listener = (updatedId, info) => {
+      if (updatedId === tabId && info.status === "complete") {
+        finish();
+      }
+    };
+    const timer = setTimeout(finish, timeoutMs);
+    chrome.tabs.onUpdated.addListener(listener);
   });
 }
 

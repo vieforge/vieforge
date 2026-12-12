@@ -17,6 +17,7 @@ Layer 2 — Zero-Touch Isolated Auto-Launch & Direct Stdlib CDP Execution (Chrom
 
 from __future__ import annotations
 
+import concurrent.futures
 import contextlib
 import ctypes
 import json
@@ -364,6 +365,12 @@ def _fetch_cdp_targets(port: int, timeout: float = 1.5) -> Optional[list[dict[st
 
 def _probe_cdp_tabs(port: int, timeout: float = 1.5) -> Optional[list[str]]:
     """Query `http://127.0.0.1:<port>/json/list` and return open page URLs, or None if unreachable."""
+    # Fast localhost TCP pre-check avoids long Windows 2s connect stalls on closed ports.
+    try:
+        with socket.create_connection(("127.0.0.1", port), timeout=min(timeout, 0.25)):
+            pass
+    except OSError:
+        return None
     targets = _fetch_cdp_targets(port, timeout=timeout)
     if targets is None:
         return None
@@ -425,8 +432,12 @@ def discover_cdp_endpoints(
             candidates.append(p)
 
     live: list[CDPEndpoint] = []
-    for p in candidates:
-        tabs = _probe_cdp_tabs(p, timeout=timeout)
+    if not candidates:
+        return live
+    max_workers = min(8, len(candidates))
+    with concurrent.futures.ThreadPoolExecutor(max_workers=max_workers) as pool:
+        results = list(pool.map(lambda p: (p, _probe_cdp_tabs(p, timeout=timeout)), candidates))
+    for p, tabs in results:
         if tabs is not None:
             live.append(CDPEndpoint(port=p, url=f"http://127.0.0.1:{p}", tabs=tabs))
     return live
