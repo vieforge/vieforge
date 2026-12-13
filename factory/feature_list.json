@@ -1,0 +1,90 @@
+{
+  "schema_version": "2.0",
+  "project": "vieforge",
+  "updated_at_utc": "2026-12-13T05:30:00+00:00",
+  "rule": "Rolling-Wave 10/10: focus only on 1-6 active vertical slices per batch; each pass locks behavior with real code + automated tests; run a 20% garden/refactor pass every 4-5 completed slices.",
+  "active_batch": {
+    "batch_id": "BATCH_2026_12_HARDENING",
+    "zoom_level": "10/10",
+    "max_active_pending": 6,
+    "completed_since_last_refactor": 0,
+    "last_refactor_at_utc": "2026-12-13T05:30:00+00:00"
+  },
+  "horizon_backlog": [
+    {
+      "horizon": "v1_0_0_stability_7_10",
+      "summary": "Promote PyPI classifier to Production/Stable after community soak feedback and expand pure-Python open-format log scanner adapters."
+    }
+  ],
+  "forbidden_early_scope": [
+    "non-stdlib core dependencies",
+    "OS registry or network mutation",
+    "AGPL or BUSL license vendoring",
+    "private operational telemetry in public repo"
+  ],
+  "features": [
+    {
+      "id": "F001",
+      "title": "3-Tier Core Engine, SQLite WAL StateDB, Budget Guard & Cross-OS Lock (v0.8.0)",
+      "status": "passing",
+      "batch": "BATCH_2026_11_CORE",
+      "verification_cmd": "python scripts/pre_push_check.py",
+      "evidence_path": "tests/test_tierforge_core.py",
+      "notes": "100% Python stdlib core with >=80% coverage, verified across Linux/macOS/Windows CI."
+    },
+    {
+      "id": "F002",
+      "title": "MCP Schema Pinning, SBOM/License Audit & Token Savings CLI (v0.9.0)",
+      "status": "passing",
+      "batch": "BATCH_2026_12_RELEASE",
+      "verification_cmd": "python -m core.license_audit",
+      "evidence_path": "tests/test_security_and_sbom.py",
+      "notes": "Published on PyPI (vieforge==0.9.0) with 1,039-token session overhead (19.6x reduction)."
+    },
+    {
+      "id": "F003",
+      "title": "VieForge Browser Bridge v2 (Stdlib RFC 6455 WS + Direct CDP + MV3 Extension)",
+      "status": "passing",
+      "batch": "BATCH_2026_12_BRIDGE_V2",
+      "verification_cmd": "pytest tests/test_browser_bridge_v2.py -q",
+      "evidence_path": "tests/test_browser_bridge_v2.py",
+      "notes": "10/10 counter-proof tests green; waitForTabLoad clearTimeout leak fixed; 7/7 GitHub CI jobs green."
+    },
+    {
+      "id": "F004",
+      "title": "Parallel Stdlib Test Sharding in Step Auditor (<20s Full Auto-QA Gate)",
+      "status": "passing",
+      "batch": "BATCH_2026_12_HARDENING",
+      "verification_cmd": "python scripts/audit_step.py --step auto_qa_gate",
+      "evidence_path": "core/step_auditor.py",
+      "notes": "Shards full pytest suite across CPU workers using stdlib ThreadPoolExecutor without skipping any test; cuts wall time from ~54s to ~14s."
+    },
+    {
+      "id": "F005",
+      "title": "Clean-Room MIT Factory Pack & Anti-xfail Test Hygiene Fitness Gate",
+      "status": "passing",
+      "batch": "BATCH_2026_12_HARDENING",
+      "verification_cmd": "pytest tests/test_gold_standard_factory_gates.py -q",
+      "evidence_path": "tests/test_gold_standard_factory_gates.py",
+      "notes": "Locks AGENTS.md <=60L, clean-room factory contracts, and AST anti-xfail enforcement inside scripts/pre_push_check.py."
+    },
+    {
+      "id": "F006",
+      "title": "v1.0.0 Production/Stable PyPI Classifier & Changelog Polish",
+      "status": "pending",
+      "batch": "BATCH_2026_12_HARDENING",
+      "verification_cmd": "python scripts/pre_push_check.py",
+      "evidence_path": "pyproject.toml",
+      "notes": "Promote package maturity metadata after community soak period while preserving CLI backwards-compatibility."
+    },
+    {
+      "id": "F007",
+      "title": "Additional Open-Format Coding Assistant Log Adapters",
+      "status": "pending",
+      "batch": "BATCH_2026_12_HARDENING",
+      "verification_cmd": "pytest -q",
+      "evidence_path": "core/savings_tracker.py",
+      "notes": "Add pure-Python JSONL parsers for additional open log formats without introducing extra runtime packages."
+    }
+  ]
+}

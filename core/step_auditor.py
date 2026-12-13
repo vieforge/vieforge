@@ -28,6 +28,7 @@ Separates quality evaluation into two strict axes:
 from __future__ import annotations
 
 import ast
+import concurrent.futures
 import json
 import math
 import os
@@ -208,32 +209,61 @@ def _check_cross_platform_portability(project_root: Path) -> list[str]:
     return issues
 
 
-def _run_pytest_summary(project_root: Path, python_exe: Optional[str] = None) -> tuple[int, int]:
-    """Run pytest on `project_root/tests` and return (passed, total)."""
-    tests_dir = project_root / "tests"
-    if not tests_dir.exists() or not list(tests_dir.glob("test_*.py")):
-        return 0, 0
-    py = python_exe or sys.executable
-    env = dict(**os.environ)
-    env["PYTHONPATH"] = str(project_root)
-    proc = subprocess.run(
-        [py, "-m", "pytest", str(tests_dir), "-o", "addopts=", "--tb=no"],
-        cwd=str(project_root),
-        env=env,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="ignore",
-        timeout=240,
-    )
-    out = (proc.stdout or "") + "\n" + (proc.stderr or "")
+def _parse_pytest_counts(out: str, returncode: int) -> tuple[int, int]:
     m_pass = re.search(r"(\d+)\s+passed", out)
     m_fail = re.search(r"(\d+)\s+failed", out)
     m_err = re.search(r"(\d+)\s+error", out)
     passed = int(m_pass.group(1)) if m_pass else 0
     failed = int(m_fail.group(1)) if m_fail else 0
     errors = int(m_err.group(1)) if m_err else 0
+    if returncode != 0 and failed == 0 and errors == 0:
+        errors = 1
     return passed, passed + failed + errors
+
+
+def _run_pytest_summary(project_root: Path, python_exe: Optional[str] = None) -> tuple[int, int]:
+    """Run pytest on `project_root/tests` (sharded across CPU cores using pure stdlib) and return (passed, total)."""
+    tests_dir = project_root / "tests"
+    if not tests_dir.exists():
+        return 0, 0
+    test_files = sorted(tests_dir.glob("test_*.py"))
+    if not test_files:
+        return 0, 0
+
+    py = python_exe or sys.executable
+    env = dict(**os.environ)
+    env["PYTHONPATH"] = str(project_root)
+
+    def _run_batch(targets: list[str]) -> tuple[int, int]:
+        proc = subprocess.run(
+            [py, "-m", "pytest", *targets, "-o", "addopts=", "--tb=no", "-q"],
+            cwd=str(project_root),
+            env=env,
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="ignore",
+            timeout=240,
+        )
+        out = (proc.stdout or "") + "\n" + (proc.stderr or "")
+        return _parse_pytest_counts(out, proc.returncode)
+
+    cpu_cores = os.cpu_count() or 1
+    workers = min(6, len(test_files), max(1, cpu_cores // 2))
+    if len(test_files) < 4 or workers <= 1:
+        return _run_batch([str(tests_dir)])
+
+    by_size = sorted(test_files, key=lambda p: p.stat().st_size, reverse=True)
+    shards: list[list[str]] = [[] for _ in range(workers)]
+    for idx, tf in enumerate(by_size):
+        shards[idx % workers].append(str(tf))
+    non_empty = [s for s in shards if s]
+
+    with concurrent.futures.ThreadPoolExecutor(max_workers=len(non_empty)) as pool:
+        results = list(pool.map(_run_batch, non_empty))
+    total_passed = sum(p for p, _ in results)
+    total_all = sum(t for _, t in results)
+    return total_passed, total_all
 
 
 def _measure_session_overhead(project_root: Path) -> int:

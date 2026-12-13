@@ -8,6 +8,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import concurrent.futures
 import json
 import sys
 from pathlib import Path
@@ -26,9 +27,11 @@ def main() -> None:
     parser.add_argument("--no-pytest", action="store_true", help="Skip running pytest inside telemetry")
     args = parser.parse_args()
 
-    res = export_step_3judge_audit(ROOT, args.step, run_tests=not args.no_pytest)
     router = ThreeTierRouter()
-    res["three_tier_health"] = router.health_snapshot()
+    with concurrent.futures.ThreadPoolExecutor(max_workers=1) as pool:
+        health_fut = pool.submit(router.health_snapshot)
+        res = export_step_3judge_audit(ROOT, args.step, run_tests=not args.no_pytest)
+        res["three_tier_health"] = health_fut.result()
     print(json.dumps(res, indent=2, ensure_ascii=False))
     if not res["telemetry"]["passed"]:
         sys.exit(1)

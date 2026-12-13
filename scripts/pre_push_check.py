@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Mandatory Pre-Push Verification Gate for VieForge (100% Python stdlib, $0).
 
-Ensures EVERY push or release passes all 5 Tier-A quality gates locally before touching GitHub:
+Ensures EVERY push or release passes all 6 Tier-A quality gates locally before touching GitHub:
   1. Ruff lint + Bandit security rules (`ruff check .`)
   2. Static type check (`mypy core/`)
   3. Clean-Room MIT License Audit (`python -m core.license_audit`)
   4. Full unit + property test suite with core coverage gate (`pytest --cov=core --cov-fail-under=80`)
   5. 2-Axis Cross-OS Verification (`verify_cross_os.py run --no-pytest`: Core Contracts,
      `session_overhead <= 1500`, clean wheel install E2E, real multi-process OS lock)
+  6. Zero-Illusion Test Hygiene AST Audit (blocks assertionless tests, `time.sleep()`,
+     silent `except Exception: pass`, and unapproved `xfail`)
 
 Can be invoked manually (`python scripts/pre_push_check.py`) or wired into `.git/hooks/pre-push`
 via `python scripts/pre_push_check.py --install-hook`.
@@ -30,8 +32,16 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
+def _is_xfail_decorator(dec: ast.expr) -> bool:
+    """Return True if decorator is `@pytest.mark.xfail`, `@mark.xfail`, or `@xfail` (with or without args)."""
+    target = dec.func if isinstance(dec, ast.Call) else dec
+    if isinstance(target, ast.Attribute) and target.attr == "xfail":
+        return True
+    return isinstance(target, ast.Name) and target.id == "xfail"
+
+
 def check_test_hygiene(tests_dir: Path) -> list[str]:
-    """Zero-Illusion AST audit of test files (0-dep stdlib): block assertionless tests, sleep(), and silent excepts."""
+    """Zero-Illusion AST audit of test files (0-dep stdlib): block assertionless tests, sleep(), silent excepts, and xfail."""
     findings: list[str] = []
     if not tests_dir.is_dir():
         return findings
@@ -44,7 +54,15 @@ def check_test_hygiene(tests_dir: Path) -> list[str]:
             findings.append(f"{rel}:{exc.lineno} SyntaxError: {exc.msg}")
             continue
 
+        decorator_call_ids: set[int] = set()
         for node in ast.walk(tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+                for dec in node.decorator_list:
+                    if isinstance(dec, ast.Call):
+                        decorator_call_ids.add(id(dec))
+                    if _is_xfail_decorator(dec):
+                        findings.append(f"{rel}:{dec.lineno} UNAPPROVED_XFAIL: do not mask failing tests with xfail")
+
             if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and node.name.startswith("test_"):
                 has_real_check = False
                 for sub in ast.walk(node):
@@ -67,6 +85,16 @@ def check_test_hygiene(tests_dir: Path) -> list[str]:
                 and node.func.value.id == "time"
             ):
                 findings.append(f"{rel}:{node.lineno} HARDCODED_SLEEP: avoid time.sleep() in tests")
+
+            if (
+                isinstance(node, ast.Call)
+                and id(node) not in decorator_call_ids
+                and (
+                    (isinstance(node.func, ast.Attribute) and node.func.attr == "xfail")
+                    or (isinstance(node.func, ast.Name) and node.func.id == "xfail")
+                )
+            ):
+                findings.append(f"{rel}:{node.lineno} UNAPPROVED_XFAIL: do not call xfail() inside tests")
 
             if isinstance(node, ast.ExceptHandler):
                 is_broad = node.type is None or (isinstance(node.type, ast.Name) and node.type.id == "Exception")
