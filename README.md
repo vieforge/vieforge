@@ -62,6 +62,10 @@ flowchart LR
 ## 5-Minute Quickstart (`$0`, Zero Dependencies)
 
 ```bash
+# Option 0: 10-Second Zero-Install Try (via uvx / pipx — no global Python mutation)
+uvx vieforge bench                             # Run $0 reproducible token-savings benchmark
+uvx vieforge mcp-pin scan                      # Scan MCP tool schemas for poisoning / hidden Unicode
+
 # Option A: Install directly from PyPI (recommended)
 pip install vieforge
 vieforge setup
@@ -119,13 +123,21 @@ python scripts/benchmark_token_savings.py --live-ollama --model qwen3:8b --items
 | **Reality Check — Single-File CLI Coding** | Live `qwen3:8b` (`think=false`, `4K ctx`) | `4.3 s` (`69.3 tok/s`) | **`3/4` tests** *(misses edge case)* | **Do NOT replace Cloud for coding** |
 | **Reality Check — Heavy Agentic Context** | Live `qwen3:8b` (`18K ctx`, `8% CPU` spill) | `>5 min` (**drops to `19–20 tok/s`**) | Frequent logic/test failures | **Keep `>8K` coding tasks on Cloud** |
 
-### 2. Offline Harness Simulation (`$0`, 0.3s, Zero GPU Needed)
+### 2. 30-Second Self-Verification Benchmark (`$0`, Zero GPU Needed)
 
-Verify session overhead, `output_trimmer.py`, and SQLite WAL checkpoint accounting on any CPU-only machine (`ceil(chars / 4)` estimator; batch LLM calls mocked for offline repeatability):
+Run the standalone stdlib benchmark suite from the repository root with one command (real 10,000-line log trim latency, real 1,000-item SQLite WAL crash/resume, real synthetic secret redaction, plus transparent mocked-LLM batch math using `ceil(chars / 4)`):
+
+```bash
+python benchmarks/run_benchmarks.py
+```
+
+Or invoke the legacy simulation runner directly:
 
 ```bash
 python scripts/benchmark_token_savings.py
 ```
+
+*Demo & architecture notes:* [45-second faceless terminal demo script](docs/DEMO_SCRIPT_45S.md) | [5 Battle-Tested Principles](docs/FIVE_PRINCIPLES.md) | [benchmarks/README.md](benchmarks/README.md).
 
 | Harness Workload | Mode | Cloud-Only Tokens | VieForge Cloud Tokens | Factor | Saved |
 | :--- | :--- | ---: | ---: | ---: | ---: |
@@ -235,9 +247,10 @@ uv run python scripts/verify_cross_os.py run --step local_check --out data/os_re
 
 > **Local LLM Backends:** `LLMRouter` works natively with **Ollama** (`http://127.0.0.1:11434`, with `keep_alive=0` VRAM lease hygiene) and auto-detects **OpenAI-compatible** local servers (**LM Studio** `:1234/v1`, **llama.cpp** `:8080/v1`, **vLLM** `:8000/v1`) via `TIERFORGE_LLM_BASE_URL` / `TIERFORGE_LLM_API_STYLE=auto`.
 
-### Open-Core Roadmap & Enterprise Readiness
-- **MIT Core (Always Free & Open Source):** 3-Tier orchestration engine (`core/`), SQLite WAL checkpointing & response cache (`TIERFORGE_LLM_CACHE_DB`), Ollama/OpenAI-compat lease manager, clean-room output trimmer with automatic **secret redaction** (`redact_secrets=True`), OpenTelemetry `gen_ai.*` JSONL tracing (`emit_genai_span`), pluggable local RBAC/audit hook (`core/policy_guard.py`), non-root container (`Dockerfile` + `compose.yml`), MCP server (`mcp 2.x` & `1.x`), and multi-IDE skill installer.
-- **Pro / Enterprise Extensions (Commercial Add-ons):** Multi-node LAN/GPU worker pool, team-wide spend dashboards, approval webhooks, SAML/OIDC SSO & OPA policy packs. See [Enterprise & Commercialization Architecture](docs/ENTERPRISE_ARCHITECTURE.md).
+### Open-Core Boundary & Roadmap
+- **MIT Core (Always Free & Open Source — This Repository):** 3-Tier orchestration engine (`core/`, 100% Python `stdlib`, `dependencies = []`), SQLite WAL checkpointing & response cache (`TIERFORGE_LLM_CACHE_DB`), Ollama/OpenAI-compat lease manager, output trimmer with automatic **secret redaction** (`redact_secrets=True`), standalone [`benchmarks/`](benchmarks/README.md) suite, OpenTelemetry `gen_ai.*` JSONL tracing (`emit_genai_span`), pluggable local RBAC/audit hook (`core/policy_guard.py`), non-root container (`Dockerfile` + `compose.yml`), MCP server (`mcp 2.x` & `1.x`), multi-IDE skill installer, and [5 Battle-Tested Principles](docs/FIVE_PRINCIPLES.md).
+- **VieForge Operating Kit (`$79` Solo / `$199` Team — One-Time Purchase + 12 Months Updates, Closed-Source Add-On Outside `PUBLIC_MIT`):** Adds **VieQA** (extended multi-stage regression & release gate suite), **One-Way Door Brake** (policy-enforced approval gates for irreversible actions), and the **Clean-Room Commercial Cockpit** (4 One-Thing-at-a-Time UX pillars, decoupled `cockpit.config.json`, bilingual EN/VI, `< 500` lines/file). **No closed-source commercial code is mixed into this MIT repository** — only clean interface contracts & example schemas live here ([docs/OPEN_CORE_COCKPIT_CONTRACT.md](docs/OPEN_CORE_COCKPIT_CONTRACT.md), [config/cockpit.config.example.json](config/cockpit.config.example.json)).
+- **Enterprise (Self-Hosted / Air-Gapped):** Multi-node LAN/GPU worker pool, SAML/OIDC SSO, OPA policy packs, and dedicated SLA. See [Enterprise & Commercialization Architecture](docs/ENTERPRISE_ARCHITECTURE.md).
 
 See [LICENSE](LICENSE) and [LEGAL_AND_COMPLIANCE.md](LEGAL_AND_COMPLIANCE.md) for full licensing and compliance terms.
 - **Website:** [https://vieforge.dev](https://vieforge.dev)

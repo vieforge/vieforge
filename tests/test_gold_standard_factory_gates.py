@@ -14,6 +14,7 @@ from scripts.pre_push_check import check_test_hygiene
 REPO_ROOT = Path(__file__).resolve().parent.parent
 CJK_RE = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff]")
 WINDOWS_DRIVE_PATH_RE = re.compile(r"(?:^|[\s'\"`])[A-Za-z]:\\")
+UNIX_HOME_PATH_RE = re.compile(r"(?:^|[\s'\"`])/(?:Users|home)/[^\s'\"`]+")
 DONE_STATUSES = frozenset({"passing", "pass", "done", "completed"})
 
 
@@ -35,13 +36,19 @@ def test_clean_room_factory_pack_contracts_and_firewall() -> None:
     spec_path = REPO_ROOT / "factory" / "SPEC_1_PAGE.md"
     feature_path = REPO_ROOT / "factory" / "feature_list.json"
     check_path = REPO_ROOT / "factory" / "check.md"
+    proof_path = REPO_ROOT / "factory" / "PROOF_30S_LATEST.md"
 
-    for path in (spec_path, feature_path, check_path):
+    for path in (spec_path, feature_path, check_path, proof_path):
         assert path.is_file(), f"Missing clean-room factory contract: {path.relative_to(REPO_ROOT)}"
         raw = path.read_text(encoding="utf-8")
         assert raw.strip(), f"Factory contract must not be empty: {path.name}"
         assert not CJK_RE.search(raw), f"CJK bleed detected in {path.name}"
-        assert not WINDOWS_DRIVE_PATH_RE.search(raw), f"Private local path leaked into {path.name}"
+        assert not WINDOWS_DRIVE_PATH_RE.search(raw), f"Private Windows path leaked into {path.name}"
+        assert not UNIX_HOME_PATH_RE.search(raw), f"Private Unix home path leaked into {path.name}"
+
+    proof_raw = proof_path.read_text(encoding="utf-8")
+    assert "PASS" in proof_raw, "PROOF_30S_LATEST.md must record an explicit PASS verdict"
+    assert "100% MIT" in proof_raw, "PROOF_30S_LATEST.md must assert clean-room MIT posture"
 
     # Verify check.md first non-empty line starts with 'pass' or 'fail:'
     first_line = next((ln.strip() for ln in check_path.read_text(encoding="utf-8").splitlines() if ln.strip()), "")
@@ -127,3 +134,24 @@ def test_parse_pytest_counts_fail_closed() -> None:
     assert _parse_pytest_counts("5 passed, 1 error in 0.5s", 2) == (5, 6)
     # Non-zero exit code with unparseable output must fail closed (0 passed, 1 total)
     assert _parse_pytest_counts("INTERNALERROR> collection crashed", 3) == (0, 1)
+
+
+def test_feature_list_evidence_paths_and_doc_sync() -> None:
+    data = json.loads((REPO_ROOT / "factory" / "feature_list.json").read_text(encoding="utf-8"))
+    for feat in data.get("features", []):
+        ev = str(feat.get("evidence_path", "")).strip()
+        assert ev, f"Feature {feat.get('id')} missing evidence_path"
+        assert (REPO_ROOT / ev).exists(), f"Feature {feat.get('id')} broken evidence_path: {ev}"
+
+    demo_script = (REPO_ROOT / "docs" / "DEMO_SCRIPT_45S.md").read_text(encoding="utf-8")
+    assert "< 1 s" not in demo_script, "DEMO_SCRIPT_45S.md must state honest '< 2 s' runtime"
+    assert "< 2 s" in demo_script
+
+    gitignore = (REPO_ROOT / ".gitignore").read_text(encoding="utf-8").splitlines()
+    assert "reports/" in {ln.strip() for ln in gitignore}, ".gitignore must ignore reports/"
+
+    readme_ja = (REPO_ROOT / "README.ja.md").read_text(encoding="utf-8")
+    assert "Operating Kit" in readme_ja and "$79" in readme_ja and "$199" in readme_ja
+
+    website_html = (REPO_ROOT / "website" / "index.html").read_text(encoding="utf-8")
+    assert "Operating Kit" in website_html and "$79" in website_html and "$199" in website_html

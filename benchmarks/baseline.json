@@ -1,0 +1,97 @@
+{
+  "schema_version": "1.0",
+  "vieforge_version": "0.9.0",
+  "license": "MIT",
+  "core_dependencies": 0,
+  "wall_time_ms": 1374.7,
+  "break_even_note": "One-time session overhead is 1,039 tokens; breaks even after 1 noisy CI log or 3-5 batch items.",
+  "real_stdlib_microbenchmarks": {
+    "trimmer_10k_lines": {
+      "name": "10,000-Line Stress CI Log Trim (real output_trimmer)",
+      "mode": "real_pure_python",
+      "lines": 10000,
+      "elapsed_ms": 156.43,
+      "tokens_before": 222422,
+      "tokens_after": 998,
+      "reduction_pct": 99.6,
+      "multiplier": 222.9,
+      "failure_preserved": true
+    },
+    "statedb_1k_resume": {
+      "name": "1,000-Item SQLite WAL Crash/Resume (real StateDB)",
+      "mode": "real_pure_python_sqlite_wal",
+      "items_total": 1000,
+      "crashed_after": 600,
+      "resumed_count": 400,
+      "remaining_after_resume": 0,
+      "duplicate_runs": 0,
+      "elapsed_ms": 986.89,
+      "cloud_calls_avoided_pct": 37.5
+    },
+    "secret_redaction": {
+      "name": "Secret Redaction Before Cloud Handoff (synthetic)",
+      "mode": "real_pure_python",
+      "patterns_tested": 4,
+      "patterns_redacted": 4,
+      "elapsed_ms": 0.18,
+      "all_redacted": true
+    }
+  },
+  "token_savings_simulation": {
+    "schema_version": "1.0",
+    "execution_mode": "offline_harness_simulation (real output_trimmer + SQLite WAL; mocked local LLM)",
+    "token_estimator": "ceil(len(chars) / 4)",
+    "pricing_reference": "external/text-frontier ($3.00/1M input, $15.00/1M output)",
+    "baseline_overhead": {
+      "skill_md_tokens": 412,
+      "agents_md_tokens": 307,
+      "mcp_tools_tokens": 320,
+      "total_session_overhead_tokens": 1039
+    },
+    "workloads": [
+      {
+        "id": "batch_100_docs",
+        "name": "100-Document Batch Classification & JSON Extraction",
+        "items": 100,
+        "without_vieforge_tokens": 23662,
+        "with_vieforge_tokens": 200,
+        "reduction_pct": 99.2,
+        "multiplier": 118.3,
+        "without_vieforge_usd": 0.11139,
+        "with_vieforge_usd": 0.002388,
+        "notes": "Tier 2 executes all 100 items locally ($0) with SQLite WAL checkpoints; Cloud Agent only dispatches 1 MCP call and reads the compact JSON summary."
+      },
+      {
+        "id": "noisy_ci_log",
+        "name": "Noisy CI / Pytest Log + Traceback Compression (390 lines)",
+        "items": 389,
+        "without_vieforge_tokens": 11150,
+        "with_vieforge_tokens": 998,
+        "reduction_pct": 91.0,
+        "multiplier": 11.2,
+        "without_vieforge_usd": 0.03345,
+        "with_vieforge_usd": 0.002994,
+        "notes": "Clean-room output_trimmer.py strips ANSI codes, collapses progress bars, and preserves the exact failure traceback tail."
+      },
+      {
+        "id": "interrupt_resume_50",
+        "name": "50-Item Job Crashed at 30/50 + Checkpoint Resume",
+        "items": 50,
+        "without_vieforge_tokens": 17920,
+        "with_vieforge_tokens": 457,
+        "reduction_pct": 97.4,
+        "multiplier": 39.2,
+        "without_vieforge_usd": 0.08544,
+        "with_vieforge_usd": 0.003291,
+        "notes": "Without checkpoints, retrying after a crash at 30/50 burns 80 item-runs. SQLite WAL resumes from item 31 at $0 extra."
+      }
+    ],
+    "combined_net": {
+      "without_vieforge_tokens": 52732,
+      "with_vieforge_tokens_including_overhead": 2694,
+      "net_reduction_pct": 94.9,
+      "net_multiplier": 19.6
+    }
+  },
+  "live_ollama": null
+}

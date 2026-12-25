@@ -133,3 +133,29 @@ def emit_genai_span(
     with out.open("a", encoding="utf-8") as fh:
         fh.write(json.dumps(span, ensure_ascii=False) + "\n")
     return span
+
+
+def emit_mcp_tool_span(
+    *,
+    tool_name: str,
+    tool_call_id: str = "",
+    mcp_protocol_version: str = "2025-11-25",
+    status: str = "ok",
+    duration_ms: float = 0.0,
+    trace_path: Path | str | None = None,
+) -> dict[str, Any]:
+    """Emit an OpenTelemetry GenAI `execute_tool` span for MCP calls (opt-in payloads: zero code/prompts logged)."""
+    span = {
+        "timestamp": datetime.now(timezone.utc).isoformat(),
+        "gen_ai.operation.name": "execute_tool",
+        "gen_ai.tool.name": str(tool_name),
+        "gen_ai.tool.call.id": str(tool_call_id),
+        "mcp.protocol.version": str(mcp_protocol_version),
+        "vieforge.tool_status": str(status),
+        "vieforge.duration_ms": round(float(duration_ms), 3),
+    }
+    out = Path(trace_path) if trace_path is not None else (default_data_dir() / "genai_traces.jsonl")
+    out.parent.mkdir(parents=True, exist_ok=True)
+    with out.open("a", encoding="utf-8") as fh:
+        fh.write(json.dumps(span, ensure_ascii=False) + "\n")
+    return span

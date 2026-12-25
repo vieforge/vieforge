@@ -125,19 +125,27 @@ def _resolve_tool(py_exe: str, name: str) -> list[str]:
 def _has_module(py_exe: str, mod: str) -> bool:
     if Path(py_exe).resolve() == Path(sys.executable).resolve():
         return importlib.util.find_spec(mod) is not None
-    proc = subprocess.run(
-        [py_exe, "-c", f"import importlib.util, sys; sys.exit(0 if importlib.util.find_spec({mod!r}) else 1)"],
-        cwd=str(REPO_ROOT),
-        check=False,
-        stdout=subprocess.DEVNULL,
-        stderr=subprocess.DEVNULL,
-    )
+    try:
+        proc = subprocess.run(
+            [py_exe, "-c", f"import importlib.util, sys; sys.exit(0 if importlib.util.find_spec({mod!r}) else 1)"],
+            cwd=str(REPO_ROOT),
+            check=False,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=15,
+        )
+    except subprocess.TimeoutExpired:
+        return False
     return proc.returncode == 0
 
 
 def _run_step(title: str, cmd: list[str]) -> bool:
     print(f"[PRE-PUSH] {title}...", flush=True)
-    proc = subprocess.run(cmd, cwd=str(REPO_ROOT), check=False)
+    try:
+        proc = subprocess.run(cmd, cwd=str(REPO_ROOT), check=False, timeout=600)
+    except subprocess.TimeoutExpired:
+        print(f"[PRE-PUSH FAIL] {title} timed out after 600s", file=sys.stderr)
+        return False
     if proc.returncode != 0:
         print(f"[PRE-PUSH FAIL] {title} exited with code {proc.returncode}", file=sys.stderr)
         return False

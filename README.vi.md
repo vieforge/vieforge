@@ -106,13 +106,21 @@ python scripts/benchmark_token_savings.py --live-ollama --model qwen3:8b --items
 
 ---
 
-## Bảng Mô Phỏng Tái Lập Nhanh (`0,3 giây`, Không Cần GPU)
+## Bảng Kiểm Chứng Nhanh 30 Giây (1 Lệnh Duy Nhất, Không Cần GPU)
 
-Kiểm chứng trên mọi máy tính (dùng `output_trimmer.py` thật + SQLite WAL thật, giả lập đầu ra LLM cục bộ cho phần lô để máy không có GPU vẫn đo được toán học token trong `0,3 giây`):
+Chạy thẳng bộ đo thuần Python chuẩn tại gốc kho (đo thật tốc độ nén log 10.000 dòng, nối tiếp SQLite WAL 1.000 mục, che bí mật tổng hợp, kèm mô phỏng toán học token minh bạch dùng giả lập LLM cục bộ cho phần lô):
+
+```bash
+python benchmarks/run_benchmarks.py
+```
+
+Hoặc gọi trực tiếp bộ mô phỏng nhanh (`0,3 giây`):
 
 ```bash
 python scripts/benchmark_token_savings.py
 ```
+
+*Tài liệu kèm theo:* [5 Nguyên Lý Vàng](docs/FIVE_PRINCIPLES.md) | [Kịch bản demo terminal 45 giây](docs/DEMO_SCRIPT_45S.md) | [benchmarks/README.md](benchmarks/README.md).
 
 | Kịch bản kiểm chứng | Chế độ chạy | Không dùng VieForge | Dùng VieForge (Cloud) | Giảm | Tiết kiệm |
 | :--- | :--- | ---: | ---: | ---: | ---: |
@@ -151,6 +159,11 @@ uv run python scripts/verify_cross_os.py run --step local_check --out data/os_re
 - **Tách namespace checkpoint (`scoped_job_id`):** Các dự án dùng chung SQLite WAL không bao giờ đụng `job_id`.
 
 ---
+
+## Ranh Giới Open-Core Sạch Sẽ (Lõi Miễn Phí MIT vs Gói Trả Phí)
+- **Lõi MIT (Miễn phí vĩnh viễn — Chính kho này):** Bộ máy điều phối 3 tầng (`core/`, 100% Python `stdlib`, `dependencies = []`), checkpoint SQLite WAL, khóa đa tiến trình liên HĐH, bộ nén log + che bí mật, bộ đo 1 lệnh [`benchmarks/`](benchmarks/README.md), MCP Server, cài đặt Skill đa IDE và [5 Nguyên Lý Vàng](docs/FIVE_PRINCIPLES.md).
+- **VieForge Operating Kit (`$79` Cá nhân / `$199` Nhóm — Mua đứt + 12 tháng cập nhật, kho thương mại tách rời ngoài `PUBLIC_MIT`):** Bổ sung **VieQA** (bộ kiểm thử hồi quy & canh cổng phát hành mở rộng), **Phanh Cửa 1 Chiều** (chốt duyệt người thật cho thao tác không thể hoàn tác), và **Clean-Room Commercial Cockpit** (4 trụ cột *Từng Việc Một*, cấu hình rời `cockpit.config.json`, song ngữ Anh–Việt, `< 500` dòng/tệp). **Không trộn mã thương mại kín vào kho MIT công khai** — chỉ giữ đặc tả giao diện và mẫu cấu hình sạch tại [docs/OPEN_CORE_COCKPIT_CONTRACT.md](docs/OPEN_CORE_COCKPIT_CONTRACT.md) và [config/cockpit.config.example.json](config/cockpit.config.example.json).
+- **Doanh nghiệp (Tự vận hành / Tách mạng):** Chi tiết tại [docs/ENTERPRISE_ARCHITECTURE.md](docs/ENTERPRISE_ARCHITECTURE.md).
 
 ## Cam kết Pháp lý, Bảo mật & Không can thiệp Hệ điều hành
 - **100% MIT & Python Stdlib (`core/`):** Được kiểm tra tự động bởi `python -m core.license_audit`, chặn tuyệt đối `BUSL-1.1`, `AGPL-3.0`, `CC-BY-NC`.

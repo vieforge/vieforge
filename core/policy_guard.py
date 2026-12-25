@@ -20,15 +20,24 @@ from typing import Any, Callable
 from core.paths import default_data_dir
 
 DEFAULT_ROLE_TOOLS: dict[str, set[str]] = {
-    "viewer": {"preflight_env", "get_job_summary", "estimate_batch_dry_run", "diagnose_and_locate", "workspace_guard"},
+    "viewer": {
+        "preflight_env",
+        "get_job_summary",
+        "estimate_batch_dry_run",
+        "diagnose_and_locate",
+        "workspace_guard",
+        "open_vieforge_panel",
+    },
     "developer": {
         "preflight_env",
         "get_job_summary",
         "estimate_batch_dry_run",
         "diagnose_and_locate",
         "workspace_guard",
+        "open_vieforge_panel",
         "run_local_batch",
         "run_trimmed_command",
+        "ask_web_ai",
     },
     "operator": {
         "preflight_env",
@@ -36,8 +45,10 @@ DEFAULT_ROLE_TOOLS: dict[str, set[str]] = {
         "estimate_batch_dry_run",
         "diagnose_and_locate",
         "workspace_guard",
+        "open_vieforge_panel",
         "run_local_batch",
         "run_trimmed_command",
+        "ask_web_ai",
     },
     "admin": {"*"},
 }

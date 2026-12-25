@@ -24,7 +24,7 @@ BANNED_CODE_PATTERNS: list[tuple[str, str, str]] = [
 
 BANNED_DIST_NAMES = {"depthflow", "insightface", "rtk-engine", "rtk-proxy"}
 BANNED_LICENSE_TOKENS = ("agpl", "busl-1.1", "cc-by-nc", "non-commercial", "noncommercial")
-SCAN_DIRS = ("core", "mcp", "scripts", "examples")
+SCAN_DIRS = ("core", "mcp", "scripts", "examples", "benchmarks")
 
 
 @dataclass

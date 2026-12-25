@@ -102,6 +102,14 @@ python scripts/benchmark_token_savings.py --live-ollama --model qwen3:8b --items
 
 ---
 
+## オープンコア境界（MITコア vs 有償 Operating Kit）
+
+- **MITコア（永久無料・このリポジトリ）:** 3層オーケストレーション基盤（`core/` は100% Python標準ライブラリ・外部依存ゼロ）、SQLite WALチェックポイント、クロスOS排他ロック、CIログ圧縮とシークレット自動秘匿（`redact_secrets=True`）、1コマンド再現 [`benchmarks/`](benchmarks/README.md)、MCPサーバー、マルチIDEスキル導入ツール。
+- **VieForge Operating Kit（`$79` 個人 / `$199` チーム — 買い切り＋12か月アップデート、`PUBLIC_MIT` 外の別リポジトリ提供）:** **VieQA**（多段回帰テスト＆リリースゲート）、**One-Way Door Brake**（不可逆操作の承認ブレーキ）、**Clean-Room Commercial Cockpit**（4つの集中UX柱・`cockpit.config.json` 分離設定・EN/VIバイリンガル（英語・ベトナム語）・1ファイル500行未満）を追加します。**本MITリポジトリにはクローズドソースコードは一切含めず**、公開インターフェース仕様と設定例のみ配置しています（[docs/OPEN_CORE_COCKPIT_CONTRACT.md](docs/OPEN_CORE_COCKPIT_CONTRACT.md) / [config/cockpit.config.example.json](config/cockpit.config.example.json)）。
+- **エンタープライズ（オンプレ／エアギャップ）:** マルチノードGPUワーカープール、SAML/OIDC SSO、OPAポリシー、専任SLA。詳細は [docs/ENTERPRISE_ARCHITECTURE.md](docs/ENTERPRISE_ARCHITECTURE.md) をご覧ください。
+
+---
+
 ## ライセンス・安全性・お問い合わせ
 
 - **コアライセンス:** MIT License（`core/` は **100% Python標準ライブラリのみ**・外部依存ゼロ）

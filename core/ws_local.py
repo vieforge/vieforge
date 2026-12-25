@@ -41,6 +41,42 @@ def assert_localhost_host(host: str) -> str:
     return clean
 
 
+def is_allowed_localhost_host_header(host_header: str) -> bool:
+    """Validate an HTTP `Host` header against loopback targets to prevent DNS rebinding."""
+    clean = (host_header or "").strip().lower()
+    if not clean:
+        return False
+    if any(ch in clean for ch in (" ", "\t", "/", "\\", "@", ",")):
+        return False
+    if clean.startswith("["):
+        if "]" not in clean:
+            return False
+        host_part, rest = clean[1:].split("]", 1)
+        if rest == "":
+            port_part = ""
+        elif rest.startswith(":"):
+            port_part = rest[1:]
+            if not port_part:
+                return False
+        else:
+            return False
+    elif clean.count(":") == 1:
+        host_part, port_part = clean.split(":", 1)
+        if not port_part:
+            return False
+    else:
+        host_part, port_part = clean, ""
+    if host_part not in LOCALHOST_NAMES:
+        return False
+    if port_part:
+        if not port_part.isdigit():
+            return False
+        port_num = int(port_part)
+        if not (1 <= port_num <= 65535):
+            return False
+    return True
+
+
 def compute_accept_key(sec_websocket_key: str) -> str:
     """Compute RFC 6455 Section 4.2.2 Sec-WebSocket-Accept header value."""
     raw = (sec_websocket_key.strip() + WS_MAGIC_GUID).encode("ascii")
@@ -381,10 +417,18 @@ def read_http_upgrade_request(sock: socket.socket) -> tuple[str, dict[str, str],
     parts = req_line.split(" ")
     path = parts[1] if len(parts) >= 2 else "/"
     headers: dict[str, str] = {}
+    host_header_count = 0
     for line in lines[1:]:
         if ":" in line:
             k, v = line.split(":", 1)
-            headers[k.strip().lower()] = v.strip()
+            key = k.strip().lower()
+            if key == "host":
+                host_header_count += 1
+                if host_header_count >= 2:
+                    headers["__duplicate_host__"] = "1"
+                    headers["host"] = ""
+                    continue
+            headers[key] = v.strip()
     return path, headers, leftover
 
 
@@ -437,6 +481,14 @@ class LocalWebSocketServer:
         try:
             client_sock.settimeout(5.0)
             path, headers, leftover = read_http_upgrade_request(client_sock)
+            if headers.get("__duplicate_host__"):
+                client_sock.sendall(b"HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n")
+                client_sock.close()
+                return
+            if not is_allowed_localhost_host_header(headers.get("host", "")):
+                client_sock.sendall(b"HTTP/1.1 403 Forbidden\r\nContent-Length: 0\r\n\r\n")
+                client_sock.close()
+                return
             ws_key = headers.get("sec-websocket-key", "")
             if headers.get("upgrade", "").lower() != "websocket" or not ws_key:
                 client_sock.sendall(b"HTTP/1.1 400 Bad Request\r\nContent-Length: 0\r\n\r\n")

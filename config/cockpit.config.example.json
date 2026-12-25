@@ -1,0 +1,43 @@
+{
+  "schema_version": "1.0",
+  "product_edition": "operating_kit_example",
+  "default_locale": "en",
+  "supported_locales": ["en", "vi"],
+  "ux_pillars": {
+    "one_thing_at_a_time": true,
+    "single_active_focus_card": true,
+    "calm_progress_summary": true,
+    "escalate_blockers_only": true,
+    "suppress_routine_alert_spam": true
+  },
+  "architecture_guardrails": {
+    "max_lines_per_source_file": 500,
+    "zero_hardcoded_secrets": true,
+    "read_only_mit_core_adapters": true
+  },
+  "workspaces": [
+    {
+      "id": "example-app",
+      "display_name": "Example Workspace",
+      "root_path": "./workspace",
+      "state_db_path": "./.vieforge/state.db",
+      "daily_usd_cap": 5.0,
+      "max_job_usd": 1.0
+    }
+  ],
+  "one_way_door_brake": {
+    "enabled": true,
+    "require_explicit_approval_for": [
+      "public_git_push",
+      "package_publish",
+      "payment_or_billing_action",
+      "credential_or_secret_mutation",
+      "destructive_delete"
+    ]
+  },
+  "telemetry": {
+    "poll_interval_seconds": 15,
+    "benchmark_command": "python benchmarks/run_benchmarks.py --json",
+    "savings_command": "vieforge savings --json"
+  }
+}

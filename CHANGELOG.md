@@ -2,6 +2,23 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.9.1] - 2026-12-25
+
+### Security & Hardening
+- **Loopback DNS Rebinding & Header-Smuggling Defense (`core/ws_local.py`, `core/extension_bridge.py`):**
+  - Enforced strict loopback `Host` header validation (`127.0.0.1`, `localhost`, `[::1]`) across HTTP and WebSocket endpoints (`is_allowed_localhost_host_header`) and rejected duplicate `Host` headers (`HTTP 400`).
+  - Replaced loose `Origin` prefix checks with strict parsed loopback origin validation (`_is_allowed_localhost_http_origin`) to block userinfo (`@evil.example`), subdomain, scheme, and path bypasses (`HTTP 403`).
+- **Fail-Closed MCP Role Enforcement & OTel GenAI Tool Spans (`scripts/mcp_server.py`, `core/policy_guard.py`, `core/qa_logger.py`):**
+  - Wired `PolicyGuard` and zero-payload OpenTelemetry GenAI `execute_tool` spans (`emit_mcp_tool_span`) into `tool_ask_web_ai` and `tool_open_vieforge_panel`, aligning `DEFAULT_ROLE_TOOLS` cleanly.
+  - Added `_resolve_effective_mcp_role()` across `tool_run_trimmed_command`, `tool_ask_web_ai`, and `tool_open_vieforge_panel` so MCP callers can never escalate above `TIERFORGE_MCP_ROLE` (only keep the server role, downgrade strictly, or fail closed on unknown roles).
+- **Explicit Subprocess Timeouts (`scripts/pre_push_check.py`, `scripts/wrap_cmd.py`):** Added explicit `timeout=` bounds to all `subprocess.run()` invocations.
+
+### Added
+- **Reproducible 10k-Line & Crash-Resume Benchmark Suite (`benchmarks/`):** Added `benchmarks/run_benchmarks.py`, `benchmarks/baseline.json`, and `benchmarks/README.md` with exact 10,000-line output trimming, SQLite WAL crash@600/resume@400 idempotency, and synthetic secret redaction verification.
+- **Browser Bridge v2 & Clean-Room Factory Contracts (`core/ws_local.py`, `core/cdp_bridge.py`, `factory/`, `docs/`):**
+  - Included pure-stdlib RFC 6455 WebSocket & direct CDP bridge (`ask_web_ai` MCP tool), grouped 3-tier `vieforge --help` CLI, Clean-Room MIT Factory contracts (`factory/SPEC_1_PAGE.md`, `factory/feature_list.json`, `factory/PROOF_30S_LATEST.md`), and Open-Core `MIT Core` vs. `Operating Kit` boundary docs (`docs/OPEN_CORE_COCKPIT_CONTRACT.md`, `docs/FIVE_PRINCIPLES.md`, `docs/DEMO_SCRIPT_45S.md`, `config/cockpit.config.example.json`).
+- **Counter-Proof Security & Benchmark Tests (`tests/test_security_p0_hardening.py`, `tests/test_benchmarks_dir.py`):** Expanded the automated suite to `202/202` passing tests (`88.21%` `core/` coverage) with anti-xfail AST test hygiene auditing.
+
 ## [0.9.0] - 2026-12-08
 
 ### Added

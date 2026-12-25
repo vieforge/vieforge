@@ -56,7 +56,7 @@ STDLIB_MODULES: set[str] = set(getattr(sys, "stdlib_module_names", set())) | {
 
 MAX_SESSION_OVERHEAD_TOKENS = 1500
 MCP_TOOL_SCHEMA_EST_TOKENS = 320
-WINDOWS_PERSONAL_PATH_RE = re.compile(r"(?:^|[\s'\"])([A-Za-z]:\\(?:Users|Repos|VieForge|ai-short-drama|tierforge))")
+WINDOWS_PERSONAL_PATH_RE = re.compile(r"(?:^|[\s'\"])([A-Za-z]:\\(?:Users|Repos|Projects|Workspace|VieForge|tierforge))")
 
 
 @dataclass

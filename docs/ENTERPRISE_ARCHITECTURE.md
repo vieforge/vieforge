@@ -4,18 +4,22 @@ VieForge follows a clean, transparent **Open-Core** model designed for individua
 
 ## 1. Open-Core Packaging Tiers
 
-| Capability | **MIT Core (Free Forever)** | **Pro / Team (Commercial Add-On)** | **Enterprise (Self-Hosted / Air-Gapped)** |
+> **Clean Boundary:** Paid closed-source modules are distributed separately outside this `PUBLIC_MIT` repository. Only clean MIT interface specifications and example schemas live here (see [OPEN_CORE_COCKPIT_CONTRACT.md](OPEN_CORE_COCKPIT_CONTRACT.md)).
+
+| Capability | **MIT Core (Free Forever)** | **VieForge Operating Kit (`$79` Solo / `$199` Team)** | **Enterprise (Self-Hosted / Air-Gapped)** |
 | :--- | :---: | :---: | :---: |
-| 3-Tier Orchestration (`core/` 100% Python stdlib) | Included | Included | Included |
-| SQLite WAL Checkpoints, SHA-256 Dedup & `$0` Resume | Included | Included | Included |
-| Local LLM Router (Ollama + OpenAI-compat + SQLite Cache) | Included | Included | Included |
-| Output Trimmer + Automatic Secret Redaction (`redact_secrets=True`) | Included | Included | Included |
-| MCP Worker Server (`mcp 2.x` & `1.x`) + Multi-IDE Skill Installer | Included | Included | Included |
+| Billing Model | Free & Open Source (MIT) | **One-time purchase + 12 months updates** | Annual Custom License |
+| 3-Tier Orchestration (`core/` 100% Python stdlib) | Included | Included (via MIT Core) | Included (via MIT Core) |
+| SQLite WAL Checkpoints, SHA-256 Dedup & `$0` Resume | Included | Included (via MIT Core) | Included (via MIT Core) |
+| Local LLM Router (Ollama + OpenAI-compat + SQLite Cache) | Included | Included (via MIT Core) | Included (via MIT Core) |
+| Output Trimmer + Secret Redaction + `benchmarks/` | Included | Included (via MIT Core) | Included (via MIT Core) |
+| MCP Worker Server (`mcp 2.x` & `1.x`) + Multi-IDE Installer | Included | Included (via MIT Core) | Included (via MIT Core) |
 | Non-Root Docker Container (`Dockerfile`, `compose.yml`) | Included | Included | Included |
-| OpenTelemetry `gen_ai.*` JSONL Tracing (`emit_genai_span`) | Included | OTLP / Langfuse / Phoenix Push | Dedicated SIEM / SOC Sink |
-| Pluggable Local RBAC & Audit Log (`core/policy_guard.py`) | Local Hook | Team Approval Webhooks | SAML / OIDC SSO + OPA Policies |
-| Multi-Node LAN / GPU Worker Pool & Spend Dashboard UI | — | Planned | Planned |
-| Commercial SLA, Compliance Packs & Priority Support | — | Email Support | Dedicated SLA (`hello@vieforge.dev`) |
+| **VieQA** (Extended Regression & Release Watchdog Pack) | Basic AST hygiene & `pre_push_check.py` | **Included** | Included |
+| **One-Way Door Brake** (Policy-Enforced Approval Gates) | Documented principle ([FIVE_PRINCIPLES.md](FIVE_PRINCIPLES.md)) | **Included** | Included + SAML/OIDC SSO & OPA |
+| **Clean-Room Commercial Cockpit** (`cockpit.config.json`, EN/VI, `<500L`/file) | Contract & example schema only | **Included** | Included + Multi-Node LAN/GPU Pool |
+| OpenTelemetry `gen_ai.*` JSONL Tracing (`emit_genai_span`) | Included | Export presets | Dedicated SIEM / SOC Sink |
+| Commercial SLA, Compliance Packs & Priority Support | Community | Email Support (12 mo updates) | Dedicated SLA (`hello@vieforge.dev`) |
 
 ## 2. Security & Compliance Posture
 

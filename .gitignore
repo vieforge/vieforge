@@ -12,6 +12,7 @@
 *.sqlite3
 data/
 logs/
+reports/
 qa_feedback.jsonl
 
 # Python artifacts & virtual environments

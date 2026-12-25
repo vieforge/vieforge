@@ -9,7 +9,7 @@ from __future__ import annotations
 import importlib
 from typing import Any
 
-__version__ = "0.9.0"
+__version__ = "0.9.1"
 
 _EXPORTS: dict[str, tuple[str, str]] = {
     "StreamChunk": ("core.llm_router", "StreamChunk"),
@@ -40,6 +40,7 @@ _EXPORTS: dict[str, tuple[str, str]] = {
     "LocalWebSocketClient": ("core.ws_local", "LocalWebSocketClient"),
     "LocalWebSocketConnection": ("core.ws_local", "LocalWebSocketConnection"),
     "LocalWebSocketServer": ("core.ws_local", "LocalWebSocketServer"),
+    "is_allowed_localhost_host_header": ("core.ws_local", "is_allowed_localhost_host_header"),
     "CrossProcessLock": ("core.concurrency", "CrossProcessLock"),
     "OllamaLeaseManager": ("core.concurrency", "OllamaLeaseManager"),
     "atomic_write_json": ("core.concurrency", "atomic_write_json"),
@@ -131,6 +132,7 @@ _EXPORTS: dict[str, tuple[str, str]] = {
     "run_profiled_stage": ("core.pipeline_runner", "run_profiled_stage"),
     "QALogger": ("core.qa_logger", "QALogger"),
     "emit_genai_span": ("core.qa_logger", "emit_genai_span"),
+    "emit_mcp_tool_span": ("core.qa_logger", "emit_mcp_tool_span"),
     "PolicyDecision": ("core.policy_guard", "PolicyDecision"),
     "PolicyGuard": ("core.policy_guard", "PolicyGuard"),
     "load_qa_codes": ("core.qa_logger", "load_qa_codes"),

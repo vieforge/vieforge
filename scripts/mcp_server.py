@@ -12,6 +12,7 @@ Run:
 from __future__ import annotations
 
 import argparse
+import contextlib
 import csv
 import glob
 import json
@@ -37,7 +38,8 @@ from core.impact_guard import assess_impact
 from core.llm_router import LLMRouter
 from core.output_trimmer import compact_job_summary, redact_secrets_text, trim_output
 from core.paths import default_data_dir
-from core.policy_guard import PolicyGuard
+from core.policy_guard import DEFAULT_ROLE_TOOLS, PolicyGuard
+from core.qa_logger import emit_mcp_tool_span
 from core.repair_loop import RepairLoopManager
 from core.repo_map import build_repo_map
 from core.state_db import StateDB, compute_input_hash, scoped_job_id
@@ -54,6 +56,32 @@ PANEL_BUNDLED_HTML_PATH = REPO_ROOT / "core" / "_bundled_assets" / "plugins" / "
 
 _ENV_DB = os.getenv("TIERFORGE_STATE_DB", "").strip()
 DEFAULT_DB = Path(_ENV_DB).expanduser() if _ENV_DB else (default_data_dir() / "tierforge_state.db")
+
+
+def _resolve_effective_mcp_role(requested_role: str, default_role: str) -> str:
+    """Resolve MCP role without allowing callers to escalate above `TIERFORGE_MCP_ROLE`.
+
+    Callers may only keep the trusted environment role, downgrade to a strict subset role,
+    or pass an unknown role (which fails closed inside `PolicyGuard` as `policy_denied`).
+    """
+    env_role = (os.getenv("TIERFORGE_MCP_ROLE", default_role) or "").strip().lower() or default_role.lower()
+    req_role = (requested_role or "").strip().lower()
+    if not req_role or req_role == env_role:
+        return env_role
+
+    env_tools = DEFAULT_ROLE_TOOLS.get(env_role)
+    if env_tools is None:
+        return env_role
+
+    req_tools = DEFAULT_ROLE_TOOLS.get(req_role)
+    if req_tools is None:
+        return req_role
+
+    if "*" in env_tools:
+        return req_role
+    if "*" in req_tools:
+        return env_role
+    return req_role if req_tools < env_tools else env_role
 
 
 def tool_preflight_env() -> str:
@@ -82,7 +110,7 @@ def tool_run_trimmed_command(
         return compact_job_summary({"error": "Empty command."})
 
     effective_cwd = cwd or str(REPO_ROOT)
-    effective_role = (role or os.getenv("TIERFORGE_MCP_ROLE", "developer")).strip() or "developer"
+    effective_role = _resolve_effective_mcp_role(role, "developer")
     guard = PolicyGuard()
     decision = guard.authorize(
         role=effective_role,
@@ -439,25 +467,71 @@ def tool_workspace_guard(
     )
 
 
+def _emit_mcp_span_safe(
+    tool_name: str,
+    status: str,
+    started_at: float,
+    tool_call_id: str = "",
+) -> None:
+    """Emit an OTel GenAI `execute_tool` span without logging prompts or source code."""
+    if os.getenv("TIERFORGE_DISABLE_LIVE_AUDIT_LOG", "").strip() == "1":
+        return
+    duration_ms = max(0.0, (time.perf_counter() - started_at) * 1000.0)
+    with contextlib.suppress(OSError):
+        emit_mcp_tool_span(
+            tool_name=tool_name,
+            tool_call_id=tool_call_id,
+            status=status,
+            duration_ms=duration_ms,
+        )
+
+
 def tool_ask_web_ai(
     prompt: str,
     service: str = "gemini",
     mode: str = "auto",
     timeout_sec: float = 120.0,
+    role: str = "",
 ) -> str:
     """Send a redacted prompt to a local Web AI tab via Extension Bridge or Direct CDP (127.0.0.1 only)."""
-    raw_prompt = (prompt or "").strip()
-    if not raw_prompt:
-        return compact_job_summary({"ok": False, "error": "empty_prompt"})
+    t0 = time.perf_counter()
 
-    clean_prompt, redacted_count = redact_secrets_text(raw_prompt)
+    def _finish(payload: dict[str, Any], status: str) -> str:
+        _emit_mcp_span_safe("ask_web_ai", status, t0)
+        return compact_job_summary(payload)
+
     selected_mode = (mode or "auto").strip().lower()
     svc = (service or "gemini").strip().lower()
+    effective_role = _resolve_effective_mcp_role(role, "developer")
+    decision = PolicyGuard().authorize(
+        role=effective_role,
+        action="ask_web_ai",
+        actor="mcp-worker",
+        metadata={"service": svc, "mode": selected_mode},
+    )
+    if not decision.allowed:
+        return _finish(
+            {
+                "ok": False,
+                "error": "policy_denied",
+                "reason": decision.reason,
+                "role": decision.role,
+                "returncode": 126,
+            },
+            "policy_denied",
+        )
+
+    raw_prompt = (prompt or "").strip()
+    if not raw_prompt:
+        return _finish({"ok": False, "error": "empty_prompt"}, "error")
+
+    clean_prompt, redacted_count = redact_secrets_text(raw_prompt)
     timeout = max(5.0, float(timeout_sec))
 
     if selected_mode not in ("auto", "extension", "cdp"):
-        return compact_job_summary(
-            {"ok": False, "error": f"invalid_mode: {mode!r}. Use 'auto', 'extension', or 'cdp'."}
+        return _finish(
+            {"ok": False, "error": f"invalid_mode: {mode!r}. Use 'auto', 'extension', or 'cdp'."},
+            "error",
         )
 
     if selected_mode in ("auto", "extension"):
@@ -471,25 +545,27 @@ def tool_ask_web_ai(
                     timeout_sec=timeout,
                     redact_secrets=False,
                 )
-                return compact_job_summary(
+                return _finish(
                     {
                         "ok": True,
                         "transport": "extension_bridge",
                         "service": svc,
                         "secrets_redacted": redacted_count,
                         "response_text": text,
-                    }
+                    },
+                    "ok",
                 )
             except Exception as exc:
                 if selected_mode == "extension":
-                    return compact_job_summary(
+                    return _finish(
                         {
                             "ok": False,
                             "transport": "extension_bridge",
                             "service": svc,
                             "secrets_redacted": redacted_count,
                             "error": str(exc),
-                        }
+                        },
+                        "error",
                     )
 
     if selected_mode in ("auto", "cdp"):
@@ -502,27 +578,29 @@ def tool_ask_web_ai(
                     timeout_sec=timeout,
                     redact_secrets=False,
                 )
-                return compact_job_summary(
+                return _finish(
                     {
                         "ok": True,
                         "transport": "direct_cdp",
                         "service": svc,
                         "secrets_redacted": redacted_count,
                         "response_text": text,
-                    }
+                    },
+                    "ok",
                 )
             except Exception as exc:
-                return compact_job_summary(
+                return _finish(
                     {
                         "ok": False,
                         "transport": "direct_cdp",
                         "service": svc,
                         "secrets_redacted": redacted_count,
                         "error": str(exc),
-                    }
+                    },
+                    "error",
                 )
 
-    return compact_job_summary(
+    return _finish(
         {
             "ok": False,
             "error": "no_browser_bridge_connected",
@@ -532,7 +610,8 @@ def tool_ask_web_ai(
                 "Start the Extension Bridge (`vieforge bridge serve`) or launch an isolated CDP browser "
                 "(`python scripts/browser_bridge.py login --service gemini`)."
             ),
-        }
+        },
+        "error",
     )
 
 
@@ -703,55 +782,78 @@ def tool_app_set_user_plan(
     return tool_open_vieforge_panel(project_dir=project_dir)
 
 
-def tool_open_vieforge_panel(project_dir: str = "") -> dict[str, Any]:
+def tool_open_vieforge_panel(project_dir: str = "", role: str = "") -> dict[str, Any]:
     """Return structured live savings, repair health + 3-tier health payload for the VieForge Lens Side Pane."""
-    target = _resolve_panel_target(project_dir)
-    url = os.getenv("TIERFORGE_LLM_BASE_URL", "http://127.0.0.1:11434")
-    preflight = run_preflight(url)
-    preflight["recommended_local_model"] = recommend_local_model()
-    savings = collect_project_savings([target])
+    t0 = time.perf_counter()
+    effective_role = _resolve_effective_mcp_role(role, "viewer")
+    decision = PolicyGuard().authorize(
+        role=effective_role,
+        action="open_vieforge_panel",
+        actor="mcp-worker",
+        metadata={"has_project_dir": bool(project_dir)},
+    )
+    if not decision.allowed:
+        _emit_mcp_span_safe("open_vieforge_panel", "policy_denied", t0)
+        return {
+            "ok": False,
+            "error": "policy_denied",
+            "reason": decision.reason,
+            "role": decision.role,
+            "returncode": 126,
+        }
 
-    mem_incidents = 0
-    mem_hits = 0
-    mem_db = target / ".vieforge" / "error_memory.db"
-    if mem_db.is_file():
-        with ErrorMemory(mem_db) as mem:
-            st = mem.stats()
-            mem_incidents = int(st.get("total_incidents", 0))
-            mem_hits = int(st.get("total_hits", 0))
+    try:
+        target = _resolve_panel_target(project_dir)
+        url = os.getenv("TIERFORGE_LLM_BASE_URL", "http://127.0.0.1:11434")
+        preflight = run_preflight(url)
+        preflight["recommended_local_model"] = recommend_local_model()
+        savings = collect_project_savings([target])
 
-    snapshots_count = len(WorkspaceSnapshotManager(target).list_snapshots(limit=50))
-    sessions = RepairLoopManager(target).list_sessions(limit=50)
-    pending_approvals = sum(1 for s in sessions if s.get("last_status") == "AWAITING_APPROVAL")
+        mem_incidents = 0
+        mem_hits = 0
+        mem_db = target / ".vieforge" / "error_memory.db"
+        if mem_db.is_file():
+            with ErrorMemory(mem_db) as mem:
+                st = mem.stats()
+                mem_incidents = int(st.get("total_incidents", 0))
+                mem_hits = int(st.get("total_hits", 0))
 
-    totals = savings.get("totals") or {}
-    account_balance = _compact_window_balance(totals)
-    now_ts = time.time()
-    window_summaries: dict[str, Any] = {"all": account_balance}
-    for win_key, sec in WINDOW_SECONDS.items():
-        win_sav = collect_project_savings([target], since_ts=now_ts - sec)
-        window_summaries[win_key] = _compact_window_balance(win_sav.get("totals") or {})
-    user_plan = load_user_plan()
-    machine_usage = scan_local_agent_usage(project_dir=target, now_ts=now_ts)
+        snapshots_count = len(WorkspaceSnapshotManager(target).list_snapshots(limit=50))
+        sessions = RepairLoopManager(target).list_sessions(limit=50)
+        pending_approvals = sum(1 for s in sessions if s.get("last_status") == "AWAITING_APPROVAL")
 
-    return {
-        "panel": "vieforge-lens",
-        "refreshed_at": datetime.now(timezone.utc).isoformat(),
-        "project_root": str(target),
-        "savings": savings,
-        "integrity_audit": savings.get("integrity_audit"),
-        "user_plan": user_plan,
-        "account_balance": account_balance,
-        "window_summaries": window_summaries,
-        "machine_usage": machine_usage,
-        "preflight": preflight,
-        "repair_health": {
-            "memory_incidents": mem_incidents,
-            "memory_hits": mem_hits,
-            "snapshots_count": snapshots_count,
-            "pending_approvals": pending_approvals,
-        },
-    }
+        totals = savings.get("totals") or {}
+        account_balance = _compact_window_balance(totals)
+        now_ts = time.time()
+        window_summaries: dict[str, Any] = {"all": account_balance}
+        for win_key, sec in WINDOW_SECONDS.items():
+            win_sav = collect_project_savings([target], since_ts=now_ts - sec)
+            window_summaries[win_key] = _compact_window_balance(win_sav.get("totals") or {})
+        user_plan = load_user_plan()
+        machine_usage = scan_local_agent_usage(project_dir=target, now_ts=now_ts)
+
+        _emit_mcp_span_safe("open_vieforge_panel", "ok", t0)
+        return {
+            "panel": "vieforge-lens",
+            "refreshed_at": datetime.now(timezone.utc).isoformat(),
+            "project_root": str(target),
+            "savings": savings,
+            "integrity_audit": savings.get("integrity_audit"),
+            "user_plan": user_plan,
+            "account_balance": account_balance,
+            "window_summaries": window_summaries,
+            "machine_usage": machine_usage,
+            "preflight": preflight,
+            "repair_health": {
+                "memory_incidents": mem_incidents,
+                "memory_hits": mem_hits,
+                "snapshots_count": snapshots_count,
+                "pending_approvals": pending_approvals,
+            },
+        }
+    except Exception:
+        _emit_mcp_span_safe("open_vieforge_panel", "error", t0)
+        raise
 
 
 def tool_app_run_benchmark() -> dict[str, Any]:

@@ -137,6 +137,7 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument("--max-lines", type=int, default=60, help="Maximum trimmed output lines (default: 60).")
     parser.add_argument("--max-chars", type=int, default=4000, help="Maximum trimmed output chars (default: 4000).")
+    parser.add_argument("--timeout", type=float, default=300.0, help="Maximum runtime in seconds (default: 300).")
     parser.add_argument("--quiet-meta", action="store_true", help="Suppress the 1-line savings footer on stderr.")
     parser.add_argument("--install-hint", action="store_true", help="Print copy-paste shell alias snippets and exit.")
     parser.add_argument("cmd", nargs=argparse.REMAINDER, help="Command to execute after `--`.")
@@ -164,7 +165,11 @@ def main(argv: list[str] | None = None) -> int:
             encoding="utf-8",
             errors="replace",
             check=False,
+            timeout=max(1.0, float(ns.timeout)),
         )
+    except subprocess.TimeoutExpired:
+        print(f"vieforge wrap: command timed out after {max(1.0, float(ns.timeout)):.1f}s: {cmd[0]}", file=sys.stderr)
+        return 124
     except FileNotFoundError:
         print(f"vieforge wrap: command not found: {cmd[0]}", file=sys.stderr)
         return 127

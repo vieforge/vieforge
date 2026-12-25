@@ -53,13 +53,56 @@ SUBCOMMANDS: dict[str, tuple[str, str]] = {
 }
 
 
+_HELP_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    (
+        "Core Daily (Start Here)",
+        ("setup", "check", "wrap", "hook-install", "bench", "savings", "receipt"),
+    ),
+    (
+        "Security & Compliance",
+        ("mcp-pin", "sbom", "third-patch", "doc-drift", "gatekeeper", "vcr"),
+    ),
+    (
+        "Advanced & Orchestration",
+        (
+            "doctor",
+            "locate",
+            "diagnose",
+            "map",
+            "hooks",
+            "rollback",
+            "eval",
+            "mcp",
+            "audit",
+            "verify-os",
+            "install-skill",
+            "bridge",
+            "telemetry",
+        ),
+    ),
+)
+
+
 def _print_help() -> None:
     print(f"VieForge v{__version__} — Code First, Local LLM Second, Cloud Last.\n")
-    print("Usage: vieforge <command> [options]\n")
-    print("Commands:")
-    for name, (_mod, desc) in SUBCOMMANDS.items():
-        print(f"  {name:<15} {desc}")
-    print("\nRun `vieforge <command> --help` for command-specific options.")
+    print("Usage: vieforge <command> [options]")
+    print("Zero-install try: uvx vieforge bench   |   uvx vieforge mcp-pin scan\n")
+    shown: set[str] = set()
+    for heading, names in _HELP_GROUPS:
+        print(f"{heading}:")
+        for name in names:
+            entry = SUBCOMMANDS.get(name)
+            if entry is not None:
+                print(f"  {name:<15} {entry[1]}")
+                shown.add(name)
+        print()
+    remaining = [name for name in SUBCOMMANDS if name not in shown]
+    if remaining:
+        print("Other:")
+        for name in remaining:
+            print(f"  {name:<15} {SUBCOMMANDS[name][1]}")
+        print()
+    print("Run `vieforge <command> --help` for command-specific options.")
 
 
 def main(argv: list[str] | None = None) -> int:

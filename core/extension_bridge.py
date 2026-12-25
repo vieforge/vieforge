@@ -25,7 +25,11 @@ from pathlib import Path
 from typing import Any, Optional
 from urllib.parse import parse_qs, urlparse
 
-from core.ws_local import LocalWebSocketConnection, build_server_upgrade_response
+from core.ws_local import (
+    LocalWebSocketConnection,
+    build_server_upgrade_response,
+    is_allowed_localhost_host_header,
+)
 
 DEFAULT_BRIDGE_HOST = "127.0.0.1"
 DEFAULT_BRIDGE_PORT = 19876
@@ -35,7 +39,7 @@ DEFAULT_MAX_PAIRED_ORIGINS = 4
 MAX_BODY_BYTES = 1_048_576
 DEFAULT_MAX_JOBS = 500
 VALID_EXTENSION_PREFIXES = ("chrome-extension://", "moz-extension://", "extension://")
-LOCALHOST_HTTP_PREFIXES = ("http://127.0.0.1:", "http://localhost:", "http://127.0.0.1", "http://localhost")
+LOCALHOST_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 
 SETUP_WIZARD_HTML = """<!doctype html>
 <html lang="en">
@@ -290,11 +294,33 @@ def _is_valid_extension_origin(origin: str) -> bool:
     return clean.startswith(VALID_EXTENSION_PREFIXES)
 
 
+def _is_allowed_localhost_http_origin(origin: str) -> bool:
+    """Strictly parse an HTTP `Origin` header and allow only bare loopback origins (no userinfo/suffix spoofing)."""
+    clean = (origin or "").strip()
+    if not clean or any(ch.isspace() for ch in clean) or "\\" in clean or "@" in clean:
+        return False
+    try:
+        parsed = urlparse(clean)
+        port = parsed.port
+    except ValueError:
+        return False
+    if parsed.scheme.lower() != "http":
+        return False
+    if parsed.username is not None or parsed.password is not None:
+        return False
+    hostname = (parsed.hostname or "").lower()
+    if hostname not in LOCALHOST_LOOPBACK_HOSTS:
+        return False
+    if port is not None and not (1 <= port <= 65535):
+        return False
+    return parsed.path in ("", "/") and not parsed.params and not parsed.query and not parsed.fragment
+
+
 def _is_allowed_ws_origin(origin: str) -> bool:
     clean = (origin or "").strip()
     if not clean:
         return True  # Native/Python local WS clients omit Origin
-    return _is_valid_extension_origin(clean) or clean.startswith(LOCALHOST_HTTP_PREFIXES)
+    return _is_valid_extension_origin(clean) or _is_allowed_localhost_http_origin(clean)
 
 
 class ExtensionBridgeState:
@@ -677,6 +703,16 @@ def _make_handler(state: ExtensionBridgeState):
             self.end_headers()
             self.wfile.write(raw)
 
+        def _check_loopback_host(self) -> bool:
+            host_headers = self.headers.get_all("Host") or []
+            if len(host_headers) >= 2:
+                self._send_json(400, {"ok": False, "error": "duplicate_host_header"})
+                return False
+            if len(host_headers) == 1 and is_allowed_localhost_host_header(host_headers[0]):
+                return True
+            self._send_json(403, {"ok": False, "error": "forbidden_host_header"})
+            return False
+
         def _check_auth(self, supplied: Optional[str] = None) -> bool:
             if not state.token:
                 return True
@@ -719,6 +755,8 @@ def _make_handler(state: ExtensionBridgeState):
             self.wfile.write(raw)
 
         def _handle_websocket(self) -> None:
+            if not self._check_loopback_host():
+                return
             origin = self.headers.get("Origin", "")
             if not _is_allowed_ws_origin(origin):
                 self._send_json(403, {"ok": False, "error": "forbidden_ws_origin"})
@@ -823,9 +861,13 @@ def _make_handler(state: ExtensionBridgeState):
                 conn.close()
 
         def do_OPTIONS(self) -> None:  # noqa: N802
+            if not self._check_loopback_host():
+                return
             self._send_json(200, {"ok": True})
 
         def do_GET(self) -> None:  # noqa: N802
+            if not self._check_loopback_host():
+                return
             route = self.path.split("?")[0]
             if route == "/ws":
                 self._handle_websocket()
@@ -849,18 +891,20 @@ def _make_handler(state: ExtensionBridgeState):
                     {"ok": False, "error": "payload_too_large", "max_bytes": MAX_BODY_BYTES},
                 )
                 return
+            if not self._check_loopback_host():
+                return
 
             # 1-Click Layer-2 browser launch: requires valid X-TierForge-Token OR same-origin /setup CSRF nonce
             if route == "/setup/launch-browser":
                 origin = self.headers.get("Origin", "")
-                if origin and not origin.startswith(("http://127.0.0.1:", "http://localhost:")):
+                if origin and not _is_allowed_localhost_http_origin(origin):
                     self._send_json(403, {"ok": False, "error": "localhost_origin_required"})
                     return
                 nonce = self.headers.get("X-TierForge-Setup-Nonce", "").strip()
                 valid_wizard = (
                     bool(nonce)
                     and secrets.compare_digest(nonce, state.setup_nonce)
-                    and origin.startswith(("http://127.0.0.1:", "http://localhost:"))
+                    and _is_allowed_localhost_http_origin(origin)
                 )
                 if not (self._check_auth() or valid_wizard):
                     self._send_json(401, {"ok": False, "error": "unauthorized"})

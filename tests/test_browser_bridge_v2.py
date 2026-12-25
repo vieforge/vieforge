@@ -829,7 +829,7 @@ def test_full_repo_stdlib_pure_and_mit_clean() -> None:
     assert tel.core_gate_passed is True
 
     forbidden_internal_markers = (
-        "control_tower_inbox",
+        "internal_agent_inbox",
         "private_ops",
         "c:\\users\\",
         "d:\\",

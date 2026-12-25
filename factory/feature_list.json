@@ -1,7 +1,7 @@
 {
   "schema_version": "2.0",
   "project": "vieforge",
-  "updated_at_utc": "2026-12-13T05:30:00+00:00",
+  "updated_at_utc": "2026-12-24T01:35:00+00:00",
   "rule": "Rolling-Wave 10/10: focus only on 1-6 active vertical slices per batch; each pass locks behavior with real code + automated tests; run a 20% garden/refactor pass every 4-5 completed slices.",
   "active_batch": {
     "batch_id": "BATCH_2026_12_HARDENING",
@@ -29,7 +29,7 @@
       "status": "passing",
       "batch": "BATCH_2026_11_CORE",
       "verification_cmd": "python scripts/pre_push_check.py",
-      "evidence_path": "tests/test_tierforge_core.py",
+      "evidence_path": "tests/test_core_harness.py",
       "notes": "100% Python stdlib core with >=80% coverage, verified across Linux/macOS/Windows CI."
     },
     {
@@ -38,7 +38,7 @@
       "status": "passing",
       "batch": "BATCH_2026_12_RELEASE",
       "verification_cmd": "python -m core.license_audit",
-      "evidence_path": "tests/test_security_and_sbom.py",
+      "evidence_path": "tests/test_v080_hooks_mcp_sbom_caching.py",
       "notes": "Published on PyPI (vieforge==0.9.0) with 1,039-token session overhead (19.6x reduction)."
     },
     {
@@ -83,7 +83,7 @@
       "status": "pending",
       "batch": "BATCH_2026_12_HARDENING",
       "verification_cmd": "pytest -q",
-      "evidence_path": "core/savings_tracker.py",
+      "evidence_path": "core/agent_log_scanner.py",
       "notes": "Add pure-Python JSONL parsers for additional open log formats without introducing extra runtime packages."
     }
   ]

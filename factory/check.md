@@ -1,4 +1,4 @@
-pass — VieForge v0.9.0+bridge-v2 verified (6/6 pre_push_check, 100/100 audit_step <20s, 100% Python stdlib MIT)
+pass — VieForge v0.9.1 verified (6/6 pre_push_check, 100/100 audit_step <20s, 202/202 pytest, 100% Python stdlib MIT)
 
 # Verification Checklist (Clean-Room MIT)
 - [x] `AGENTS.md` <= 60 lines (`15` lines) and `session_overhead_tokens <= 1,500` (`1,039` tokens)
