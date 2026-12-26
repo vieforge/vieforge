@@ -147,14 +147,20 @@ def _enforce_sandbox_root(
             raise PermissionError(
                 f"Sandbox violation: argument '{arg}' uses drive-qualified path outside sandbox_root '{root}'."
             )
-        candidate = Path(candidate_str).expanduser()
-        resolved = candidate.resolve() if candidate.is_absolute() else (effective_cwd / candidate).resolve()
-        try:
-            resolved.relative_to(root)
-        except ValueError as exc:
-            raise PermissionError(
-                f"Sandbox violation: argument '{arg}' resolves outside sandbox_root '{root}'."
-            ) from exc
+        forms = (
+            (candidate_str, candidate_str.replace("\\", "/"))
+            if "\\" in candidate_str
+            else (candidate_str,)
+        )
+        for form in forms:
+            candidate = Path(form).expanduser()
+            resolved = candidate.resolve() if candidate.is_absolute() else (effective_cwd / candidate).resolve()
+            try:
+                resolved.relative_to(root)
+            except ValueError as exc:
+                raise PermissionError(
+                    f"Sandbox violation: argument '{arg}' resolves outside sandbox_root '{root}'."
+                ) from exc
 
 
 class VRAMInsufficientError(RuntimeError):
