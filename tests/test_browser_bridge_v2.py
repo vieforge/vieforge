@@ -90,18 +90,18 @@ def test_ws_rfc6455_handshake_ping_pong_stdlib() -> None:
 def test_extension_bridge_survives_past_45s_idle(monkeypatch: pytest.MonkeyPatch) -> None:
     # Part A: HTTP fallback TTL >= 90s survives past 45s idle without HTTP 503
     fake_now = [1_700_000_000.0]
-    monkeypatch.setattr(ext_bridge.time, "time", lambda: fake_now[0])
+    with monkeypatch.context() as mp:
+        mp.setattr(ext_bridge.time, "time", lambda: fake_now[0])
 
-    st = ExtensionBridgeState(token="tok_idle", offload_log_path=None)
-    assert st.browser_ttl_sec >= 90.0
-    st.register_heartbeat("c_http", "chrome", ["https://gemini.google.com/app"])
-    fake_now[0] += 50.0  # > 45s old death threshold
-    assert len(st.active_browsers()) == 1
-    fake_now[0] += 45.0  # total 95s > 90s TTL -> pruned cleanly
-    assert len(st.active_browsers()) == 0
+        st = ExtensionBridgeState(token="tok_idle", offload_log_path=None)
+        assert st.browser_ttl_sec >= 90.0
+        st.register_heartbeat("c_http", "chrome", ["https://gemini.google.com/app"])
+        fake_now[0] += 50.0  # > 45s old death threshold
+        assert len(st.active_browsers()) == 1
+        fake_now[0] += 45.0  # total 95s > 90s TTL -> pruned cleanly
+        assert len(st.active_browsers()) == 0
 
     # Part B: Live WebSocket client stays connected past Ping interval & receives dispatched job (no 503)
-    monkeypatch.undo()
     token = "tf_ws_idle_tok"
     server = ExtensionBridgeServer(port=0, token=token, ws_ping_interval_sec=0.08)
     server.start_background()

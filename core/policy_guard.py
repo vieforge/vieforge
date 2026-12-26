@@ -65,7 +65,22 @@ DANGEROUS_COMMAND_TOKENS = (
 
 DANGEROUS_COMMAND_REGEXES = (
     re.compile(r"\b(?:curl|wget)\b[^|]*\|\s*(?:sh|bash|zsh|pwsh|powershell)\b", re.IGNORECASE),
-    re.compile(r"\b(?:powershell|pwsh)\b[^\n]*(?:-enc\b|-encodedcommand\b|invoke-expression|\biex\b)", re.IGNORECASE),
+    re.compile(
+        r"\b(?:powershell|pwsh)\b[^\n]*(?:-(?:e|ec|en|enc|encodedcommand)\b|invoke-expression|\biex\b)",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\brm\b(?=[^\n]*(?:-[a-z]*r[a-z]*\b|--recursive\b))(?=[^\n]*(?:-[a-z]*f[a-z]*\b|--force\b))[^\n]*(?:\s+/(?:\s|$|\*)|\s+--no-preserve-root\b)",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\b(?:rd|rmdir)\b[^\n]*(?:/s\b[^\n]*/q\b|/q\b[^\n]*/s\b)[^\n]*(?:[a-z]:\\(?:\s|$|\*)|\\(?:\s|$))",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\bshutil\.rmtree\s*\(\s*['\"](?:/|[a-z]:[/\\]{1,2})['\"]",
+        re.IGNORECASE,
+    ),
 )
 
 

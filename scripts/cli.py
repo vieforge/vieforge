@@ -22,6 +22,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from core import __version__
+from core.paths import ensure_utf8_stdio
 
 SUBCOMMANDS: dict[str, tuple[str, str]] = {
     "setup": ("scripts.quick_setup", "1-command zero-knowledge setup, skill installer & $0 demo"),
@@ -47,6 +48,7 @@ SUBCOMMANDS: dict[str, tuple[str, str]] = {
     "verify-os": ("scripts.verify_cross_os", "Run clean-wheel E2E + multi-process OS lock & parity gate"),
     "install-skill": ("scripts.install_skill", "Install Agent Skill & generate JSON/TOML MCP configs"),
     "bridge": ("scripts.extension_bridge_server", "Manage optional Layer-3 localhost Browser Extension Bridge"),
+    "browser": ("scripts.browser_bridge", "Manage optional Layer-2 CDP browser bridge (status, login, ensure, ask)"),
     "gatekeeper": ("scripts.gatekeeper_cli", "Tier-3 untrusted payload gatekeeper & free/pro/ultra plan advisor"),
     "telemetry": ("scripts.telemetry_cli", "Active telemetry reset to 0 with immutable SQLite/CSV archive & 8 KPIs"),
     "vcr": ("scripts.vcr_cli", "Offline $0 VCR replay cassette inspector & secret-leak verifier"),
@@ -77,6 +79,7 @@ _HELP_GROUPS: tuple[tuple[str, tuple[str, ...]], ...] = (
             "verify-os",
             "install-skill",
             "bridge",
+            "browser",
             "telemetry",
         ),
     ),
@@ -106,6 +109,7 @@ def _print_help() -> None:
 
 
 def main(argv: list[str] | None = None) -> int:
+    ensure_utf8_stdio()
     args = list(sys.argv[1:] if argv is None else argv)
     if not args or args[0] in ("-h", "--help"):
         _print_help()
@@ -127,6 +131,9 @@ def main(argv: list[str] | None = None) -> int:
     try:
         rc = mod.main()
         return int(rc) if isinstance(rc, int) else 0
+    except KeyboardInterrupt:
+        print("\n[VieForge] Interrupted by user.", file=sys.stderr)
+        return 130
     except SystemExit as exc:
         return int(exc.code) if isinstance(exc.code, int) else 0
     finally:

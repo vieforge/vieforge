@@ -16,6 +16,7 @@ RUN groupadd --system vieforge && useradd --system --gid vieforge --create-home 
 COPY pyproject.toml README.md AGENTS.md LICENSE ./
 COPY core/ ./core/
 COPY scripts/ ./scripts/
+COPY benchmarks/ ./benchmarks/
 COPY config/ ./config/
 COPY skills/ ./skills/
 COPY examples/ ./examples/

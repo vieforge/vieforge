@@ -19,11 +19,23 @@ const SERVICE_URLS = {
   flow: "https://labs.google/fx/tools/flow",
 };
 
+function matchesAllowedHost(rawUrl, allowedHosts, allowedSuffixes = []) {
+  try {
+    const parsed = new URL(String(rawUrl || ""));
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return false;
+    const host = parsed.hostname.toLowerCase();
+    if (allowedHosts.includes(host)) return true;
+    return allowedSuffixes.some((suf) => host.endsWith(suf));
+  } catch (_err) {
+    return false;
+  }
+}
+
 const SERVICE_MATCHERS = {
-  gemini: (u) => u.includes("gemini.google.com"),
-  chatgpt: (u) => u.includes("chatgpt.com") || u.includes("chat.openai.com"),
-  claude: (u) => u.includes("claude.ai"),
-  flow: (u) => u.includes("flow.google.com") || u.includes("labs.google"),
+  gemini: (u) => matchesAllowedHost(u, ["gemini.google.com"]),
+  chatgpt: (u) => matchesAllowedHost(u, ["chatgpt.com", "chat.openai.com"]),
+  claude: (u) => matchesAllowedHost(u, ["claude.ai"]),
+  flow: (u) => matchesAllowedHost(u, ["labs.google", "flow.google.com"]),
 };
 
 const BLOCKED_AUTH_PATTERNS = [
@@ -104,11 +116,10 @@ async function listAiTabs() {
     .map((t) => String(t.url || ""))
     .filter(
       (u) =>
-        u.includes("gemini.google.com") ||
-        u.includes("chatgpt.com") ||
-        u.includes("claude.ai") ||
-        u.includes("labs.google") ||
-        u.includes("flow.google.com")
+        SERVICE_MATCHERS.gemini(u) ||
+        SERVICE_MATCHERS.chatgpt(u) ||
+        SERVICE_MATCHERS.claude(u) ||
+        SERVICE_MATCHERS.flow(u)
     );
 }
 

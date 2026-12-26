@@ -32,7 +32,9 @@ import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable, Optional
+from urllib.parse import urlparse
 
+from core.paths import urlopen_loopback_safe
 from core.ws_local import LocalWebSocketClient, LocalWebSocketConnection
 
 SERVICE_URL_MAP: dict[str, str] = {
@@ -84,15 +86,9 @@ class CDPEndpoint:
     browser: str = "chromium"
 
     def has_service(self, service: str) -> bool:
-        s = service.lower().strip()
-        if s == "gemini":
-            return any("gemini.google.com" in t.lower() for t in self.tabs)
-        if s == "flow":
-            return any("flow.google.com" in t.lower() or "labs.google" in t.lower() for t in self.tabs)
-        if s == "chatgpt":
-            return any("chatgpt.com" in t.lower() or "chat.openai.com" in t.lower() for t in self.tabs)
-        if s == "claude":
-            return any("claude.ai" in t.lower() for t in self.tabs)
+        s = (service or "").lower().strip()
+        if s in ("gemini", "flow", "chatgpt", "claude"):
+            return any(_url_matches_service(t, s) for t in self.tabs)
         return True
 
 
@@ -352,7 +348,7 @@ def detect_installed_browsers() -> list[BrowserCandidate]:
 def _fetch_cdp_targets(port: int, timeout: float = 1.5) -> Optional[list[dict[str, Any]]]:
     """Query `http://127.0.0.1:<port>/json/list` and return page target objects, or None if unreachable."""
     try:
-        with urllib.request.urlopen(f"http://127.0.0.1:{port}/json/list", timeout=timeout) as resp:
+        with urlopen_loopback_safe(f"http://127.0.0.1:{port}/json/list", timeout=timeout) as resp:
             if getattr(resp, "status", 200) != 200:
                 return None
             data = json.loads(resp.read().decode("utf-8", errors="ignore"))
@@ -589,6 +585,14 @@ def build_cdp_dom_eval_script(
     if (!node) return '';
     const c = node.cloneNode(true);
     for (const s of THINK_SELS) c.querySelectorAll(s).forEach((n) => n.remove());
+    // UP_150: Strip JSON Tree / code UI buttons ("Copy path", "Copy code") and prefer <pre><code> textContent
+    c.querySelectorAll('button, [role="button"], .copy-button, .code-block-decoration').forEach((n) => n.remove());
+    const preCodes = c.querySelectorAll('pre code');
+    if (preCodes.length === 1) {{
+      const codeRaw = String(preCodes[0].textContent || '').trim();
+      const wholeRaw = String(c.textContent || '').trim();
+      if (codeRaw && wholeRaw.length <= codeRaw.length + 120) return codeRaw;
+    }}
     return String(c.innerText || c.textContent || '').trim();
   }};
   const readLatest = () => {{
@@ -715,18 +719,27 @@ def _cdp_rpc(
             return result if isinstance(result, dict) else {"value": result}
 
 
+_SERVICE_ALLOWED_HOSTS: dict[str, frozenset[str]] = {
+    "gemini": frozenset({"gemini.google.com"}),
+    "flow": frozenset({"flow.google.com", "labs.google"}),
+    "chatgpt": frozenset({"chatgpt.com", "chat.openai.com"}),
+    "claude": frozenset({"claude.ai"}),
+}
+
+
 def _url_matches_service(url: str, service: str) -> bool:
-    u = (url or "").lower()
     s = (service or "gemini").lower().strip()
-    if s == "gemini":
-        return "gemini.google.com" in u
-    if s == "flow":
-        return "flow.google.com" in u or "labs.google" in u
-    if s == "chatgpt":
-        return "chatgpt.com" in u or "chat.openai.com" in u
-    if s == "claude":
-        return "claude.ai" in u
-    return True
+    allowed = _SERVICE_ALLOWED_HOSTS.get(s)
+    if allowed is None:
+        return True
+    try:
+        parsed = urlparse((url or "").strip())
+    except ValueError:
+        return False
+    if parsed.scheme.lower() not in ("http", "https"):
+        return False
+    host = (parsed.hostname or "").lower()
+    return host in allowed
 
 
 def run_tier1_cdp(
@@ -899,7 +912,7 @@ class ThreeTierRouter:
     def check_tier05_ollama(self, timeout: float = 2.0) -> bool:
         """Check whether local Ollama (Tier 0.5, $0) is alive."""
         try:
-            with urllib.request.urlopen(f"{self.ollama_base_url}/api/tags", timeout=timeout) as resp:
+            with urlopen_loopback_safe(f"{self.ollama_base_url}/api/tags", timeout=timeout) as resp:
                 return getattr(resp, "status", 200) == 200
         except Exception:
             return False
@@ -927,7 +940,7 @@ class ThreeTierRouter:
             headers={"Content-Type": "application/json"},
             method="POST",
         )
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with urlopen_loopback_safe(req, timeout=timeout) as resp:
             body = json.loads(resp.read().decode("utf-8"))
             return str(body.get("response", "")).strip()
 

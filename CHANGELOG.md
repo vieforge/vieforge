@@ -2,6 +2,28 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.9.2] - 2026-12-25
+
+### Security & Hardening
+- **Anti-Slowloris HTTP Daemon & Socket Timeouts (`core/extension_bridge.py`):** Added `10s` per-connection socket timeouts, bounded `0.25s` oversized body drain returning `HTTP 413 Payload Too Large` immediately on spoofed `Content-Length` headers, silent disconnect handling (`ConnectionAbortedError`/`BrokenPipeError`), and `X-Content-Type-Options: nosniff` + `Referrer-Policy: no-referrer` headers.
+- **Strict Hostname Matching for Browser Bridge (`core/cdp_bridge.py`, `extensions/tierforge-bridge/background.js`):** Replaced substring URL checks with strict parsed `hostname` matching (`urlparse` / `new URL`), blocking spoofed subdomains (`gemini.google.com.evil.example`), query redirects (`?next=https://gemini.google.com`), and login pages (`accounts.google.com/...?continue=...`).
+- **Expanded Secret Redaction (`core/_trimmers/rules.py`):** Added clean-room scrubbers for **PyPI tokens (`pypi-`)**, **Stripe keys (`sk_live_`/`rk_live_`)**, **URL credentials (`scheme://user:pass@host`)**, **PEM private key blocks**, and **quoted JSON secret fields (`"api_key"`, `"secret"`, `"token"`, `"password"`)**.
+- **Hardened Dangerous Shell Detection (`core/policy_guard.py`):** Blocked separated/reordered `rm -r -f /` & `rm -fr /`, PowerShell `-e`/`-ec`/`-en` shorthand flags, Windows `rd`/`rmdir /s /q` root wipes, and one-liner `shutil.rmtree('/')`.
+- **Gemini Web 2026 JSON Tree Extraction (`UP_150` — `extensions/tierforge-bridge/content_bridge.js`, `core/cdp_bridge.py`):** Stripped UI chrome buttons (`Copy path`, `Copy code`) and prioritized `<pre><code> textContent` when extracting structured code/JSON answers.
+
+### Fixed & Improved
+- **Mobile Card Responsive Layout (`website/index.html`, `scripts/verify_ui_3viewports.py`):** Replaced flex-squishing `<td data-label>` rules with CSS Grid `minmax(0, 1fr)` + `.cell-val` wrappers across all 10 inline-code table cells (`#tiersTable` L1–L3 and `#hwTable`), backed by a zero-dependency 3-viewport UI integrity gate (`1440px`, `390px`, `360px`).
+- **PyPI Wheel & CLI Ergonomics (`pyproject.toml`, `scripts/cli.py`, `scripts/mcp_server.py`):** Bundled `benchmarks/` inside the wheel, exposed Layer-2 CDP browser controls under unified `vieforge browser`, and replaced raw tracebacks with a 2-line install hint when running `vieforge-mcp` without the optional `[mcp]` extra.
+- **End-User Workstation Resilience (`core/paths.py`, `scripts/cli.py`, `scripts/preflight_check.py`, `scripts/install_skill.py`, `scripts/quick_setup.py`):**
+  - Added `ensure_utf8_stdio()` + clean `KeyboardInterrupt` (`exit 130`) across CLI/MCP entrypoints to eliminate `UnicodeEncodeError: 'charmap'` crashes on legacy Windows `cp1252` terminals.
+  - Added `urlopen_loopback_safe()` bypassing corporate `HTTP_PROXY` / Windows system proxies for `127.0.0.1` / `localhost` (Ollama, Extension Bridge, CDP) while honoring enterprise `SSL_CERT_FILE` / `REQUESTS_CA_BUNDLE` for external HTTPS APIs.
+  - Hardened MCP config generation with `PYTHONUTF8=1` + `PYTHONIOENCODING=utf-8`, OS-native Windows double-quoting for `claude mcp add`, and ephemeral `uvx` cache warnings.
+  - Added Day-30 local maintenance via `vieforge doctor --fix` (SQLite `PRAGMA wal_checkpoint(TRUNCATE)` + `>10 MiB` JSONL `.gz` log rotation + stale browser lock sweep) and read-only project directory fallback for `default_data_dir()`.
+- **Per-Job Bridge Savings Accounting (`scripts/savings_report.py`):** Computed `bridge_saved_tokens` per job so short probe logs never drag down `saved_tokens` below `local_saved_tokens`.
+
+### Testing
+- **2,100+ Deterministic Adversarial Suite (`tests/test_adversarial_2000_suite.py`):** Added fast (<3s) adversarial coverage spanning 15 secret families, ReDoS/chaos trimming, MCP role escalation, shell obfuscation, sandbox escapes, Host/Origin/Slowloris HTTP fuzzing, URL matcher bypasses, `StateDB`/`CostTracker`/`MCP Guard`, per-job savings math, and mobile UI contracts.
+
 ## [0.9.1] - 2026-12-25
 
 ### Security & Hardening

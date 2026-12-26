@@ -26,19 +26,21 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from core.paths import default_data_dir, resolve_asset
+from core.paths import default_data_dir, ensure_utf8_stdio, resolve_asset
 from core.vram_manager import recommend_local_model
 from scripts.install_skill import (
     build_codex_toml_snippet,
     build_mcp_snippet,
     detect_installed_agents,
     install_skill,
+    is_ephemeral_uvx_python,
     resolve_target_dir,
 )
 from scripts.preflight_check import print_human_report, run_preflight
 
 
 def main() -> int:
+    ensure_utf8_stdio()
     parser = argparse.ArgumentParser(description="TierForge 1-Command Quick Setup & Demo.")
     parser.add_argument(
         "--dry-run",
@@ -94,6 +96,11 @@ def main() -> int:
         print("\n=== Step 3: Generated Ready-to-Paste MCP Configs ===")
         print(f"  JSON (Antigravity/Claude/Cursor/Windsurf): {mcp_json_path}")
         print(f"  TOML (Codex CLI)                         : {codex_toml_path}")
+        if is_ephemeral_uvx_python():
+            print(
+                "  [NOTE] You ran setup via ephemeral `uvx` cache. Before pasting MCP config into your IDE, "
+                "install persistently with: `uv tool install \"vieforge[mcp]\"` or `pip install -U \"vieforge[mcp]\"`."
+            )
     else:
         print(f"\n=== Step 3: [DRY-RUN] Would write MCP configs to {data_dir} ===")
 

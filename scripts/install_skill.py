@@ -21,6 +21,7 @@ import json
 import os
 import shlex
 import shutil
+import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -29,7 +30,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from core.paths import default_data_dir, resolve_asset
+from core.paths import default_data_dir, ensure_utf8_stdio, resolve_asset
 
 SKILL_SRC = resolve_asset("skills/three-tier-orchestrator")
 MCP_SERVER_PATH = Path(__file__).resolve().parent / "mcp_server.py"
@@ -82,6 +83,12 @@ def _preserve_venv_python(python_exe: str | None = None) -> str:
     return os.path.abspath(os.path.expanduser(python_exe or sys.executable))
 
 
+def is_ephemeral_uvx_python(python_exe: str | None = None) -> bool:
+    """Return True if `python_exe` lives inside an ephemeral `uvx` cache directory."""
+    norm = _preserve_venv_python(python_exe).replace("\\", "/").lower()
+    return "/uv/cache/archive-v" in norm or "/uv/cache/environments-v" in norm
+
+
 def build_mcp_snippet(python_exe: str | None = None) -> dict[str, Any]:
     """Generate a drop-in JSON MCP config snippet with machine-local absolute paths."""
     py = _preserve_venv_python(python_exe)
@@ -93,6 +100,8 @@ def build_mcp_snippet(python_exe: str | None = None) -> dict[str, Any]:
                 "command": py,
                 "args": [server],
                 "env": {
+                    "PYTHONUTF8": "1",
+                    "PYTHONIOENCODING": "utf-8",
                     "TIERFORGE_LLM_BASE_URL": "http://127.0.0.1:11434",
                     "TIERFORGE_LLM_MODEL": "qwen2.5:7b",
                     "TIERFORGE_OLLAMA_KEEP_ALIVE": "0",
@@ -117,8 +126,11 @@ def build_vscode_mcp_snippet(python_exe: str | None = None) -> dict[str, Any]:
 
 
 def build_claude_cli_command(python_exe: str | None = None) -> str:
-    """Generate a 1-line `claude mcp add` command for Claude Code."""
+    """Generate a 1-line `claude mcp add` command using OS-native quoting (Windows double quotes / POSIX shlex)."""
     srv = build_mcp_snippet(python_exe)["mcpServers"]["tierforge-worker"]
+    if os.name == "nt":
+        quoted_pair = subprocess.list2cmdline([srv["command"], srv["args"][0]])
+        return f"claude mcp add tierforge-worker -- {quoted_pair}"
     py = shlex.quote(srv["command"])
     server = shlex.quote(srv["args"][0])
     return f"claude mcp add tierforge-worker -- {py} {server}"
@@ -136,6 +148,8 @@ def build_codex_toml_snippet(python_exe: str | None = None) -> str:
         f'args = ["{arg0}"]\n'
         "\n"
         "[mcp_servers.tierforge-worker.env]\n"
+        'PYTHONUTF8 = "1"\n'
+        'PYTHONIOENCODING = "utf-8"\n'
         'TIERFORGE_LLM_BASE_URL = "http://127.0.0.1:11434"\n'
         'TIERFORGE_LLM_MODEL = "qwen2.5:7b"\n'
         'TIERFORGE_OLLAMA_KEEP_ALIVE = "0"\n'
@@ -160,6 +174,7 @@ def install_skill(dest: Path, *, dry_run: bool = False) -> list[str]:
 
 
 def main() -> int:
+    ensure_utf8_stdio()
     valid_choices = (*ALL_TARGETS, *TARGET_ALIASES.keys(), "all")
     parser = argparse.ArgumentParser(
         description="Install TierForge Agent Skill across AI IDEs/CLIs and generate absolute-path MCP config."

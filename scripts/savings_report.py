@@ -130,18 +130,20 @@ def collect_project_savings(project_dirs: list[Path], since_ts: float | None = N
     total_cache_hits = 0
     total_bridge_jobs = 0
     total_bridge_tokens = 0
+    total_bridge_saved_tokens = 0
     bridge_services: dict[str, int] = {}
     total_actual_usd = 0.0
     scanned_dbs: list[str] = []
     seen_bridge_logs: set[Path] = set()
 
-    def _scan_bridge_log(log_path: Path) -> tuple[int, int, dict[str, int]]:
+    def _scan_bridge_log(log_path: Path) -> tuple[int, int, int, dict[str, int]]:
         resolved = log_path.resolve()
         if resolved in seen_bridge_logs or not resolved.is_file():
-            return 0, 0, {}
+            return 0, 0, 0, {}
         seen_bridge_logs.add(resolved)
         jobs = 0
         toks = 0
+        saved_toks = 0
         svcs: dict[str, int] = {}
         for ln in resolved.read_text(encoding="utf-8", errors="replace").splitlines():
             if not ln.strip():
@@ -155,10 +157,12 @@ def collect_project_savings(project_dirs: list[Path], since_ts: float | None = N
                 if ts is not None and ts < since_ts:
                     continue
             jobs += 1
-            toks += int(rec.get("offloaded_tokens", 0) or 0)
+            job_tok = max(0, int(rec.get("offloaded_tokens", 0) or 0))
+            toks += job_tok
+            saved_toks += max(0, job_tok - AVG_VIEFORGE_TOKENS_PER_BRIDGE_HANDOFF)
             svc = str(rec.get("service") or "web").lower().strip()
             svcs[svc] = svcs.get(svc, 0) + 1
-        return jobs, toks, svcs
+        return jobs, toks, saved_toks, svcs
 
     seen_dirs: set[Path] = set()
     for raw_dir in project_dirs:
@@ -231,9 +235,10 @@ def collect_project_savings(project_dirs: list[Path], since_ts: float | None = N
                     except json.JSONDecodeError:
                         continue
 
-            b_jobs, b_toks, b_svcs = _scan_bridge_log(root / "bridge_offload_log.jsonl")
+            b_jobs, b_toks, b_saved, b_svcs = _scan_bridge_log(root / "bridge_offload_log.jsonl")
             p_bridge_jobs += b_jobs
             p_bridge_tokens += b_toks
+            total_bridge_saved_tokens += b_saved
             for svc, cnt in b_svcs.items():
                 bridge_services[svc] = bridge_services.get(svc, 0) + cnt
 
@@ -292,8 +297,16 @@ def collect_project_savings(project_dirs: list[Path], since_ts: float | None = N
             + wrap_trimmed_tokens
         ),
     )
-    bridge_saved_tokens = max(0, total_bridge_tokens - total_bridge_jobs * AVG_VIEFORGE_TOKENS_PER_BRIDGE_HANDOFF)
-    saved_tokens = max(0, cloud_tokens - vieforge_tokens)
+    # Per-job bridge net savings ensure short probe/test entries never erode real saved totals
+    bridge_saved_tokens = total_bridge_saved_tokens
+    local_units = total_done_items + total_qa_runs + total_wrap_runs + total_cache_hits
+    if local_units > 0:
+        saved_tokens = local_saved_tokens + bridge_saved_tokens
+    elif total_bridge_jobs > 0:
+        saved_tokens = max(0, bridge_saved_tokens - overhead)
+    else:
+        saved_tokens = 0
+    vieforge_tokens = max(0, cloud_tokens - saved_tokens)
     reduction_pct = round((saved_tokens / cloud_tokens) * 100.0, 1) if cloud_tokens > 0 else 0.0
     multiplier = round(cloud_tokens / vieforge_tokens, 1) if vieforge_tokens > 0 and cloud_tokens > 0 else 1.0
 

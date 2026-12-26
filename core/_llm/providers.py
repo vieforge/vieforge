@@ -10,6 +10,8 @@ import urllib.request
 from dataclasses import dataclass
 from typing import Any
 
+from core.paths import urlopen_loopback_safe
+
 CODE_FENCE_RE = re.compile(r"```(?:json)?\s*(.*?)\s*```", re.DOTALL | re.IGNORECASE)
 THINK_BLOCK_RE = re.compile(r"<think>.*?</think>", re.DOTALL | re.IGNORECASE)
 VALID_API_STYLES = ("auto", "ollama", "openai", "anthropic")
@@ -164,7 +166,7 @@ def discover_local_llm(
         probe_url = f"{preset.base_url}/api/tags" if preset.api_style == "ollama" else f"{preset.base_url}/models"
         try:
             req = urllib.request.Request(probe_url, method="GET")
-            with urllib.request.urlopen(req, timeout=timeout) as resp:
+            with urlopen_loopback_safe(req, timeout=timeout) as resp:
                 payload = json.loads(resp.read().decode("utf-8", errors="replace"))
         except (urllib.error.URLError, TimeoutError, OSError, json.JSONDecodeError):
             continue

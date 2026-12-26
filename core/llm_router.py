@@ -57,6 +57,7 @@ from core._llm.transport import (
     write_llm_cache,
 )
 from core.concurrency import OllamaLeaseManager
+from core.paths import urlopen_loopback_safe
 from core.vcr_replay import VCRCassette, VCRMode
 from core.vram_manager import unload_ollama_model
 
@@ -279,7 +280,7 @@ class LLMRouter:
         for attempt in range(self.max_network_retries + 1):
             req = urllib.request.Request(url, data=encoded, headers=headers, method="POST")
             try:
-                with urllib.request.urlopen(req, timeout=self.timeout_sec) as resp:
+                with urlopen_loopback_safe(req, timeout=self.timeout_sec) as resp:
                     return json.loads(resp.read().decode("utf-8", errors="replace"))
             except urllib.error.HTTPError as exc:
                 if exc.code in _RETRYABLE_HTTP_CODES and attempt < self.max_network_retries:
@@ -561,7 +562,7 @@ class LLMRouter:
 
         req = urllib.request.Request(self.chat_endpoint, data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST")
         try:
-            resp_ctx = urllib.request.urlopen(req, timeout=self.timeout_sec)
+            resp_ctx = urlopen_loopback_safe(req, timeout=self.timeout_sec)
         except urllib.error.HTTPError as exc:
             if self.api_style == "openai" and exc.code in (400, 422) and ("stream_options" in payload or "prompt_cache_key" in payload):
                 payload.pop("stream_options", None)
@@ -569,7 +570,7 @@ class LLMRouter:
                 req = urllib.request.Request(
                     self.chat_endpoint, data=json.dumps(payload).encode("utf-8"), headers=headers, method="POST"
                 )
-                resp_ctx = urllib.request.urlopen(req, timeout=self.timeout_sec)
+                resp_ctx = urlopen_loopback_safe(req, timeout=self.timeout_sec)
             else:
                 raise RuntimeError(f"Streaming LLM request failed ({self.chat_endpoint}): HTTP {exc.code}") from exc
         except urllib.error.URLError as exc:

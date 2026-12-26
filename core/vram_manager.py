@@ -27,8 +27,10 @@ except ImportError:  # pragma: no cover - stdlib fallback for tierforge-harness
 
 
 def _post_json(url: str, payload: dict, timeout: float = 10.0) -> int:
-    """POST JSON using httpx when available, falling back to Python stdlib urllib."""
-    if httpx is not None:
+    """POST JSON while bypassing corporate proxies for localhost endpoints."""
+    from core.paths import is_loopback_url, urlopen_loopback_safe
+
+    if httpx is not None and not is_loopback_url(url):
         return int(httpx.post(url, json=payload, timeout=timeout).status_code)
     req = urllib.request.Request(
         url,
@@ -36,7 +38,7 @@ def _post_json(url: str, payload: dict, timeout: float = 10.0) -> int:
         headers={"Content-Type": "application/json"},
         method="POST",
     )
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    with urlopen_loopback_safe(req, timeout=timeout) as resp:
         return int(getattr(resp, "status", 200))
 
 

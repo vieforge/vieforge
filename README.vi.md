@@ -157,6 +157,7 @@ uv run python scripts/verify_cross_os.py run --step local_check --out data/os_re
 
 - **Tương thích Local LLM linh hoạt:** Hỗ trợ **Ollama** nguyên bản (`:11434` + tự xả VRAM `keep_alive=0`) và tự nhận diện máy chủ chuẩn **OpenAI-compatible** (**LM Studio** `:1234/v1`, **llama.cpp** `:8080/v1`, **vLLM** `:8000/v1`) qua `TIERFORGE_LLM_BASE_URL` / `TIERFORGE_LLM_API_STYLE=auto`.
 - **Tách namespace checkpoint (`scoped_job_id`):** Các dự án dùng chung SQLite WAL không bao giờ đụng `job_id`.
+- **Cầu nối Web AI ngoài IDE (`Browser Bridge v2` — Tùy chọn nâng cao / Opt-in):** Đường mặc định an toàn cho 90% người dùng là **Python thuần + Ollama/LM Studio cục bộ + API chính chủ có trần USD**. Nếu muốn đẩy các bài phân tích dài sang Web AI cá nhân (`vieforge bridge serve` / `vieforge browser login`), lưu ý Chrome 136+ yêu cầu hồ sơ tách biệt (`--user-data-dir` hoặc bật thủ công `chrome://inspect/#remote-debugging` trên Chrome 144+) và tiện ích MV3 hiện nạp dạng *Load unpacked* (chỉ dùng cho tác vụ đơn lẻ có người giám sát, không chạy tự động tần suất cao trên tài khoản cá nhân chính).
 
 ---
 

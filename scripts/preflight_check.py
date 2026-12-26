@@ -30,6 +30,11 @@ from pathlib import Path
 from typing import Any
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
+if str(REPO_ROOT) not in sys.path:
+    sys.path.insert(0, str(REPO_ROOT))
+
+from core.paths import ensure_utf8_stdio, maintain_runtime_storage, urlopen_loopback_safe
+
 MIN_PYTHON = (3, 10)
 
 
@@ -90,7 +95,7 @@ def _probe_openai_models(base_url: str, timeout: float = 2.5, provider: str = "o
     if api_key:
         headers["Authorization"] = f"Bearer {api_key}"
     req = urllib.request.Request(models_url, headers=headers, method="GET")
-    with urllib.request.urlopen(req, timeout=timeout) as resp:
+    with urlopen_loopback_safe(req, timeout=timeout) as resp:
         payload = json.loads(resp.read().decode("utf-8", errors="replace"))
     raw_list = payload.get("data", []) if isinstance(payload, dict) else []
     models = [str(m.get("id", "")) for m in raw_list if isinstance(m, dict) and m.get("id")]
@@ -162,7 +167,7 @@ def check_ollama(base_url: str, timeout: float = 2.5) -> dict[str, Any]:
     tags_url = f"{root}/api/tags"
     req = urllib.request.Request(tags_url, method="GET")
     try:
-        with urllib.request.urlopen(req, timeout=timeout) as resp:
+        with urlopen_loopback_safe(req, timeout=timeout) as resp:
             payload = json.loads(resp.read().decode("utf-8", errors="replace"))
         models = [m.get("name", "") for m in payload.get("models", []) if m.get("name")]
         return {
@@ -446,9 +451,25 @@ def print_human_report(report: dict[str, Any]) -> None:
     print(f"Overall: {report['overall']}")
 
 
+def run_doctor_maintenance(*, dry_run: bool = False) -> dict[str, Any]:
+    """Day-30 safe local self-healing: WAL checkpoint, >10 MiB JSONL rotation, and stale browser lock sweep."""
+    from core.cdp_bridge import cleanup_stale_singleton_lock, get_default_profile_dir
+
+    storage_res = maintain_runtime_storage(dry_run=dry_run)
+    stale_locks = [] if dry_run else cleanup_stale_singleton_lock(get_default_profile_dir())
+    on_path = shutil.which("vieforge") is not None
+    return {
+        "storage": storage_res,
+        "stale_browser_locks_removed": stale_locks,
+        "vieforge_on_path": on_path,
+        "path_hint": "" if on_path else "Tip: if `vieforge` is not on PATH, invoke via `python -m core <command>`.",
+    }
+
+
 def main() -> int:
+    ensure_utf8_stdio()
     parser = argparse.ArgumentParser(
-        description="TierForge read-only cross-platform pre-flight check."
+        description="TierForge cross-platform pre-flight check & optional Day-30 local maintenance (--fix)."
     )
     parser.add_argument(
         "--json",
@@ -465,13 +486,29 @@ def main() -> int:
         action="store_true",
         help="Return non-zero exit code if Ollama is unreachable.",
     )
+    parser.add_argument(
+        "--fix",
+        action="store_true",
+        help="Run safe local Day-30 maintenance (SQLite WAL truncate checkpoint, >10 MiB log rotation, stale lock sweep).",
+    )
     args = parser.parse_args()
 
     report = run_preflight(args.ollama_url)
+    if args.fix:
+        report["maintenance"] = run_doctor_maintenance(dry_run=False)
     if args.json:
         print(json.dumps(report, indent=2))
     else:
         print_human_report(report)
+        if args.fix:
+            maint = report["maintenance"]
+            st = maint["storage"]
+            print(
+                f"[ FIX  ] Maintenance: WAL checkpointed={len(st['sqlite_checkpointed'])} DB(s), "
+                f"logs rotated={len(st['logs_rotated'])}, stale browser locks={len(maint['stale_browser_locks_removed'])}"
+            )
+            if maint["path_hint"]:
+                print(f"         {maint['path_hint']}")
 
     if report["overall"] != "PASS":
         return 1

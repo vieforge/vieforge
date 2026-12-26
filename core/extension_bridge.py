@@ -12,6 +12,7 @@ Allows TierForge Harness to talk directly to the user's browser
 
 from __future__ import annotations
 
+import contextlib
 import json
 import os
 import secrets
@@ -25,6 +26,7 @@ from pathlib import Path
 from typing import Any, Optional
 from urllib.parse import parse_qs, urlparse
 
+from core.paths import urlopen_loopback_safe
 from core.ws_local import (
     LocalWebSocketConnection,
     build_server_upgrade_response,
@@ -680,6 +682,9 @@ class ExtensionBridgeState:
         }
 
 
+DEFAULT_HTTP_SOCKET_TIMEOUT_SEC = 10.0
+
+
 class _DaemonThreadingHTTPServer(ThreadingHTTPServer):
     daemon_threads = True
     allow_reuse_address = True
@@ -687,21 +692,29 @@ class _DaemonThreadingHTTPServer(ThreadingHTTPServer):
 
 def _make_handler(state: ExtensionBridgeState):
     class _BridgeHandler(BaseHTTPRequestHandler):
+        def setup(self) -> None:
+            super().setup()
+            with contextlib.suppress(OSError):
+                self.connection.settimeout(DEFAULT_HTTP_SOCKET_TIMEOUT_SEC)
+
         def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
             return  # Quiet local daemon
 
         def _send_json(self, status: int, payload: dict[str, Any]) -> None:
             raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
-            self.send_response(status)
-            self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Content-Length", str(len(raw)))
-            origin = self.headers.get("Origin", "")
-            if _is_valid_extension_origin(origin):
-                self.send_header("Access-Control-Allow-Origin", origin)
-                self.send_header("Access-Control-Allow-Headers", "Content-Type, X-TierForge-Token")
-                self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-            self.end_headers()
-            self.wfile.write(raw)
+            with contextlib.suppress(BrokenPipeError, ConnectionResetError, ConnectionAbortedError, TimeoutError, OSError):
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json; charset=utf-8")
+                self.send_header("Content-Length", str(len(raw)))
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("Referrer-Policy", "no-referrer")
+                origin = self.headers.get("Origin", "")
+                if _is_valid_extension_origin(origin):
+                    self.send_header("Access-Control-Allow-Origin", origin)
+                    self.send_header("Access-Control-Allow-Headers", "Content-Type, X-TierForge-Token")
+                    self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+                self.end_headers()
+                self.wfile.write(raw)
 
         def _check_loopback_host(self) -> bool:
             host_headers = self.headers.get_all("Host") or []
@@ -727,14 +740,31 @@ def _make_handler(state: ExtensionBridgeState):
             if length <= 0:
                 return b"", False
             if length > MAX_BODY_BYTES:
-                remaining = length
-                while remaining > 0:
-                    chunk = self.rfile.read(min(remaining, 65_536))
-                    if not chunk:
-                        break
-                    remaining -= len(chunk)
+                # Anti-Slowloris defense: bound both bytes and time when draining an oversized body
+                # so legitimate clients receive HTTP 413 cleanly while spoofed Content-Length headers
+                # (e.g. 999MB with 2 bytes sent) cannot hang the worker thread.
+                self.close_connection = True
+                prev_timeout = self.connection.gettimeout()
+                with contextlib.suppress(OSError):
+                    self.connection.settimeout(0.25)
+                try:
+                    remaining = min(length, MAX_BODY_BYTES + 65_536)
+                    while remaining > 0:
+                        chunk = self.rfile.read(min(remaining, 65_536))
+                        if not chunk:
+                            break
+                        remaining -= len(chunk)
+                except (TimeoutError, OSError):
+                    pass
+                finally:
+                    with contextlib.suppress(OSError):
+                        self.connection.settimeout(prev_timeout)
                 return b"", True
-            return self.rfile.read(length), False
+            try:
+                return self.rfile.read(length), False
+            except (TimeoutError, OSError):
+                self.close_connection = True
+                return b"", False
 
         def _parse_json_bytes(self, raw: bytes) -> dict[str, Any]:
             if not raw:
@@ -748,11 +778,14 @@ def _make_handler(state: ExtensionBridgeState):
 
         def _send_html(self, status: int, html: str) -> None:
             raw = html.encode("utf-8")
-            self.send_response(status)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(raw)))
-            self.end_headers()
-            self.wfile.write(raw)
+            with contextlib.suppress(BrokenPipeError, ConnectionResetError, ConnectionAbortedError, TimeoutError, OSError):
+                self.send_response(status)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(raw)))
+                self.send_header("X-Content-Type-Options", "nosniff")
+                self.send_header("Referrer-Policy", "no-referrer")
+                self.end_headers()
+                self.wfile.write(raw)
 
         def _handle_websocket(self) -> None:
             if not self._check_loopback_host():
@@ -1099,7 +1132,7 @@ class ExtensionBridgeClient:
 
     def health(self, timeout: float = 1.5) -> Optional[dict[str, Any]]:
         try:
-            with urllib.request.urlopen(f"{self.base_url}/health", timeout=timeout) as resp:
+            with urlopen_loopback_safe(f"{self.base_url}/health", timeout=timeout) as resp:
                 if getattr(resp, "status", 200) != 200:
                     return None
                 data = json.loads(resp.read().decode("utf-8"))
@@ -1136,7 +1169,7 @@ class ExtensionBridgeClient:
             headers["X-TierForge-Token"] = self.token
         req = urllib.request.Request(f"{self.base_url}/dispatch", data=payload, headers=headers, method="POST")
         try:
-            with urllib.request.urlopen(req, timeout=timeout_sec + 5.0) as resp:
+            with urlopen_loopback_safe(req, timeout=timeout_sec + 5.0) as resp:
                 body = json.loads(resp.read().decode("utf-8"))
                 if not body.get("ok"):
                     raise RuntimeError(body.get("error", "extension_bridge_failed"))

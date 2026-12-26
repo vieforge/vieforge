@@ -9,12 +9,76 @@ Supports both:
 
 from __future__ import annotations
 
+import contextlib
+import gzip
 import os
+import shutil
+import sqlite3
+import ssl
+import sys
+import tempfile
+import urllib.request
 from pathlib import Path
+from typing import Any
+from urllib.parse import urlparse
 
 PACKAGE_DIR = Path(__file__).resolve().parent
 REPO_ROOT = PACKAGE_DIR.parent
 BUNDLED_ASSETS_DIR = PACKAGE_DIR / "_bundled_assets"
+_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
+_ORIG_URLOPEN = urllib.request.urlopen
+
+
+def ensure_utf8_stdio() -> None:
+    """Safely switch stdin/stdout/stderr to UTF-8 with replacement on legacy Windows consoles (cp1252)."""
+    for stream in (sys.stdin, sys.stdout, sys.stderr):
+        reconf = getattr(stream, "reconfigure", None)
+        if callable(reconf):
+            with contextlib.suppress(OSError, ValueError, AttributeError):
+                reconf(encoding="utf-8", errors="replace")
+
+
+def is_loopback_url(url: str) -> bool:
+    """Return True if `url` targets localhost (`127.0.0.1`, `localhost`, or `[::1]`)."""
+    try:
+        host = (urlparse(str(url or "").strip()).hostname or "").lower()
+    except ValueError:
+        return False
+    return host in _LOOPBACK_HOSTS
+
+
+def urlopen_loopback_safe(req_or_url: Any, *, timeout: float = 10.0) -> Any:
+    """Open an HTTP/HTTPS URL while bypassing corporate HTTP_PROXY for localhost endpoints.
+
+    - Respects `monkeypatch.setattr(urllib.request, "urlopen", ...)` in unit tests automatically.
+    - For loopback endpoints (`127.0.0.1`, `localhost`, `::1`), uses `ProxyHandler({})` so enterprise
+      `HTTP_PROXY` / Windows system proxy policies never break local Ollama, CDP, or Extension Bridge calls.
+    - For external HTTPS endpoints, honors optional `SSL_CERT_FILE` / `REQUESTS_CA_BUNDLE` corporate CAs.
+    """
+    if urllib.request.urlopen is not _ORIG_URLOPEN:
+        return urllib.request.urlopen(req_or_url, timeout=timeout)
+
+    raw_url = req_or_url.full_url if isinstance(req_or_url, urllib.request.Request) else str(req_or_url)
+    if is_loopback_url(raw_url):
+        opener = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+        return opener.open(req_or_url, timeout=timeout)
+
+    ca_bundle = (os.getenv("SSL_CERT_FILE") or os.getenv("REQUESTS_CA_BUNDLE") or "").strip()
+    if ca_bundle and Path(ca_bundle).is_file() and raw_url.lower().startswith("https://"):
+        ctx = ssl.create_default_context(cafile=ca_bundle)
+        return _ORIG_URLOPEN(req_or_url, timeout=timeout, context=ctx)
+    return _ORIG_URLOPEN(req_or_url, timeout=timeout)
+
+
+def _is_dir_writable(path: Path) -> bool:
+    try:
+        path.mkdir(parents=True, exist_ok=True)
+        probe = path / ".vf_write_probe"
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink(missing_ok=True)
+        return True
+    except OSError:
+        return False
 
 
 def is_source_checkout() -> bool:
@@ -41,4 +105,68 @@ def default_data_dir() -> Path:
         return Path(env_dir).expanduser().resolve()
     if is_source_checkout():
         return REPO_ROOT / "data"
-    return Path.cwd() / ".vieforge"
+    local_candidate = Path.cwd() / ".vieforge"
+    if _is_dir_writable(local_candidate):
+        return local_candidate
+    home_candidate = Path.home() / ".vieforge"
+    if _is_dir_writable(home_candidate):
+        return home_candidate
+    return Path(tempfile.gettempdir()) / "vieforge"
+
+
+def maintain_runtime_storage(
+    data_dir: Path | None = None,
+    *,
+    max_log_bytes: int = 10 * 1024 * 1024,
+    max_backups: int = 3,
+    dry_run: bool = False,
+) -> dict[str, Any]:
+    """Day-30 local hygiene: checkpoint SQLite WAL files and rotate oversized JSONL logs (100% stdlib)."""
+    root = (data_dir or default_data_dir()).expanduser().resolve()
+    report: dict[str, Any] = {
+        "data_dir": str(root),
+        "writable": _is_dir_writable(root) if not dry_run else root.exists(),
+        "dry_run": dry_run,
+        "sqlite_checkpointed": [],
+        "logs_rotated": [],
+        "errors": [],
+    }
+    if not root.is_dir():
+        return report
+
+    for db_file in sorted(root.glob("*.db")):
+        if dry_run:
+            report["sqlite_checkpointed"].append(db_file.name)
+            continue
+        try:
+            with sqlite3.connect(db_file, timeout=3.0) as conn:
+                conn.execute("PRAGMA wal_checkpoint(TRUNCATE)")
+                conn.execute("PRAGMA optimize")
+            report["sqlite_checkpointed"].append(db_file.name)
+        except sqlite3.Error as exc:
+            report["errors"].append(f"sqlite:{db_file.name}: {exc}")
+
+    for log_file in sorted(root.glob("*.jsonl")):
+        try:
+            size = log_file.stat().st_size
+        except OSError:
+            continue
+        if size <= max_log_bytes:
+            continue
+        report["logs_rotated"].append({"file": log_file.name, "size_bytes": size})
+        if dry_run:
+            continue
+        try:
+            for idx in range(max_backups, 1, -1):
+                older = log_file.with_name(f"{log_file.name}.{idx - 1}.gz")
+                target = log_file.with_name(f"{log_file.name}.{idx}.gz")
+                if older.is_file():
+                    older.replace(target)
+            gz_path = log_file.with_name(f"{log_file.name}.1.gz")
+            with log_file.open("rb") as src, gzip.open(gz_path, "wb") as dst:
+                shutil.copyfileobj(src, dst)
+            log_file.write_text("", encoding="utf-8")
+        except OSError as exc:
+            report["errors"].append(f"rotate:{log_file.name}: {exc}")
+
+    return report

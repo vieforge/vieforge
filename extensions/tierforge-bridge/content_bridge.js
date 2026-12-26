@@ -222,6 +222,22 @@ if (!window.__TIERFORGE_BRIDGE_LOADED__) {
             }
           }
         }
+        // UP_150: Gemini Web JSON Tree / code headers inject UI chrome ("Copy path", "Copy code")
+        // into innerText; strip button chrome and read <pre><code> textContent cleanly when present.
+        const uiChrome = clone.querySelectorAll('button, [role="button"], .copy-button, .code-block-decoration');
+        for (const el of uiChrome) {
+          if (el && el.parentNode && typeof el.parentNode.removeChild === "function") {
+            el.parentNode.removeChild(el);
+          }
+        }
+        const preCodes = clone.querySelectorAll("pre code");
+        if (preCodes.length === 1) {
+          const codeRaw = String(preCodes[0].textContent || "").trim();
+          const wholeRaw = String(clone.textContent || "").trim();
+          if (codeRaw && wholeRaw.length <= codeRaw.length + 120) {
+            return codeRaw;
+          }
+        }
       }
       return String((clone && (clone.innerText || clone.textContent)) || "").trim();
     }

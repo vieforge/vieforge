@@ -37,7 +37,7 @@ from core.fault_locator import locate_fault
 from core.impact_guard import assess_impact
 from core.llm_router import LLMRouter
 from core.output_trimmer import compact_job_summary, redact_secrets_text, trim_output
-from core.paths import default_data_dir
+from core.paths import default_data_dir, ensure_utf8_stdio
 from core.policy_guard import DEFAULT_ROLE_TOOLS, PolicyGuard
 from core.qa_logger import emit_mcp_tool_span
 from core.repair_loop import RepairLoopManager
@@ -931,6 +931,7 @@ def build_mcp_server() -> Any:
 
 
 def main() -> int:
+    ensure_utf8_stdio()
     parser = argparse.ArgumentParser(description="TierForge lightweight MCP Worker Server.")
     parser.add_argument(
         "--check",
@@ -944,7 +945,12 @@ def main() -> int:
         print(json.dumps({"mcp_worker_self_check": "OK", "preflight": out["overall"]}, indent=2))
         return 0
 
-    server = build_mcp_server()
+    try:
+        server = build_mcp_server()
+    except RuntimeError as exc:
+        print(f"[VieForge MCP] {exc}", file=sys.stderr)
+        print('[VieForge MCP] Quick fix: pip install -U "vieforge[mcp]"', file=sys.stderr)
+        return 1
     server.run()
     return 0
 

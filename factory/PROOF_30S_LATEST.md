@@ -1,7 +1,7 @@
 # 30-Second Release Verification Proof — VieForge (`vieforge`)
 
 - **Gate Verdict:** **PASS (`100.0/100`)**
-- **Release Cycle:** `vieforge 0.9.1` (Public-MIT P0/P1 Hardening — Fail-Closed MCP Role Enforcement + PolicyGuard/OTel MCP Wiring + Strict Loopback Host/Origin Guards + Exact 10k Benchmark Baseline)
+- **Release Cycle:** `vieforge 0.9.2` (Anti-Slowloris + 15-Family Secret Redaction + Strict Hostname Bridge + UP_150 JSON Tree + Mobile Grid Fix + 2,100+ Adversarial Suite)
 - **Verification Date (UTC):** `2026-12-25`
 - **License & Core Purity:** **100% MIT Clean-Room**, **100% Python stdlib** in `core/` (`dependencies = []`, `0` third-party runtime packages)
 
@@ -12,10 +12,10 @@
 | 1. Lint & Security (`ruff check .`) | **PASS** | `0` lint issues, `0` Bandit (`S`) security findings |
 | 2. Static Typing (`mypy core/ scripts/`) | **PASS** | `0` errors across `74` source files |
 | 3. Clean-Room MIT License Audit (`python -m core.license_audit`) | **PASS** | `80/80` files clean, `0` disallowed license markers |
-| 4. Unit & Property Test Suite (`pytest --cov=core --cov-fail-under=80`) | **PASS** | `202/202` tests green, `core/` line coverage `88.21%` (`7,370` statements, `>= 80%`) |
+| 4. Unit & Property Test Suite (`pytest --cov=core --cov-fail-under=80`) | **PASS** | `210/210` tests green (incl. `2,100+` adversarial & end-user workstation scenarios), `core/` line coverage `88.23%` (`>= 80%`) |
 | 5. Cross-OS & Clean Wheel E2E (`scripts/verify_cross_os.py`) | **PASS** | Clean wheel build/install, multi-process OS lock (`30/30`), interrupt-resume E2E |
 | 6. Zero-Illusion AST Test Hygiene (`scripts/pre_push_check.py`) | **PASS** | `0` assertionless tests, `0` `time.sleep()`, `0` silent `except: pass`, `0` `xfail`, explicit `timeout=` on `subprocess.run()` |
-| 7. Step Auditor (`scripts/audit_step.py --step auto_qa_gate`) | **PASS** | `100.0/100` (`5/5` core contracts), `202/202` tests green via parallel stdlib sharding |
+| 7. Step Auditor (`scripts/audit_step.py --step auto_qa_gate`) | **PASS** | `100.0/100` (`5/5` core contracts), `210/210` tests green via parallel stdlib sharding |
 
 ## Honest Performance Split (Fast Unit Checks vs. Standalone Stress Suite)
 

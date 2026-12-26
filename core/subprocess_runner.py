@@ -63,6 +63,11 @@ def _extract_path_candidate(arg: str) -> str | None:
     if not arg:
         return None
     val = arg
+    if val.startswith("@") and len(val) > 1:
+        # Handle response-file syntax like `@../escape.txt` or `@/etc/passwd` (curl/gcc/argparse)
+        val = val[1:].strip().strip('"').strip("'")
+        if not val:
+            return None
     if val.startswith("-"):
         if "=" in val:
             _, rhs = val.split("=", 1)
