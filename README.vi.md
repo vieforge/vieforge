@@ -60,8 +60,12 @@ flowchart LR
 ## Chạy thử trong 5 phút (`$0`, không cần cài thư viện ngoài)
 
 ```bash
-# Cách 1: Cài trực tiếp từ PyPI (khuyên dùng)
-pip install vieforge
+# Cách 1: Cài toàn cục lên PATH (khuyên dùng để hook Claude Code / Cursor chạy mọi thư mục)
+uv tool install vieforge    # hoặc: pipx install vieforge
+# Nếu dùng kèm MCP Server, cài đúng gói [mcp] trong cùng môi trường:
+#   uv tool install "vieforge[mcp]"  (hoặc cập nhật: uv tool install --force "vieforge[mcp]")
+#   pipx inject vieforge mcp         (nếu đã cài bằng pipx)
+#   pip install -U "vieforge[mcp]"   (nếu cài trong môi trường ảo dự án)
 vieforge setup
 
 # Cách 2: Clone repo

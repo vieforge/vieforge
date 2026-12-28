@@ -885,8 +885,9 @@ def build_mcp_server() -> Any:
                 raise ImportError("FastMCP not available")
         except ImportError as exc:
             raise RuntimeError(
-                "The optional 'mcp' package is not installed. "
-                "Install it with: uv pip install '.[mcp]' or pip install 'mcp>=1.2.0'."
+                "The optional 'mcp' package is not installed in this Python environment. "
+                'Install it matching your setup: uv tool install --force "vieforge[mcp]", '
+                'pipx inject vieforge mcp, or pip install -U "vieforge[mcp]" (virtualenv).'
             ) from exc
 
     mcp = server_cls("tierforge-worker")
@@ -932,7 +933,7 @@ def build_mcp_server() -> Any:
 
 def main() -> int:
     ensure_utf8_stdio()
-    parser = argparse.ArgumentParser(description="TierForge lightweight MCP Worker Server.")
+    parser = argparse.ArgumentParser(description="VieForge lightweight MCP Worker Server.")
     parser.add_argument(
         "--check",
         action="store_true",
@@ -949,7 +950,11 @@ def main() -> int:
         server = build_mcp_server()
     except RuntimeError as exc:
         print(f"[VieForge MCP] {exc}", file=sys.stderr)
-        print('[VieForge MCP] Quick fix: pip install -U "vieforge[mcp]"', file=sys.stderr)
+        print(
+            '[VieForge MCP] Quick fix: uv tool install --force "vieforge[mcp]" '
+            '| pipx inject vieforge mcp | pip install -U "vieforge[mcp]"',
+            file=sys.stderr,
+        )
         return 1
     server.run()
     return 0

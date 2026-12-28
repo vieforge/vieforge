@@ -35,12 +35,14 @@ from core.paths import default_data_dir, ensure_utf8_stdio, resolve_asset
 SKILL_SRC = resolve_asset("skills/three-tier-orchestrator")
 MCP_SERVER_PATH = Path(__file__).resolve().parent / "mcp_server.py"
 
-ALL_TARGETS = ("antigravity", "claude", "cursor", "windsurf", "codex", "cline")
+ALL_TARGETS = ("antigravity", "claude", "cursor", "windsurf", "codex", "cline", "vscode")
 TARGET_ALIASES: dict[str, str] = {
     "codeium": "windsurf",
     "claudecode": "claude",
     "claude-code": "claude",
     "roo": "cline",
+    "copilot": "vscode",
+    "github-copilot": "vscode",
 }
 
 
@@ -59,6 +61,7 @@ def _agent_roots(home: Path | None = None) -> dict[str, tuple[Path, Path]]:
         "windsurf": (h / ".codeium" / "windsurf", h / ".codeium" / "windsurf" / "skills" / "three-tier-orchestrator"),
         "codex": (h / ".codex", h / ".agents" / "skills" / "three-tier-orchestrator"),
         "cline": (h / ".cline", h / ".cline" / "skills" / "three-tier-orchestrator"),
+        "vscode": (h / ".vscode", h / ".copilot" / "skills" / "three-tier-orchestrator"),
     }
 
 
@@ -126,14 +129,25 @@ def build_vscode_mcp_snippet(python_exe: str | None = None) -> dict[str, Any]:
 
 
 def build_claude_cli_command(python_exe: str | None = None) -> str:
-    """Generate a 1-line `claude mcp add` command using OS-native quoting (Windows double quotes / POSIX shlex)."""
+    """Generate a 1-line `claude mcp add` command with server name before `-e` flags and OS-native quoting."""
     srv = build_mcp_snippet(python_exe)["mcpServers"]["tierforge-worker"]
+    env_map = srv["env"]
+    env_pairs = [
+        f"PYTHONUTF8={env_map['PYTHONUTF8']}",
+        f"PYTHONIOENCODING={env_map['PYTHONIOENCODING']}",
+        f"TIERFORGE_LLM_BASE_URL={env_map['TIERFORGE_LLM_BASE_URL']}",
+        f"TIERFORGE_LLM_MODEL={env_map['TIERFORGE_LLM_MODEL']}",
+        f"TIERFORGE_OLLAMA_KEEP_ALIVE={env_map['TIERFORGE_OLLAMA_KEEP_ALIVE']}",
+        f"TIERFORGE_STATE_DB={env_map['TIERFORGE_STATE_DB']}",
+    ]
     if os.name == "nt":
+        env_flags = " ".join(f"-e {subprocess.list2cmdline([pair])}" for pair in env_pairs)
         quoted_pair = subprocess.list2cmdline([srv["command"], srv["args"][0]])
-        return f"claude mcp add tierforge-worker -- {quoted_pair}"
+        return f"claude mcp add tierforge-worker {env_flags} -- {quoted_pair}"
+    env_flags = " ".join(f"-e {shlex.quote(pair)}" for pair in env_pairs)
     py = shlex.quote(srv["command"])
     server = shlex.quote(srv["args"][0])
-    return f"claude mcp add tierforge-worker -- {py} {server}"
+    return f"claude mcp add tierforge-worker {env_flags} -- {py} {server}"
 
 
 def build_codex_toml_snippet(python_exe: str | None = None) -> str:
@@ -177,13 +191,13 @@ def main() -> int:
     ensure_utf8_stdio()
     valid_choices = (*ALL_TARGETS, *TARGET_ALIASES.keys(), "all")
     parser = argparse.ArgumentParser(
-        description="Install TierForge Agent Skill across AI IDEs/CLIs and generate absolute-path MCP config."
+        description="Install VieForge Agent Skill across AI IDEs/CLIs and generate absolute-path MCP config."
     )
     parser.add_argument(
         "--target",
         choices=valid_choices,
         default="antigravity",
-        help="Target agent ecosystem (default: antigravity; supports codeium/windsurf, claude/claudecode, cursor, codex, cline/roo, or 'all').",
+        help="Target agent ecosystem (default: antigravity; supports codeium/windsurf, claude/claudecode, cursor, codex, cline/roo, vscode/copilot, or 'all').",
     )
     parser.add_argument(
         "--custom-dir",
@@ -215,7 +229,7 @@ def main() -> int:
     claude_cmd = build_claude_cli_command()
     mode = "DRY-RUN" if args.dry_run else "INSTALLED"
 
-    print(f"=== TierForge Multi-Agent Skill Installer ({mode}) ===")
+    print(f"=== VieForge Multi-Agent Skill Installer ({mode}) ===")
     for t in targets:
         dest = resolve_target_dir(t, args.custom_dir)
         files = install_skill(dest, dry_run=args.dry_run)

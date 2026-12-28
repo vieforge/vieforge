@@ -1,7 +1,7 @@
 # 30-Second Release Verification Proof — VieForge (`vieforge`)
 
 - **Gate Verdict:** **PASS (`100.0/100`)**
-- **Release Cycle:** `vieforge 0.9.4` (Security & Resilience Hardening: Hard Deadlines on Small Bodies & Partial WS Frames, One-Time Pairing Code & Paired-Only CORS, Expanded Child Env Scrubbing, Linear-Time Secret Redaction, PolicyGuard Evasion Blocking, Symlink/Composite Sandbox Defense, MV3 Deadlock Recovery, Atomic JSONL Log Rotation, SBOM Runtime Dep Reporting, Strict Pytest Summary Parsing)
+- **Release Cycle:** `vieforge 0.9.5` (Multi-IDE First-Time UX Polish & Kiểm R1 Hardening: Commander.js-Safe `claude mcp add tierforge-worker -e ...` with all 6 env vars, Subpath-Safe `PolicyGuard` + Full Standalone `python -I -S` Hook Parity, `--target vscode`/`copilot`, Root `CLAUDE.md`, Environment-Matched `uv tool`/`pipx`/`pip` `[mcp]` Guidance, Clean `.hypothesis/`-Free sdist & Unified `VieForge` Branding)
 - **Verification Date (UTC):** `2026-12-28`
 - **License & Core Purity:** **100% MIT Clean-Room**, **100% Python stdlib** in `core/` (`dependencies = []`, `0` third-party runtime packages)
 
@@ -12,10 +12,10 @@
 | 1. Lint & Security (`ruff check --no-cache .`) | **PASS** | `0` lint issues, `0` Bandit (`S`) security findings |
 | 2. Static Typing (`mypy core/ scripts/`) | **PASS** | `0` errors across `75` source files (`45` `core/` + `30` `scripts/`) |
 | 3. Clean-Room MIT License Audit (`python -m core.license_audit`) | **PASS** | `81/81` files clean, `0` disallowed license markers |
-| 4. Unit & Property Test Suite (`pytest --cov=core --cov-fail-under=80`) | **PASS** | `230/230` tests green (incl. `v0.9.4` socket deadline, pairing-code, ReDoS timing, MV3 worker, symlink/composite sandbox & atomic rotation suites), `core/` line coverage `88.01%` (`>= 80%`) |
-| 5. Cross-OS & Clean Wheel E2E (`scripts/verify_cross_os.py`) | **PASS** | Clean wheel `vieforge-0.9.4-py3-none-any.whl` build/install, multi-process OS lock (`30/30`), interrupt-resume E2E (`130 -> 0`) |
+| 4. Unit & Property Test Suite (`pytest --cov=core --cov-fail-under=80`) | **PASS** | `230/230` tests green (incl. `v0.9.5` isolated `python -I -S` hook parity, subpath `rm -rf /tmp/my-build`, Commander.js `claude mcp add` order & `v0.9.4` hardening suites), `core/` line coverage `88.05%` (`>= 80%`) |
+| 5. Cross-OS & Clean Wheel E2E (`scripts/verify_cross_os.py`) | **PASS** | Clean wheel `vieforge-0.9.5-py3-none-any.whl` build/install, multi-process OS lock (`30/30`), interrupt-resume E2E (`130 -> 0`) |
 | 6. Zero-Illusion AST Test Hygiene (`scripts/pre_push_check.py`) | **PASS** | `0` assertionless tests, `0` `time.sleep()`, `0` silent `except: pass`, `0` `xfail`, explicit `timeout=` on `subprocess.run()` |
-| 7. Step Auditor (`scripts/audit_step.py --step auto_qa_gate`) | **PASS** | `100.0/100` (`5/5` core contracts), `230/230` tests green (`statedb_1000_ms=38.4`, `trimmer_10k_lines_ms=14.35`) |
+| 7. Step Auditor (`scripts/audit_step.py --step auto_qa_gate`) | **PASS** | `100.0/100` (`5/5` core contracts), `230/230` tests green (`statedb_1000_ms=28.45`, `trimmer_10k_lines_ms=14.20`, elapsed `< 7s`) |
 
 ## Honest Performance Split (Fast Unit Checks vs. Standalone Stress Suite)
 
@@ -31,6 +31,6 @@
 - **Factory Contract Pack:** `factory/SPEC_1_PAGE.md`, `factory/feature_list.json` (schema v2.0, `5/7` slices passing, `2` pending, `7/7` verified `evidence_path` files exist), `factory/check.md` (`pass`).
 
 ## One-Way Door Boundary Checklist
-- [x] Public `git push` for `v0.9.4` approved by maintainer
-- [x] Package publication for `v0.9.4` to PyPI via GitHub Release Trusted Publishing approved by maintainer
+- [x] Public `git push` for `v0.9.5` approved by maintainer after independent QA Round 2 (`CERTIFIED 100/100`, `P0=0`, `P1=0`, `P2=0`)
+- [x] Package publication for `v0.9.5` to PyPI approved by maintainer (manual `Publish release` click on GitHub Release)
 - [x] Local verification passed 6/6 (`scripts/pre_push_check.py`) prior to push — zero OS mutation

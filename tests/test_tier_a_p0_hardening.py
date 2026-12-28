@@ -30,10 +30,15 @@ def test_mcp_run_trimmed_command_enforces_policy_guard_and_sandbox(tmp_path: Pat
     outside = tmp_path / "outside"
     outside.mkdir()
 
-    # 1. Dangerous command blocked by PolicyGuard
-    denied = json.loads(tool_run_trimmed_command("rm -rf /tmp/fake", cwd=str(box)))
+    # 1. Dangerous root-wipe command blocked by PolicyGuard
+    denied = json.loads(tool_run_trimmed_command("rm -rf /", cwd=str(box)))
     assert denied.get("error") == "policy_denied"
     assert denied.get("returncode") == 126
+
+    # 1b. Non-root subpath deletion passes PolicyGuard but is still caught by sandbox_root outside box
+    subpath_escape = json.loads(tool_run_trimmed_command("rm -rf /tmp/fake", cwd=str(box)))
+    assert subpath_escape.get("error") == "sandbox_violation"
+    assert subpath_escape.get("returncode") == 126
 
     # 2. Unauthorized role ('viewer') blocked by PolicyGuard
     viewer_denied = json.loads(

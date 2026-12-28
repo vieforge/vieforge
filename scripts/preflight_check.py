@@ -417,7 +417,7 @@ def print_human_report(report: dict[str, Any]) -> None:
     comp = checks["companions"]
     cfg = checks["configs"]
 
-    print("=== TierForge Pre-Flight Check ===")
+    print("=== VieForge Pre-Flight Check ===")
     print(f"[ {py['status']:4s} ] Python     : {py['version']} ({py['platform']})")
     print(f"[ {sq['status']:4s} ] SQLite3    : {sq['version']} (WAL={sq['wal_mode']})")
 
@@ -469,7 +469,7 @@ def run_doctor_maintenance(*, dry_run: bool = False) -> dict[str, Any]:
 def main() -> int:
     ensure_utf8_stdio()
     parser = argparse.ArgumentParser(
-        description="TierForge cross-platform pre-flight check & optional Day-30 local maintenance (--fix)."
+        description="VieForge cross-platform pre-flight check & optional Day-30 local maintenance (--fix)."
     )
     parser.add_argument(
         "--json",

@@ -73,14 +73,46 @@ def test_install_skill_and_absolute_mcp_snippet(tmp_path: Path) -> None:
 
     vscode = build_vscode_mcp_snippet()
     assert vscode["servers"]["tierforge-worker"]["type"] == "stdio"
-    assert "claude mcp add tierforge-worker -- " in build_claude_cli_command()
+    claude_cmd = build_claude_cli_command()
+    assert claude_cmd.startswith("claude mcp add tierforge-worker -e ")
+    assert claude_cmd.index("tierforge-worker") < claude_cmd.index(" -e ") < claude_cmd.index(" -- ")
+    assert "-e PYTHONUTF8=1" in claude_cmd
+    assert "-e PYTHONIOENCODING=utf-8" in claude_cmd
+    assert "-e TIERFORGE_LLM_BASE_URL=" in claude_cmd
+    assert "-e TIERFORGE_LLM_MODEL=qwen2.5:7b" in claude_cmd
+    assert "-e TIERFORGE_OLLAMA_KEEP_ALIVE=0" in claude_cmd
+    assert "-e TIERFORGE_STATE_DB=" in claude_cmd
     assert resolve_target_dir("codeium", home=tmp_path) == resolve_target_dir("windsurf", home=tmp_path)
     assert resolve_target_dir("claudecode", home=tmp_path) == resolve_target_dir("claude", home=tmp_path)
+    assert resolve_target_dir("copilot", home=tmp_path) == resolve_target_dir("vscode", home=tmp_path)
+    assert (Path(__file__).resolve().parent.parent / "CLAUDE.md").read_text(encoding="utf-8").startswith("@AGENTS.md")
 
     dest = tmp_path / "three-tier-orchestrator"
     copied = install_skill(dest, dry_run=False)
     assert len(copied) >= 3
     assert (dest / "SKILL.md").is_file()
+
+    import subprocess
+
+    repo_root = Path(__file__).resolve().parent.parent
+    h_skill = subprocess.run(
+        [sys.executable, str(repo_root / "scripts" / "install_skill.py"), "--help"],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=15,
+    )
+    assert h_skill.returncode == 0
+    assert "VieForge" in h_skill.stdout and "vscode/copilot" in h_skill.stdout
+
+    h_setup = subprocess.run(
+        [sys.executable, str(repo_root / "scripts" / "quick_setup.py"), "--help"],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=15,
+    )
+    assert h_setup.returncode == 0 and "VieForge" in h_setup.stdout
 
 
 def test_release_version_sync_and_website_seo_assets() -> None:

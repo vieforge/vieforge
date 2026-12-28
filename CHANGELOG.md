@@ -2,6 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.9.5] - 2026-12-28
+
+### Multi-IDE First-Time User Experience, Hook Parity & Clean Packaging
+- **Hardened Project Hooks Parity & Subpath Fix (`core/policy_guard.py`, `scripts/hook_install.py`):**
+  - Removed overly broad literal `"rm -rf /"` token from `DANGEROUS_COMMAND_TOKENS` (relying on the exact root-wipe regex) so valid subpath deletes like `rm -rf /tmp/my-build` are no longer falsely blocked while root wipes (`rm -rf /`, `rm -rf "/"`, `rm -rf/`) remain blocked.
+  - Embedded full `PolicyGuard` v0.9.4 parity rules directly into standalone `HOOK_SCRIPT_BODY` so Claude Code (`PreToolUse`, `rc=2`) and Cursor (`beforeShellExecution`, `permission: deny`) hooks block all 17+ shell evasion variants identically even when executed isolated (`python -I`, `uv tool`, `pipx`) outside the repository.
+- **VS Code / GitHub Copilot Target & Commander.js-Safe `claude mcp add` (`scripts/install_skill.py`, `scripts/quick_setup.py`):**
+  - Added `--target vscode` (and aliases `copilot` / `github-copilot`) to `vieforge install-skill` so VS Code users never hit `invalid choice: 'vscode'`.
+  - Fixed `build_claude_cli_command()` argument order to place `tierforge-worker` **before** variadic `-e` flags (`claude mcp add tierforge-worker -e ... -- ...`) and included all 6 env vars (`PYTHONUTF8`, `PYTHONIOENCODING`, `TIERFORGE_LLM_BASE_URL`, `TIERFORGE_LLM_MODEL`, `TIERFORGE_OLLAMA_KEEP_ALIVE`, `TIERFORGE_STATE_DB`) matching the JSON/TOML configs.
+  - Updated `vieforge setup` to write `vscode_mcp.generated.json` alongside `mcp_config.generated.json` and `codex_mcp.generated.toml`, and print the 1-line `claude mcp add` command directly.
+- **Native Claude Code Entrypoint (`CLAUDE.md`):** Added root `CLAUDE.md` importing `@AGENTS.md` so Claude Code loads the exact 15-line repository rules automatically upon clone.
+- **Environment-Matched `[mcp]` Guidance, Clean sdist & Unified `VieForge` Branding (`scripts/quick_setup.py`, `scripts/preflight_check.py`, `scripts/mcp_server.py`, `.gitignore`, `pyproject.toml`, `README.md`, `README.vi.md`, `AGENT_INSTALL.md`):**
+  - Replaced single-quoted `'mcp>=1.2.0'` hints with environment-matched double-quoted commands (`uv tool install --force "vieforge[mcp]"`, `pipx inject vieforge mcp`, or `pip install -U "vieforge[mcp]"` inside a virtualenv) so `uv tool`/`pipx` users never install `mcp` into the wrong Python environment.
+  - Added `.hypothesis/` to `.gitignore` and explicit `[tool.hatch.build.targets.sdist]` exclusions so source distributions remain clean and compact with zero test-cache artifacts.
+  - Standardized CLI `--help`/setup/doctor descriptions and README prose to `VieForge`.
+
 ## [0.9.4] - 2026-12-28
 
 ### Security & Hardening

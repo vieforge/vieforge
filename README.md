@@ -36,7 +36,7 @@ New to Git, Python, or MCP? You do not need to touch a terminal manually. Open *
 
 > *"Clone `https://github.com/vieforge/vieforge`, read `AGENT_INSTALL.md`, run `python scripts/quick_setup.py`, and show me the Savings Receipt in plain language."*
 
-Your AI agent will automatically detect your hardware, install the TierForge skill for your IDE, generate exact absolute-path MCP configs, and run a `$0` live demo.
+Your AI agent will automatically detect your hardware, install the VieForge skill for your IDE, generate exact absolute-path MCP configs, and run a `$0` live demo.
 
 ---
 
@@ -66,14 +66,15 @@ flowchart LR
 uvx vieforge bench                             # Run $0 reproducible token-savings benchmark
 uvx vieforge mcp-pin scan                      # Scan MCP tool schemas for poisoning / hidden Unicode
 
-# Option A: Install directly from PyPI (recommended)
-pip install vieforge
+# Option A: Install globally on PATH (recommended so Claude Code / Cursor hooks work in any repo)
+uv tool install vieforge                       # or: pipx install vieforge (with MCP: uv tool install "vieforge[mcp]")
+# (Or inside your project virtualenv: pip install -U vieforge)
 vieforge setup
 
 # 1-Click Terminal Compression (cuts 60-95% of noisy git/docker/npm/cargo/gradle/jest/terraform/kubectl/pytest output)
 vieforge wrap -- git status
 vieforge wrap -- pytest -v
-vieforge hook-install --target all --dry-run   # Auto-wire Claude Code PreToolUse & Cursor beforeShellExecution
+vieforge hook-install --target all --dry-run   # Claude Code: auto-wrap + safety guard | Cursor: shell safety guard
 
 # Security & Enterprise Compliance (0 external dependencies, MIT clean-room)
 vieforge mcp-pin scan                          # Scan MCP tools for Tool Poisoning / hidden Unicode
@@ -170,14 +171,14 @@ Run `vieforge install-skill --target all` (or target a specific IDE such as `--t
 | AI Agent / IDE | Skill Path / Target Flag | MCP Config Format | Repo Instructions |
 | :--- | :--- | :--- | :---: |
 | **Antigravity** | `~/.gemini/config/skills/three-tier-orchestrator` (`--target antigravity`) | JSON (`mcpServers`) | `AGENTS.md` + `SKILL.md` |
-| **Claude Code** | `~/.claude/skills/three-tier-orchestrator` (`--target claude` / `claudecode`) | JSON + 1-line `claude mcp add` | `AGENTS.md` + `SKILL.md` |
+| **Claude Code** | `~/.claude/skills/three-tier-orchestrator` (`--target claude` / `claudecode`) | JSON + 1-line `claude mcp add` (with UTF-8/state `-e` env flags) | `CLAUDE.md` + `AGENTS.md` + `SKILL.md` |
 | **Codeium / Windsurf** | `~/.codeium/windsurf/skills/three-tier-orchestrator` (`--target codeium` / `windsurf`) | JSON (`~/.codeium/windsurf/mcp_config.json`) | `AGENTS.md` + `SKILL.md` |
 | **Cursor** | `~/.cursor/skills/three-tier-orchestrator` (`--target cursor`) | JSON (`~/.cursor/mcp.json`) | `AGENTS.md` + `SKILL.md` |
 | **Cline / Roo Code** | `~/.cline/skills/three-tier-orchestrator` (`--target cline` / `roo`) | JSON (`mcpServers`) | `AGENTS.md` + `SKILL.md` |
-| **VS Code / GitHub Copilot** | Project-level config | JSON (`.vscode/mcp.json` `servers` schema) | `AGENTS.md` |
+| **VS Code / GitHub Copilot** | `~/.copilot/skills/three-tier-orchestrator` (`--target vscode` / `copilot`) | JSON (`.vscode/mcp.json` `servers` schema) | `AGENTS.md` + `SKILL.md` |
 | **Codex CLI** | `~/.agents/skills/three-tier-orchestrator` (`--target codex`) | TOML (`~/.codex/config.toml`) | `AGENTS.md` |
 
-To start the MCP server (compatible with both **`mcp 2.x` `MCPServer`** and **`mcp 1.x` `FastMCP`**), run `pip install -U "vieforge[mcp]"` and `vieforge doctor` to verify your setup.
+To start the MCP server (compatible with both **`mcp 2.x` `MCPServer`** and **`mcp 1.x` `FastMCP`**), install the `[mcp]` extra in the **same environment** you installed VieForge into — `uv tool install --force "vieforge[mcp]"` (for `uv tool`), `pipx inject vieforge mcp` (for `pipx`), or `pip install -U "vieforge[mcp]"` (inside a project virtualenv) — then run `vieforge doctor` to verify your setup.
 
 ---
 
@@ -194,7 +195,7 @@ Running 3+ projects simultaneously in Antigravity or Claude Code on one workstat
 
 ## Hardware Profiles & Zero OS-Mutation Policy
 
-TierForge **never** modifies OS services, Windows Registry, network/IPv6 stacks, or system pagefiles. All memory hygiene runs strictly in application space.
+VieForge **never** modifies OS services, Windows Registry, network/IPv6 stacks, or system pagefiles. All memory hygiene runs strictly in application space.
 
 | Profile | Recommended Local Model | Batch / VRAM Strategy | Min Free VRAM Guard |
 | :--- | :--- | :--- | :---: |
@@ -208,9 +209,9 @@ TierForge **never** modifies OS services, Windows Registry, network/IPv6 stacks,
 
 ## Clean-Room Comparison & Companion Synergy
 
-TierForge's core is **100% MIT-licensed Python stdlib** with an automated clean-room auditor (`python -m core.license_audit`) that blocks `BUSL-1.1`, `AGPL-3.0`, and `CC-BY-NC` dependencies.
+VieForge's core is **100% MIT-licensed Python stdlib** with an automated clean-room auditor (`python -m core.license_audit`) that blocks `BUSL-1.1`, `AGPL-3.0`, and `CC-BY-NC` dependencies.
 
-| Capability | TierForge Harness (`MIT`) | `rtk-oss` (`Apache-2.0`) | `ppgranger/token-saver` (`Apache-2.0`) |
+| Capability | VieForge Harness (`MIT`) | `rtk-oss` (`Apache-2.0`) | `ppgranger/token-saver` (`Apache-2.0`) |
 | :--- | :---: | :---: | :---: |
 | SQLite per-item checkpoint & `$0` resume | **Built-in** | No | No |
 | Budget caps (`--dry-run`, job/daily USD) | **Built-in** | No | No |
@@ -224,7 +225,7 @@ TierForge's core is **100% MIT-licensed Python stdlib** with an automated clean-
 
 ## Zero-Cost Architect Handoff & Optional BYOA Companion
 
-- **Pattern A — Zero-Dependency Prompt Handoff (100% Enterprise-Safe):** Export a compact spec/audit prompt (e.g., via `scripts/audit_step.py`), paste it into any Web AI to draft a Blueprint, and hand the Blueprint back to TierForge for local execution.
+- **Pattern A — Zero-Dependency Prompt Handoff (100% Enterprise-Safe):** Export a compact spec/audit prompt (e.g., via `scripts/audit_step.py`), paste it into any Web AI to draft a Blueprint, and hand the Blueprint back to VieForge for local execution.
 - **Pattern B — Optional Personal BYOA Browser Bridge (v2 — Opt-in Experimental):** For supervised, single-shot personal productivity on your own machine, `extensions/tierforge-bridge/` provides an auditable, localhost-only (`127.0.0.1:19876`, RFC 6455 WebSocket + Direct CDP fallback via `vieforge browser login` / `vieforge bridge path`) Manifest V3 bridge. Note: Chrome 136+ blocks `--remote-debugging-port` on default profiles (requiring an isolated `--user-data-dir` or Chrome 144+ `chrome://inspect/#remote-debugging`), and the MV3 extension is loaded unpacked until published on the Chrome Web Store. See [extensions/tierforge-bridge/SECURITY.md](extensions/tierforge-bridge/SECURITY.md) and [LEGAL_AND_COMPLIANCE.md](LEGAL_AND_COMPLIANCE.md).
   > **SSO Account Safety & ToS Warning:** The safe default workflow for 90% of users is **Tier 0 Local Python + Tier 0.5 Ollama/LM Studio + Tier 1 Official APIs** (with Prompt Caching & USD caps). If you opt into Browser Bridge, always run inside an **isolated profile (`--user-data-dir`) signed into a dedicated working account** — never run unattended high-frequency scraping on your primary personal Google/banking SSO profile.
 

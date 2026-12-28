@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Zero-Knowledge 1-Command Setup & Live Demo for TierForge Harness.
+"""Zero-Knowledge 1-Command Setup & Live Demo for VieForge Harness.
 
 Designed for both beginners and AI Agents (Antigravity, Claude Code, Cursor, Windsurf,
 Codex CLI) running on behalf of a non-technical user:
@@ -29,8 +29,10 @@ if str(REPO_ROOT) not in sys.path:
 from core.paths import default_data_dir, ensure_utf8_stdio, resolve_asset
 from core.vram_manager import recommend_local_model
 from scripts.install_skill import (
+    build_claude_cli_command,
     build_codex_toml_snippet,
     build_mcp_snippet,
+    build_vscode_mcp_snippet,
     detect_installed_agents,
     install_skill,
     is_ephemeral_uvx_python,
@@ -41,7 +43,7 @@ from scripts.preflight_check import print_human_report, run_preflight
 
 def main() -> int:
     ensure_utf8_stdio()
-    parser = argparse.ArgumentParser(description="TierForge 1-Command Quick Setup & Demo.")
+    parser = argparse.ArgumentParser(description="VieForge 1-Command Quick Setup & Demo.")
     parser.add_argument(
         "--dry-run",
         action="store_true",
@@ -60,7 +62,7 @@ def main() -> int:
     args = parser.parse_args()
 
     print("====================================================")
-    print("  TierForge Harness — 1-Command Zero-Knowledge Setup")
+    print("  VieForge — 1-Command Zero-Knowledge Setup")
     print("====================================================\n")
 
     # 1. Pre-flight check
@@ -86,20 +88,27 @@ def main() -> int:
     # 3. Generate absolute-path MCP configs
     data_dir = default_data_dir()
     mcp_json_path = data_dir / "mcp_config.generated.json"
+    vscode_json_path = data_dir / "vscode_mcp.generated.json"
     codex_toml_path = data_dir / "codex_mcp.generated.toml"
     snippet = build_mcp_snippet()
+    vscode_snippet = build_vscode_mcp_snippet()
     toml_text = build_codex_toml_snippet()
+    claude_cmd = build_claude_cli_command()
     if not args.dry_run:
         mcp_json_path.parent.mkdir(parents=True, exist_ok=True)
         mcp_json_path.write_text(json.dumps(snippet, indent=2), encoding="utf-8")
+        vscode_json_path.write_text(json.dumps(vscode_snippet, indent=2), encoding="utf-8")
         codex_toml_path.write_text(toml_text, encoding="utf-8")
         print("\n=== Step 3: Generated Ready-to-Paste MCP Configs ===")
         print(f"  JSON (Antigravity/Claude/Cursor/Windsurf): {mcp_json_path}")
+        print(f"  JSON (VS Code / GitHub Copilot)          : {vscode_json_path}")
         print(f"  TOML (Codex CLI)                         : {codex_toml_path}")
+        print(f"  CLI  (Claude Code 1-line)                : {claude_cmd}")
         if is_ephemeral_uvx_python():
             print(
                 "  [NOTE] You ran setup via ephemeral `uvx` cache. Before pasting MCP config into your IDE, "
-                "install persistently with: `uv tool install \"vieforge[mcp]\"` or `pip install -U \"vieforge[mcp]\"`."
+                'install persistently with: `uv tool install "vieforge[mcp]"`, `pipx install "vieforge[mcp]"`, '
+                'or `pip install -U "vieforge[mcp]"`.'
             )
     else:
         print(f"\n=== Step 3: [DRY-RUN] Would write MCP configs to {data_dir} ===")
@@ -126,8 +135,13 @@ def main() -> int:
 
     print("\n=== Setup Complete! ===")
     print("Next steps:")
-    print("  1. Your AI Agent skill is installed. Ask your agent: 'Use TierForge to batch-process my files.'")
-    print(f"  2. Optional: install MCP SDK (`pip install 'mcp>=1.2.0'`) and paste {mcp_json_path.name} into your IDE.")
+    print("  1. Your AI Agent skill is installed. Ask your agent: 'Use VieForge to batch-process my files or wrap noisy tests.'")
+    print(
+        '  2. Optional (MCP server): install the [mcp] extra in the same environment '
+        '(`uv tool install --force "vieforge[mcp]"`, `pipx inject vieforge mcp`, '
+        'or `pip install -U "vieforge[mcp]"` in a virtualenv), '
+        f"then paste {mcp_json_path.name} (or run the printed `claude mcp add` command)."
+    )
     return 0
 
 

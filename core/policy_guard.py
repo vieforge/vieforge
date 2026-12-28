@@ -54,7 +54,6 @@ DEFAULT_ROLE_TOOLS: dict[str, set[str]] = {
 }
 
 DANGEROUS_COMMAND_TOKENS = (
-    "rm -rf /",
     "format c:",
     "reg delete",
     "netsh ",
@@ -156,7 +155,7 @@ DANGEROUS_COMMAND_REGEXES = (
         re.IGNORECASE,
     ),
     re.compile(
-        r"\b(?:curl|wget)\b[^\n]*\|\s*tee\b[^\n]*(?:;|&&|\|\|)\s*(?:(?:sudo|env|command|busybox|xargs)\s+)*['\"]?(?:[a-z]:[/\\][^\s'\"]*|/[^\s|'\"]+/)?(?:sh|bash|zsh|dash|ksh|ash|source|\.)(?:\.exe)?\b",
+        r"\b(?:curl|wget)\b[^\n]*\|\s*tee\b[^\n]*(?:;|&&|\|\|)\s*(?:(?:sudo|env|command|busybox|xargs)(?:\s+-[a-z0-9-]{1,16}(?:\s+[^\s;&|]{1,32})?){0,3}\s+){0,3}['\"]?(?:[a-z]:[/\\][^\s'\"]*|/[^\s|'\"]+/)?(?:sh|bash|zsh|dash|ksh|ash|source|\.)(?:\.exe)?\b",
         re.IGNORECASE,
     ),
     re.compile(
@@ -164,7 +163,7 @@ DANGEROUS_COMMAND_REGEXES = (
         re.IGNORECASE,
     ),
     re.compile(
-        r"\brm\b(?=[^\n]*(?:-[a-z]*r[a-z]*\b|--recursive\b))(?=[^\n]*(?:-[a-z]*f[a-z]*\b|--force\b))[^\n]*(?:(?:\s+|-[a-z]*[rf][a-z]*)['\"]?/(?:['\"]|\s|$|\*)|\s+--no-preserve-root\b)",
+        r"\brm\b(?=[^\n;|&]*(?:-[a-z]*r[a-z]*\b|--recursive\b))(?=[^\n;|&]*(?:-[a-z]*f[a-z]*\b|--force\b))[^\n;|&]*(?:\s+['\"]?/(?:(?:etc|usr|bin|sbin|boot|lib|lib64|sys|proc|dev|root)(?:['\"]|\s|$|/|[*;|&])|['\"]|\s|$|\*|[;|&])|\s+-[a-z]*[rf][a-z]*/(?:(?:etc|usr|bin|sbin|boot|lib|lib64|sys|proc|dev|root)(?:['\"]|\s|$|/|[*;|&])|['\"]|\s|$|\*|[;|&])|\s+--no-preserve-root\b)",
         re.IGNORECASE,
     ),
     re.compile(
@@ -263,8 +262,9 @@ def _is_piped_remote_exec(command: str) -> bool:
 
 
 def _is_dangerous_command(command: str) -> bool:
-    """Normalize whitespace and check literal destructive tokens, multi-stage pipes, and shell-injection patterns."""
-    normalized = " ".join(command.lower().split())
+    """Normalize whitespace per line and check literal destructive tokens, multi-stage pipes, and shell-injection patterns."""
+    lines = [" ".join(ln.lower().split()) for ln in command.splitlines()]
+    normalized = "\n".join(ln for ln in lines if ln)
     if not normalized:
         return False
     if any(tok in normalized for tok in DANGEROUS_COMMAND_TOKENS):

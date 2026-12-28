@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "vieforge"
-version = "0.9.4"
+version = "0.9.5"
 description = "VieForge — Code First, Local LLM Second, Cloud Last. 3-Tier Hybrid AI Agent Harness for checkpointed, budget-guarded local execution."
 readme = "README.md"
 license = { text = "MIT" }
@@ -75,6 +75,20 @@ packages = ["core", "scripts"]
 "examples/03_ci_log_triage/run_ci_triage.py" = "core/_bundled_assets/examples/03_ci_log_triage/run_ci_triage.py"
 "extensions/tierforge-bridge" = "core/_bundled_assets/extensions/tierforge-bridge"
 "plugins/vieforge-lens" = "core/_bundled_assets/plugins/vieforge-lens"
+
+[tool.hatch.build.targets.sdist]
+exclude = [
+  "/.hypothesis",
+  "/.vieforge",
+  "/.pytest_cache",
+  "/.mypy_cache",
+  "/.ruff_cache",
+  "/.venv",
+  "/data",
+  "/dist",
+  "/logs",
+  "/reports",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

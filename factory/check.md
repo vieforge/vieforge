@@ -1,4 +1,4 @@
-pass — VieForge v0.9.4 verified (6/6 pre_push_check, 100/100 audit_step, 230/230 tests, 88.01% core cov, clean wheel E2E, 100% Python stdlib MIT)
+pass — VieForge v0.9.5 verified (6/6 pre_push_check, 100/100 audit_step, 230/230 tests, 88.05% core cov, clean sdist 0 .hypothesis + clean wheel 0.9.5 + isolated python -I -S hook & 5-IDE E2E, 100% Python stdlib MIT)
 
 # Verification Checklist (Clean-Room MIT)
 - [x] `AGENTS.md` <= 60 lines (`15` lines) and `session_overhead_tokens <= 1,500` (`1,039` tokens)
