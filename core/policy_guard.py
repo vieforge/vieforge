@@ -64,7 +64,10 @@ DANGEROUS_COMMAND_TOKENS = (
 )
 
 DANGEROUS_COMMAND_REGEXES = (
-    re.compile(r"\b(?:curl|wget)\b[^|]*\|\s*(?:sh|bash|zsh|pwsh|powershell)\b", re.IGNORECASE),
+    re.compile(
+        r"\b(?:curl|wget)\b[^|\n]*\|\s*(?:(?:/[^\s|]+/)?(?:sudo|env)\s+(?:-[a-z0-9]+\s+)*)?(?:/[^\s|]+/)?(?:sh|bash|zsh|dash|ksh|pwsh|powershell|python(?:\d+(?:\.\d+)?)?|perl|ruby|node)\b",
+        re.IGNORECASE,
+    ),
     re.compile(
         r"\b(?:powershell|pwsh)\b[^\n]*(?:-(?:e|ec|en|enc|encodedcommand)\b|invoke-expression|\biex\b)",
         re.IGNORECASE,
@@ -74,7 +77,11 @@ DANGEROUS_COMMAND_REGEXES = (
         re.IGNORECASE,
     ),
     re.compile(
-        r"\b(?:rd|rmdir)\b[^\n]*(?:/s\b[^\n]*/q\b|/q\b[^\n]*/s\b)[^\n]*(?:[a-z]:\\(?:\s|$|\*)|\\(?:\s|$))",
+        r"\b(?:rd|rmdir)\b[^\n]*(?:/s\b[^\n]*/q\b|/q\b[^\n]*/s\b)[^\n]*(?:['\"]?[a-z]:[/\\](?:['\"]|\s|$|\*)|\\(?:\s|$))",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\b(?:remove-item|ri|del|erase)\b(?=[^\n]*-(?:recurse|r)\b)(?=[^\n]*-(?:force|fo)\b)[^\n]*\s+['\"]?(?:[a-z]:[/\\]|/)(?:['\"]|\s|$|\*)",
         re.IGNORECASE,
     ),
     re.compile(

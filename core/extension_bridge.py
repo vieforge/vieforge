@@ -740,17 +740,22 @@ def _make_handler(state: ExtensionBridgeState):
             if length <= 0:
                 return b"", False
             if length > MAX_BODY_BYTES:
-                # Anti-Slowloris defense: bound both bytes and time when draining an oversized body
-                # so legitimate clients receive HTTP 413 cleanly while spoofed Content-Length headers
-                # (e.g. 999MB with 2 bytes sent) cannot hang the worker thread.
+                # Anti-Slowloris & Slow-Trickle defense: bound total wall-clock time (0.5s) AND
+                # use single-recv `read1()` so trickling 1 byte every 0.12s cannot keep the
+                # worker thread alive past the hard deadline.
                 self.close_connection = True
                 prev_timeout = self.connection.gettimeout()
-                with contextlib.suppress(OSError):
-                    self.connection.settimeout(0.25)
+                deadline = time.monotonic() + 0.5
+                read_once = getattr(self.rfile, "read1", self.rfile.read)
                 try:
                     remaining = min(length, MAX_BODY_BYTES + 65_536)
                     while remaining > 0:
-                        chunk = self.rfile.read(min(remaining, 65_536))
+                        time_left = deadline - time.monotonic()
+                        if time_left <= 0:
+                            break
+                        with contextlib.suppress(OSError):
+                            self.connection.settimeout(min(0.25, max(0.01, time_left)))
+                        chunk = read_once(min(remaining, 65_536))
                         if not chunk:
                             break
                         remaining -= len(chunk)

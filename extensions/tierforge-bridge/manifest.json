@@ -13,8 +13,10 @@
     "http://127.0.0.1:19876/*",
     "https://gemini.google.com/*",
     "https://chatgpt.com/*",
+    "https://chat.openai.com/*",
     "https://claude.ai/*",
-    "https://labs.google/*"
+    "https://labs.google/*",
+    "https://flow.google.com/*"
   ],
   "background": {
     "service_worker": "background.js"

@@ -56,38 +56,64 @@ def sanitize_child_env(
 
 
 _ENV_VAR_PATH_RE = re.compile(r"(?:%[A-Za-z_][A-Za-z0-9_]*%|\$\{?[A-Za-z_][A-Za-z0-9_]*\}?)")
+_KV_KEY_RE = re.compile(r"^[A-Za-z0-9_.\-]+$")
+
+
+def _strip_quotes_and_at(raw: str) -> str:
+    """Strip surrounding quotes/whitespace and repeated leading `@` response-file prefixes."""
+    val = raw.strip()
+    while val:
+        updated = val.strip().strip('"').strip("'").lstrip("@").strip()
+        if updated == val:
+            break
+        val = updated
+    return val
+
+
+def _looks_like_path_token(val: str) -> bool:
+    return bool(
+        val
+        and (
+            val.lower().startswith("file://")
+            or ".." in val
+            or val.startswith(("/", "\\", "~"))
+            or (len(val) >= 2 and val[1] == ":")
+            or (_ENV_VAR_PATH_RE.search(val) is not None and ("/" in val or "\\" in val))
+        )
+    )
 
 
 def _extract_path_candidate(arg: str) -> str | None:
-    """Extract a filesystem path candidate from a CLI argument (including flags, `~`, env vars, and `file://`)."""
+    """Extract a filesystem path candidate from a CLI argument (including flags, `@`, `key=val`, `~`, env vars, and `file://`)."""
     if not arg:
         return None
     val = arg
     if val.startswith("@") and len(val) > 1:
-        # Handle response-file syntax like `@../escape.txt` or `@/etc/passwd` (curl/gcc/argparse)
-        val = val[1:].strip().strip('"').strip("'")
+        # Handle repeated response-file syntax like `@../escape.txt` or `@@../escape.txt`
+        val = _strip_quotes_and_at(val)
         if not val:
             return None
     if val.startswith("-"):
         if "=" in val:
             _, rhs = val.split("=", 1)
-            val = rhs.strip().strip('"').strip("'")
+            val = _strip_quotes_and_at(rhs)
             if not val:
                 return None
         elif len(val) > 2 and not val.startswith("--"):
-            # Handle attached short flags like `-o../outside.txt` or `-I/etc/passwd`
-            attached = val[2:].strip().strip('"').strip("'")
-            if (
-                ".." in attached
-                or attached.startswith(("/", "\\", "~"))
-                or (len(attached) >= 2 and attached[1] == ":")
-                or (_ENV_VAR_PATH_RE.search(attached) is not None and ("/" in attached or "\\" in attached))
-            ):
+            # Handle attached short flags like `-o../outside.txt`, `-o@../escape.txt`, or `-I/etc/passwd`
+            attached = _strip_quotes_and_at(val[2:])
+            if _looks_like_path_token(attached):
                 val = attached
             else:
                 return None
         else:
             return None
+    elif "=" in val:
+        lhs, rhs = val.split("=", 1)
+        if _KV_KEY_RE.match(lhs):
+            rhs_clean = _strip_quotes_and_at(rhs)
+            if _looks_like_path_token(rhs_clean):
+                val = rhs_clean
 
     low = val.lower()
     if low.startswith("file://"):
@@ -103,12 +129,7 @@ def _extract_path_candidate(arg: str) -> str | None:
         return parsed_path or "/"
     if "://" in val:
         return None
-    if (
-        ".." in val
-        or val.startswith(("/", "\\", "~"))
-        or (len(val) >= 2 and val[1] == ":")
-        or (_ENV_VAR_PATH_RE.search(val) is not None and ("/" in val or "\\" in val))
-    ):
+    if _looks_like_path_token(val):
         return val
     return None
 

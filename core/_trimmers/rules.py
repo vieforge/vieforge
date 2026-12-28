@@ -101,20 +101,20 @@ _SECRET_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"(?i)(Bearer\s+)[A-Za-z0-9\-._~+/=]{16,}"), r"\1[REDACTED]"),
     (
         re.compile(
-            r"(?i)\b((?:https?|postgres(?:ql)?|mysql|redis|mongodb(?:\+srv)?|amqp)://[^/\s:@]+:)([^/\s@]+)(@)"
+            r"(?i)\b((?:https?|postgres(?:ql)?|mysql|rediss?|mongodb(?:\+srv)?|amqps?)://[^/\s:@]*:)([^/\s@]+)(@)"
         ),
         r"\1[REDACTED]\3",
     ),
     (
         re.compile(
-            r'(?i)("(?:[A-Z0-9_-]*(?:api[_-]?key|secret(?:[_-]?key)?|access[_-]?token|auth[_-]?token|private[_-]?key|password|passwd))"\s*:\s*")'
-            r'(?!\[REDACTED|your_|example|placeholder|ollama\b)([^"\r\n]{8,})(")'
+            r"""(?i)(['"](?:[A-Z0-9_-]{0,40}(?:api[_-]?key|secret(?:[_-]?key)?|private[_-]?key|password|passwd)|(?:[A-Z0-9_-]{1,40}[_-])?token)['"]\s*:\s*)(['"])"""
+            r"""(?!\[REDACTED|your_|example|placeholder|ollama\b)([^'"\r\n]{8,})(\2)"""
         ),
-        r"\1[REDACTED]\3",
+        r"\1\2[REDACTED]\4",
     ),
     (
         re.compile(
-            r"(?i)(\b[A-Z0-9_]*(?:API_KEY|SECRET_KEY|ACCESS_TOKEN|AUTH_TOKEN|PASSWORD)\b\s*[:=]\s*['\"]?)"
+            r"(?i)(\b(?:[A-Z0-9_]{0,40}(?:API_KEY|SECRET(?:_KEY)?|PASSWORD|PASSWD)|(?:[A-Z0-9_]{1,40}_)?TOKEN)\b\s*[:=]\s*['\"]?)"
             r"(?!\[REDACTED|your_|example|placeholder|ollama\b)[A-Za-z0-9\-._~+/=]{12,}(['\"]?)"
         ),
         r"\1[REDACTED]\2",

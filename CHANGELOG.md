@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.9.3] - 2026-12-27
+
+### Security & Hardening
+- **JS/Python URL Hostname Parity (`extensions/tierforge-bridge/background.js`):** Rejected raw backslashes (`\`) and URL `username`/`password` userinfo before WHATWG `new URL()` normalization so `https://gemini.google.com\@evil.example/app` returns `false` identically in both JS and Python (`23/23`).
+- **Hard-Capped Slow-Trickle Body Drain (`core/extension_bridge.py`):** Replaced buffered `rfile.read()` with single-recv `read1()` under a hard `0.5s` monotonic wall-clock deadline (`deadline = time.monotonic() + 0.5`), cutting `1 byte / 0.12s` oversized slow-trickle payloads deterministically with `HTTP 413 Payload Too Large` in `< 0.6s`.
+- **Complete Secret Redaction Edge Coverage (`core/_trimmers/rules.py`):** Extended scrubbers to redact bare JSON `"token"` keys (`{"token": "..."}`), `MY_TOKEN=` env assignments, single-quoted Python dicts (`{'api_key': '...'}`), and username-less Redis/AMQP URLs (`redis://:pass@localhost:6379/0`, `rediss://`, `amqps://`) without false positives on benign counters.
+- **Hardened Sandbox Argument Normalization (`core/subprocess_runner.py`):** Repeatedly stripped leading `@` response-file prefixes (`@@../escape.txt`), stripped `@` after attached short flags (`-o@../escape.txt`), parsed non-flag `key=val` assignments (`input=@../escape.txt`, `if=/etc/passwd`), and checked backslash-normalized forms on POSIX (`..\outside.py`, `\etc\passwd`).
+- **Hardened Shell Pipe & PowerShell Root Wipe Guards (`core/policy_guard.py`):** Blocked `curl`/`wget` piped into `sudo`/`env`/absolute paths and interpreters (`| sudo sh`, `| /bin/sh`, `| python3`), Windows `rd /s /q C:/` with forward slash, and PowerShell `Remove-Item -Recurse -Force C:\` (order-independent flags).
+- **Extension Manifest Origin Parity (`extensions/tierforge-bridge/manifest.json`):** Added `https://chat.openai.com/*` and `https://flow.google.com/*` to `host_permissions` to match `background.js` and `cdp_bridge.py`.
+
+### Testing
+- **v0.9.3 Edge-Hardening Regression Suite & Faster Parallel Step Auditor (`tests/test_adversarial_2000_suite.py`, `core/step_auditor.py`):** Added live `1 byte / 0.12s` slow-trickle TCP verification, concurrent 10-worker Slowloris HTTP fuzzing, JS/manifest contract checks, and LPT size-balanced 12-worker sharding overlapping static audits with pytest (`auto_qa_gate` `< 7s`).
+
 ## [0.9.2] - 2026-12-25
 
 ### Security & Hardening

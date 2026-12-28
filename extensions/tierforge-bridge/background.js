@@ -21,8 +21,11 @@ const SERVICE_URLS = {
 
 function matchesAllowedHost(rawUrl, allowedHosts, allowedSuffixes = []) {
   try {
-    const parsed = new URL(String(rawUrl || ""));
+    const text = String(rawUrl || "");
+    if (!text || text.includes("\\")) return false;
+    const parsed = new URL(text);
     if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return false;
+    if (parsed.username || parsed.password) return false;
     const host = parsed.hostname.toLowerCase();
     if (allowedHosts.includes(host)) return true;
     return allowedSuffixes.some((suf) => host.endsWith(suf));

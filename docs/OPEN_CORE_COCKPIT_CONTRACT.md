@@ -8,18 +8,18 @@ This document defines the strict boundary between the **free MIT core** in this 
 
 ## 1. Boundary Matrix: MIT Core vs VieForge Operating Kit
 
-| Component | **MIT Core (Free Forever — This Repo)** | **VieForge Operating Kit (`$79` Solo / `$199` Team)** |
+| Component | **MIT Core (Free Forever — This Repo)** | **VieForge Operating Kit (`$49` Founding / `$79` Solo / `$199` Team)** |
 | :--- | :--- | :--- |
-| **License & Delivery** | MIT, open source, GitHub & PyPI | One-time purchase + **12 months updates** (private download) |
-| **3-Tier Harness (`core/`)** | Included (100% Python `stdlib`, `dependencies = []`) | Builds on top of unmodified MIT Core |
-| **SQLite WAL Checkpoints, Cost Guard & OS Locks** | Included | Extended dashboards & policy presets |
-| **Output Trimmer + Secret Redaction + Benchmarks** | Included (`benchmarks/run_benchmarks.py`) | Included via MIT Core |
-| **MCP Server + Multi-IDE Skill Installer** | Included (`mcp 1.x` & `2.x`) | Included via MIT Core |
-| **VieQA (Extended QA Watchdog Pack)** | Basic AST hygiene & `pre_push_check.py` | Full multi-stage regression & release gate suite |
-| **One-Way Door Brake** | Documented principle ([FIVE_PRINCIPLES.md](FIVE_PRINCIPLES.md)) | Enforced policy engine + human-approval gate workflows |
-| **Clean-Room Commercial Cockpit** | **Contract & example schema only** (this file + `config/cockpit.config.example.json`) | Standalone desktop/local web cockpit implementation |
+| **License & Delivery** | 100% pure OSI MIT (vs. `BUSL-1.1` / `SUL`), SLSA-signed PyPI & GitHub | One-time perpetual license + **12 months updates** (private repo, **0% token markup / BYOK**) |
+| **3-Tier Harness (`core/`)** | Included (100% Python `stdlib`, `dependencies = []`) | Builds read-only on top of unmodified MIT Core |
+| **SQLite WAL Checkpoints, Cost Guard & OS Locks** | Included (shared-GPU VRAM lease + multi-project locks) | Unified multi-project fleet view across Claude Code / Cursor / Codex / Ollama |
+| **Output Trimmer + Secret Redaction + Benchmarks** | Included (`benchmarks/run_benchmarks.py`, 15 secret families) | Included via MIT Core |
+| **MCP Server + Multi-IDE AAIF Skill Installer** | Included (`mcp 1.x` & `2.x`, `AGENTS.md` / `SKILL.md`) | Included via MIT Core |
+| **VieQA (Shift-Left QA Watchdog Pack)** | Basic AST hygiene & `pre_push_check.py` | Full independent shift-left QA & release gate cutting human review fatigue |
+| **Digital Andon Cord (`One-Way Door Brake`)** | Documented principle ([FIVE_PRINCIPLES.md](FIVE_PRINCIPLES.md)) | Enforced approval gate pausing irreversible write actions (`push`, `publish`, `delete`, billing) |
+| **Dark Cockpit (Clean-Room Commercial UI)** | **Contract & example schema only** (this file + `config/cockpit.config.example.json`) | Standalone local **Dark Cockpit** (`Management by Exception`: quiet normally, alerts only on pain/approvals) |
 
-*Enterprise custom deployments (air-gapped SAML/OIDC SSO, OPA policy packs, SLA) are tracked separately in [ENTERPRISE_ARCHITECTURE.md](ENTERPRISE_ARCHITECTURE.md).*
+*Teams/Agencies wanting direct guardrail rollout can also book a **Done-With-You Pilot Audit (`$299`)** via [vieforge.dev/#open-core](https://vieforge.dev/#open-core). Enterprise custom deployments (air-gapped SAML/OIDC SSO, OPA policy packs, SLA) are tracked separately in [ENTERPRISE_ARCHITECTURE.md](ENTERPRISE_ARCHITECTURE.md).*
 
 ---
 

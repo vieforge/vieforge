@@ -249,14 +249,17 @@ def _run_pytest_summary(project_root: Path, python_exe: Optional[str] = None) ->
         return _parse_pytest_counts(out, proc.returncode)
 
     cpu_cores = os.cpu_count() or 1
-    workers = min(6, len(test_files), max(1, cpu_cores // 2))
+    workers = min(12, len(test_files), max(1, cpu_cores // 2))
     if len(test_files) < 4 or workers <= 1:
         return _run_batch([str(tests_dir)])
 
     by_size = sorted(test_files, key=lambda p: p.stat().st_size, reverse=True)
     shards: list[list[str]] = [[] for _ in range(workers)]
-    for idx, tf in enumerate(by_size):
-        shards[idx % workers].append(str(tf))
+    shard_bytes = [0] * workers
+    for tf in by_size:
+        lightest = min(range(workers), key=lambda w: shard_bytes[w])
+        shards[lightest].append(str(tf))
+        shard_bytes[lightest] += tf.stat().st_size
     non_empty = [s for s in shards if s]
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=len(non_empty)) as pool:
@@ -361,93 +364,104 @@ def run_step_telemetry(
     """Measure 2-Axis (Core Contract Gate + Performance/DX Score) engineering telemetry."""
     findings: list[StepAuditFinding] = []
 
-    # 1. Pytest suite
+    # Launch sharded pytest concurrently so static audits & micro-benchmarks overlap (~1.5s saved).
+    pytest_pool: Optional[concurrent.futures.ThreadPoolExecutor] = None
+    pytest_future: Optional[concurrent.futures.Future[tuple[int, int]]] = None
     if run_tests:
-        p_ok, p_tot = _run_pytest_summary(project_root, python_exe=python_exe)
-        pytest_ok = p_tot > 0 and p_ok == p_tot
-        if p_tot == 0:
-            findings.append(StepAuditFinding("QA_NO_TESTS", "WARN", "No pytest files found in tests/."))
-        elif p_ok < p_tot:
+        pytest_pool = concurrent.futures.ThreadPoolExecutor(max_workers=1)
+        pytest_future = pytest_pool.submit(_run_pytest_summary, project_root, python_exe)
+
+    try:
+        # 2. Commercial License Audit
+        lic = run_license_audit(project_root, check_installed_pkgs=False)
+        if not lic.passed:
             findings.append(
-                StepAuditFinding("QA_PYTEST_FAIL", "FAIL", f"Pytest failures: {p_ok}/{p_tot} passed.")
+                StepAuditFinding("LICENSE_VIOLATION", "FAIL", "Banned commercial-unsafe references found.")
             )
-    else:
-        p_ok, p_tot = 1, 1
-        pytest_ok = True
 
-    # 2. Commercial License Audit
-    lic = run_license_audit(project_root, check_installed_pkgs=False)
-    if not lic.passed:
-        findings.append(
-            StepAuditFinding("LICENSE_VIOLATION", "FAIL", "Banned commercial-unsafe references found.")
-        )
-
-    # 3. Core Stdlib Purity
-    stdlib_viols = _check_stdlib_purity(project_root)
-    stdlib_pure = len(stdlib_viols) == 0
-    if not stdlib_pure:
-        findings.append(
-            StepAuditFinding("STDLIB_PURITY_FAIL", "FAIL", f"Non-stdlib imports in core/: {stdlib_viols}")
-        )
-
-    # 4. Config JSON Validity
-    configs_valid = True
-    cfg_dir = project_root / "config"
-    if cfg_dir.exists():
-        for jf in sorted(cfg_dir.glob("*.json")):
-            try:
-                json.loads(jf.read_text(encoding="utf-8"))
-            except Exception as exc:
-                configs_valid = False
-                findings.append(StepAuditFinding("CONFIG_INVALID_JSON", "FAIL", f"{jf.name}: {exc}"))
-
-    # 5. Zero stray patch_* scripts
-    patch_files = [
-        p.name
-        for p in project_root.rglob("patch_*.py")
-        if ".venv" not in p.parts and ".git" not in p.parts
-    ]
-    zero_patch = len(patch_files) == 0
-    if not zero_patch:
-        findings.append(
-            StepAuditFinding("STRAY_PATCH_SCRIPT", "WARN", f"Stray patch_* scripts found: {patch_files}")
-        )
-
-    # 6. Cross-Platform Portability Static Scan
-    portability_issues = _check_cross_platform_portability(project_root)
-    if portability_issues:
-        findings.append(
-            StepAuditFinding(
-                "PORTABILITY_ISSUE",
-                "FAIL",
-                f"Cross-platform issues ({len(portability_issues)}): {portability_issues[:5]}",
+        # 3. Core Stdlib Purity
+        stdlib_viols = _check_stdlib_purity(project_root)
+        stdlib_pure = len(stdlib_viols) == 0
+        if not stdlib_pure:
+            findings.append(
+                StepAuditFinding("STDLIB_PURITY_FAIL", "FAIL", f"Non-stdlib imports in core/: {stdlib_viols}")
             )
-        )
 
-    # 7. VRAM Leak Check
-    vram_leaks = 0
-    vram_log = project_root / "data" / "vram_profile.jsonl"
-    if vram_log.exists():
-        for line in vram_log.read_text(encoding="utf-8").splitlines():
-            if not line.strip():
-                continue
-            try:
-                rec = json.loads(line)
-                if rec.get("leak_detected"):
-                    vram_leaks += 1
-            except (json.JSONDecodeError, TypeError, AttributeError):
-                continue
-    if vram_leaks > 0:
-        findings.append(
-            StepAuditFinding("VRAM_LEAK_RECORDED", "WARN", f"{vram_leaks} VRAM leak events in vram_profile.jsonl.")
-        )
+        # 4. Config JSON Validity
+        configs_valid = True
+        cfg_dir = project_root / "config"
+        if cfg_dir.exists():
+            for jf in sorted(cfg_dir.glob("*.json")):
+                try:
+                    json.loads(jf.read_text(encoding="utf-8"))
+                except Exception as exc:
+                    configs_valid = False
+                    findings.append(StepAuditFinding("CONFIG_INVALID_JSON", "FAIL", f"{jf.name}: {exc}"))
 
-    # 8. Core micro-benchmarks + Session overhead + Docs/version sync
-    overhead_tokens = _measure_session_overhead(project_root)
-    perf_metrics, durability_ok, budget_ok, lock_ok = _run_core_micro_benchmarks_and_contracts()
-    perf_metrics["session_overhead_tokens"] = overhead_tokens
-    perf_metrics["session_overhead_cap"] = MAX_SESSION_OVERHEAD_TOKENS
-    docs_synced = _check_docs_and_version_sync(project_root)
+        # 5. Zero stray patch_* scripts
+        patch_files = [
+            p.name
+            for p in project_root.rglob("patch_*.py")
+            if ".venv" not in p.parts and ".git" not in p.parts
+        ]
+        zero_patch = len(patch_files) == 0
+        if not zero_patch:
+            findings.append(
+                StepAuditFinding("STRAY_PATCH_SCRIPT", "WARN", f"Stray patch_* scripts found: {patch_files}")
+            )
+
+        # 6. Cross-Platform Portability Static Scan
+        portability_issues = _check_cross_platform_portability(project_root)
+        if portability_issues:
+            findings.append(
+                StepAuditFinding(
+                    "PORTABILITY_ISSUE",
+                    "FAIL",
+                    f"Cross-platform issues ({len(portability_issues)}): {portability_issues[:5]}",
+                )
+            )
+
+        # 7. VRAM Leak Check
+        vram_leaks = 0
+        vram_log = project_root / "data" / "vram_profile.jsonl"
+        if vram_log.exists():
+            for line in vram_log.read_text(encoding="utf-8").splitlines():
+                if not line.strip():
+                    continue
+                try:
+                    rec = json.loads(line)
+                    if rec.get("leak_detected"):
+                        vram_leaks += 1
+                except (json.JSONDecodeError, TypeError, AttributeError):
+                    continue
+        if vram_leaks > 0:
+            findings.append(
+                StepAuditFinding("VRAM_LEAK_RECORDED", "WARN", f"{vram_leaks} VRAM leak events in vram_profile.jsonl.")
+            )
+
+        # 8. Core micro-benchmarks + Session overhead + Docs/version sync
+        overhead_tokens = _measure_session_overhead(project_root)
+        perf_metrics, durability_ok, budget_ok, lock_ok = _run_core_micro_benchmarks_and_contracts()
+        perf_metrics["session_overhead_tokens"] = overhead_tokens
+        perf_metrics["session_overhead_cap"] = MAX_SESSION_OVERHEAD_TOKENS
+        docs_synced = _check_docs_and_version_sync(project_root)
+
+        # 1. Collect concurrent pytest suite results
+        if pytest_future is not None:
+            p_ok, p_tot = pytest_future.result()
+            pytest_ok = p_tot > 0 and p_ok == p_tot
+            if p_tot == 0:
+                findings.append(StepAuditFinding("QA_NO_TESTS", "WARN", "No pytest files found in tests/."))
+            elif p_ok < p_tot:
+                findings.append(
+                    StepAuditFinding("QA_PYTEST_FAIL", "FAIL", f"Pytest failures: {p_ok}/{p_tot} passed.")
+                )
+        else:
+            p_ok, p_tot = 1, 1
+            pytest_ok = True
+    finally:
+        if pytest_pool is not None:
+            pytest_pool.shutdown(wait=True)
 
     if overhead_tokens > MAX_SESSION_OVERHEAD_TOKENS:
         findings.append(

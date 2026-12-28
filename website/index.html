@@ -38,7 +38,7 @@
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "name": "VieForge",
-    "softwareVersion": "0.9.2",
+    "softwareVersion": "0.9.3",
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "Windows, macOS, Linux",
     "url": "https://vieforge.dev/",
@@ -1113,7 +1113,7 @@
     <section class="hero">
       <div class="status-pill">
         <span class="pulse-dot" aria-hidden="true"></span>
-        <span data-i18n="heroPill">v0.9.2 · Anti-Illusion Telemetry Guard · VCR Replay · MIT 100% Python Stdlib</span>
+        <span data-i18n="heroPill">v0.9.3 · Anti-Illusion Telemetry Guard · VCR Replay · MIT 100% Python Stdlib</span>
       </div>
       <h1 data-i18n="heroTitle">Code First. Local LLM Second.<br /><span class="accent-grad">Cloud Last.</span></h1>
       <p class="lead" data-i18n="heroLead">
@@ -1127,7 +1127,7 @@
       </div>
 
       <div data-i18n="heroScopeBanner" style="margin:20px auto 6px;max-width:820px;width:100%;padding:14px 18px;border-radius:12px;border:1.5px solid #f59e0b;background:rgba(245,158,11,0.16);color:#fef3c7;font-size:13.5px;line-height:1.6;text-align:left;">
-        <strong style="color:#fbbf24;">⚠️ Anti-Illusion Telemetry Guard (v0.9.2):</strong> VieForge local counters measure <strong>ONLY</strong> workloads routed through VieForge tools/bridges. Closed host IDE chat replay, subagents, and server-side hidden reasoning/thinking tokens (High mode) are outside local visibility — always audited by <code>verify_telemetry_integrity()</code> so numbers never pretend to be total machine quota.
+        <strong style="color:#fbbf24;">⚠️ Anti-Illusion Telemetry Guard (v0.9.3):</strong> VieForge local counters measure <strong>ONLY</strong> workloads routed through VieForge tools/bridges. Closed host IDE chat replay, subagents, and server-side hidden reasoning/thinking tokens (High mode) are outside local visibility — always audited by <code>verify_telemetry_integrity()</code> so numbers never pretend to be total machine quota.
       </div>
 
       <div style="margin:28px auto 26px;max-width:820px;width:100%;">
@@ -1311,7 +1311,7 @@
           <div class="bar-track"><div class="bar-fill bar-vf" style="width:5.1%;"></div></div>
         </div>
         <div data-i18n="scopeGuard" style="margin-top:16px;padding:12px 14px;border-radius:10px;border:1px solid rgba(251,191,36,0.35);background:rgba(251,191,36,0.08);font-size:13px;color:var(--text);line-height:1.6;">
-          <strong>Anti-Illusion Telemetry Guard (v0.9.2):</strong> Local telemetry measures <em>only</em> workloads routed through VieForge tools and bridges. Closed host IDE conversation replay, subagents, and server-side hidden reasoning/thinking tokens (High mode) are outside local visibility and are explicitly flagged by <code>verify_telemetry_integrity()</code> so reported numbers never masquerade as total machine quota.
+          <strong>Anti-Illusion Telemetry Guard (v0.9.3):</strong> Local telemetry measures <em>only</em> workloads routed through VieForge tools and bridges. Closed host IDE conversation replay, subagents, and server-side hidden reasoning/thinking tokens (High mode) are outside local visibility and are explicitly flagged by <code>verify_telemetry_integrity()</code> so reported numbers never masquerade as total machine quota.
         </div>
       </div>
     </section>
@@ -1578,24 +1578,42 @@
 
     <section id="open-core">
       <div class="sec-kicker" data-i18n="kickerOpenCore">Transparent Open-Core Boundary</div>
-      <h2 data-i18n="openCoreTitle">MIT Core (Free Forever) vs. Optional Operating Kit</h2>
-      <p class="sub" data-i18n="openCoreSub">Zero closed-source commercial code is mixed into the public MIT repository — only clean interface contracts and example schemas.</p>
-      <div class="grid-2">
-        <div class="card" style="border-color:rgba(34,197,94,0.32);">
+      <h2 data-i18n="openCoreTitle">100% Pure MIT Core vs. Optional Dark Cockpit Operating Kit</h2>
+      <p class="sub" data-i18n="openCoreSub">Unlike BUSL-1.1 or fair-code wrappers, VieForge Core is pure OSI MIT with zero runtime dependencies and SLSA provenance. Zero closed-source code is mixed into the MIT repo — 0% token markup (BYOK) across every tier.</p>
+      <div class="grid-3">
+        <div class="card" style="border-color:rgba(34,197,94,0.34);display:flex;flex-direction:column;">
           <h3 style="color:var(--success);" data-i18n="ocMitTitle">MIT Core — $0 Forever</h3>
-          <ul class="list-clean yes">
-            <li data-i18n="ocMit1">3-tier execution engine (<code>core/</code>, 100% Python stdlib, <code>dependencies = []</code>).</li>
-            <li data-i18n="ocMit2">SQLite WAL checkpoint/resume, cross-OS locks &amp; Ollama/OpenAI-compat lease guard.</li>
-            <li data-i18n="ocMit3">CI log trimmer + automatic secret redaction, <code>benchmarks/</code>, MCP server &amp; multi-IDE skills.</li>
+          <ul class="list-clean yes" style="flex:1;">
+            <li data-i18n="ocMit1">3-tier execution engine (<code>core/</code>, 100% Python stdlib, <code>dependencies = []</code>, SLSA-signed PyPI wheel).</li>
+            <li data-i18n="ocMit2">SQLite WAL checkpoint/resume, cross-OS locks, shared-GPU VRAM lease &amp; hard USD budget caps.</li>
+            <li data-i18n="ocMit3"><code>1,039</code>-token overhead (vs. <code>150k+</code> MCP bloat), 91% CI trimmer, 15-family secret redaction &amp; AAIF (<code>AGENTS.md</code> / <code>SKILL.md</code>) installer.</li>
           </ul>
+          <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;">
+            <a href="#hero" class="btn btn-ghost btn-sm" data-i18n="ocMitCta">Try in 30s (uvx / PyPI) →</a>
+          </div>
         </div>
-        <div class="card" style="border-color:rgba(56,189,248,0.32);">
-          <h3 style="color:var(--accent);" data-i18n="ocKitTitle">VieForge Operating Kit — $79 Solo / $199 Team</h3>
-          <ul class="list-clean yes">
-            <li data-i18n="ocKit1">One-time purchase + 12 months updates (separate closed-source repository outside <code>PUBLIC_MIT</code>).</li>
-            <li data-i18n="ocKit2">Adds <strong>VieQA</strong> extended release gates &amp; <strong>One-Way Door Brake</strong> approvals.</li>
-            <li data-i18n="ocKit3">Clean-Room Commercial Cockpit (<code>cockpit.config.json</code>, EN/VI, &lt;500 lines/file). <a href="https://github.com/vieforge/vieforge/blob/main/docs/OPEN_CORE_COCKPIT_CONTRACT.md" target="_blank" rel="noopener">View public contract →</a></li>
+        <div class="card" style="border-color:rgba(56,189,248,0.45);display:flex;flex-direction:column;">
+          <h3 style="color:var(--accent);" data-i18n="ocKitTitle">Operating Kit — $49 Founding ($79 Launch) · $199 Team</h3>
+          <ul class="list-clean yes" style="flex:1;">
+            <li data-i18n="ocKit1">One-time perpetual license + 12 months updates (separate private repo, <strong>0% token markup / BYOK</strong>).</li>
+            <li data-i18n="ocKit2"><strong>Dark Cockpit &amp; Digital Andon Cord:</strong> silent during routine work; lights up only on blockers or <strong>One-Way Door</strong> write approvals.</li>
+            <li data-i18n="ocKit3"><strong>VieQA</strong> shift-left release gates cutting human review fatigue + multi-project cockpit (<code>cockpit.config.json</code>, EN/VI, &lt;500 lines/file).</li>
           </ul>
+          <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button type="button" class="btn btn-primary btn-sm open-reserve-btn" data-tier="founding_solo" data-i18n="ocKitCta">Reserve Founding ($49)</button>
+            <a href="https://github.com/vieforge/vieforge/blob/main/docs/OPEN_CORE_COCKPIT_CONTRACT.md" target="_blank" rel="noopener" style="font-size:13px;" data-i18n="ocContractLink">Public contract →</a>
+          </div>
+        </div>
+        <div class="card" style="border-color:rgba(167,139,250,0.38);display:flex;flex-direction:column;">
+          <h3 style="color:var(--accent2);" data-i18n="ocAgencyTitle">Done-With-You Setup — $299 Pilot Audit</h3>
+          <ul class="list-clean yes" style="flex:1;">
+            <li data-i18n="ocAgency1">Direct guardrail rollout for dev agencies &amp; small teams running Claude Code, Cursor, Codex, and Ollama in parallel.</li>
+            <li data-i18n="ocAgency2">Hard per-repo USD caps, 15-family secret redaction hooks, MCP tool-poisoning pin &amp; CycloneDX SBOM attestation.</li>
+            <li data-i18n="ocAgency3">Includes Team Operating Kit early access + custom handover checklist (1–2 day turnaround, 100% BYOK).</li>
+          </ul>
+          <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-ghost btn-sm open-reserve-btn" data-tier="agency_audit" data-i18n="ocAgencyCta">Book Pilot Audit ($299)</button>
+          </div>
         </div>
       </div>
     </section>
@@ -1678,6 +1696,43 @@
     </div>
   </footer>
 
+  <div id="reserveModal" role="dialog" aria-modal="true" aria-labelledby="resTitle" style="display:none;position:fixed;inset:0;z-index:101;background:rgba(2,6,23,0.82);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:16px;">
+    <div style="background:var(--panel);border:1px solid var(--border-strong);border-radius:18px;max-width:460px;width:100%;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,0.65);position:relative;max-height:92vh;overflow-y:auto;">
+      <button type="button" id="closeReserveBtn" aria-label="Close" style="position:absolute;top:12px;right:14px;background:none;border:none;color:var(--muted);font-size:24px;line-height:1;cursor:pointer;">&times;</button>
+      <h3 id="resTitle" style="margin:0 0 6px;font-size:19px;" data-i18n="resTitle">Reserve VieForge Operating Kit Early Access</h3>
+      <p style="margin:0 0 14px;font-size:13px;color:var(--muted);" data-i18n="resSub">Zero spam, zero lock-in. Lock in the Founding rate (100% refundable upon delivery) or request a Done-With-You team audit directly.</p>
+      <div style="display:grid;gap:12px;text-align:left;">
+        <label style="font-size:13px;color:var(--text);">
+          <span style="display:block;margin-bottom:5px;font-weight:600;" data-i18n="resTierLbl">Package Tier</span>
+          <select id="resTier" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text-bright);font-size:14px;">
+            <option value="founding_solo">Founding Solo — $49 one-time (vs. $79 launch, 12mo updates)</option>
+            <option value="team_kit">Team Operating Kit — $199 one-time (up to 5 devs, 12mo updates)</option>
+            <option value="agency_audit">Agency Done-With-You Setup &amp; Guardrail Audit — $299 pilot</option>
+          </select>
+        </label>
+        <label style="font-size:13px;color:var(--text);">
+          <span style="display:block;margin-bottom:5px;font-weight:600;" data-i18n="resStackLbl">Primary AI Coding Stack</span>
+          <select id="resStack" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text-bright);font-size:14px;">
+            <option value="Claude Code + Cursor">Claude Code + Cursor</option>
+            <option value="Claude Code CLI">Claude Code CLI</option>
+            <option value="Cursor / Windsurf">Cursor / Windsurf</option>
+            <option value="Codex CLI / OpenCode">Codex CLI / OpenCode</option>
+            <option value="Antigravity / Multi-IDE + Ollama">Antigravity / Multi-IDE + Ollama</option>
+          </select>
+        </label>
+        <label style="font-size:13px;color:var(--text);">
+          <span style="display:block;margin-bottom:5px;font-weight:600;" data-i18n="resPainLbl">Biggest Bottleneck Right Now (optional)</span>
+          <input id="resNote" type="text" maxlength="160" placeholder="e.g. 3 parallel repos, review fatigue, runaway Claude bill..." style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text-bright);font-size:14px;box-sizing:border-box;" />
+        </label>
+      </div>
+      <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <button type="button" id="confirmReserveBtn" class="btn btn-primary btn-sm" data-i18n="resSendBtn">Lock Rate via Email (hello@vieforge.dev)</button>
+        <button type="button" id="copyReserveBtn" class="btn btn-ghost btn-sm" data-i18n="resCopyBtn">Copy Request</button>
+      </div>
+      <p id="resStatus" style="margin:10px 0 0;font-size:12px;color:var(--success);min-height:16px;"></p>
+    </div>
+  </div>
+
   <div id="qrModal" role="dialog" aria-modal="true" aria-labelledby="qrTitle" style="display:none;position:fixed;inset:0;z-index:100;background:rgba(2,6,23,0.8);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:20px;">
     <div style="background:var(--panel);border:1px solid var(--border-strong);border-radius:18px;max-width:360px;width:100%;padding:24px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,0.65);position:relative;">
       <button type="button" id="closeQrBtn" aria-label="Close" style="position:absolute;top:12px;right:14px;background:none;border:none;color:var(--muted);font-size:24px;line-height:1;cursor:pointer;">&times;</button>
@@ -1699,13 +1754,13 @@
         navCalc: "Calculator",
         navArch: "Architecture",
         navHonest: "Honest Scope",
-        heroPill: "v0.9.2 · Anti-Illusion Telemetry Guard · VCR Replay · MIT 100% Python Stdlib",
+        heroPill: "v0.9.3 · Anti-Illusion Telemetry Guard · VCR Replay · MIT 100% Python Stdlib",
         heroTitle: 'Code First. Local LLM Second.<br /><span class="accent-grad">Cloud Last.</span>',
         heroLead: "Stop burning Cloud AI Agent quota on raw CI logs, crashed retries, and repetitive extraction loops. With <strong>1,039 tokens</strong> of one-time overhead, VieForge trims <strong>91% of noisy CI logs</strong> in pure Python (<code>8.3 ms</code>), resumes interrupted jobs via SQLite WAL, and offloads short <code>&lt;4K</code> extraction batches locally (<strong>97.4% live-verified</strong> on <code>qwen3:8b</code>) — while keeping Cloud LLMs for complex coding.",
         ctaGithub: "Star on GitHub",
         ctaBench: "See Verified Benchmarks",
         ctaGuide: "Zero-Knowledge Install",
-        heroScopeBanner: '<strong style="color:#fbbf24;">⚠️ Anti-Illusion Telemetry Guard (v0.9.2):</strong> VieForge local counters measure <strong>ONLY</strong> workloads routed through VieForge tools/bridges. Closed host IDE chat replay, subagents, and server-side hidden reasoning/thinking tokens (High mode) are outside local visibility — always audited by <code>verify_telemetry_integrity()</code> so numbers never pretend to be total machine quota.',
+        heroScopeBanner: '<strong style="color:#fbbf24;">⚠️ Anti-Illusion Telemetry Guard (v0.9.3):</strong> VieForge local counters measure <strong>ONLY</strong> workloads routed through VieForge tools/bridges. Closed host IDE chat replay, subagents, and server-side hidden reasoning/thinking tokens (High mode) are outside local visibility — always audited by <code>verify_telemetry_integrity()</code> so numbers never pretend to be total machine quota.',
         tabPrompt: "1-Prompt",
         tabCli: "CLI Quickstart",
         tabDiff: "Before / After",
@@ -1743,7 +1798,7 @@
         barCloudVal: "52,732 tokens (100%)",
         barVfLabel: "With VieForge (incl. 1,039-token one-time session overhead)",
         barVfVal: "2,694 tokens (5.1% — 19.6x less)",
-        scopeGuard: "<strong>Anti-Illusion Telemetry Guard (v0.9.2):</strong> Local telemetry measures <em>only</em> workloads routed through VieForge tools and bridges. Closed host IDE conversation replay, subagents, and server-side hidden reasoning/thinking tokens (High mode) are outside local visibility and are explicitly flagged by <code>verify_telemetry_integrity()</code> so reported numbers never masquerade as total machine quota.",
+        scopeGuard: "<strong>Anti-Illusion Telemetry Guard (v0.9.3):</strong> Local telemetry measures <em>only</em> workloads routed through VieForge tools and bridges. Closed host IDE conversation replay, subagents, and server-side hidden reasoning/thinking tokens (High mode) are outside local visibility and are explicitly flagged by <code>verify_telemetry_integrity()</code> so reported numbers never masquerade as total machine quota.",
         kickerCalc: "Interactive Estimator",
         calcTitle: "Interactive Workload Savings Calculator",
         calcSub: "Pick a preset or slide to match your real batch volume to see exact monthly Cloud token & USD savings.",
@@ -1797,16 +1852,33 @@
         no2: "Replacing Cloud LLMs with a local 7B–8B model for complex multi-file coding (live RTX 3060 Ti test: 8B hit only 3/4 on simple CLI code and dropped to 19–20 tok/s under >10K agent prompts).",
         no3: "<strong>Break-even rule:</strong> VieForge pays off its 1,039-token overhead after just <strong>1 noisy CI log</strong> or <strong>3–5 short batch items</strong>.",
         kickerOpenCore: "Transparent Open-Core Boundary",
-        openCoreTitle: "MIT Core (Free Forever) vs. Optional Operating Kit",
-        openCoreSub: "Zero closed-source commercial code is mixed into the public MIT repository — only clean interface contracts and example schemas.",
+        openCoreTitle: "100% Pure MIT Core vs. Optional Dark Cockpit Operating Kit",
+        openCoreSub: "Unlike BUSL-1.1 or fair-code wrappers, VieForge Core is pure OSI MIT with zero runtime dependencies and SLSA provenance. Zero closed-source code is mixed into the MIT repo — 0% token markup (BYOK) across every tier.",
         ocMitTitle: "MIT Core — $0 Forever",
-        ocMit1: "3-tier execution engine (<code>core/</code>, 100% Python stdlib, <code>dependencies = []</code>).",
-        ocMit2: "SQLite WAL checkpoint/resume, cross-OS locks &amp; Ollama/OpenAI-compat lease guard.",
-        ocMit3: "CI log trimmer + automatic secret redaction, <code>benchmarks/</code>, MCP server &amp; multi-IDE skills.",
-        ocKitTitle: "VieForge Operating Kit — $79 Solo / $199 Team",
-        ocKit1: "One-time purchase + 12 months updates (separate closed-source repository outside <code>PUBLIC_MIT</code>).",
-        ocKit2: "Adds <strong>VieQA</strong> extended release gates &amp; <strong>One-Way Door Brake</strong> approvals.",
-        ocKit3: "Clean-Room Commercial Cockpit (<code>cockpit.config.json</code>, EN/VI, &lt;500 lines/file). <a href=\"https://github.com/vieforge/vieforge/blob/main/docs/OPEN_CORE_COCKPIT_CONTRACT.md\" target=\"_blank\" rel=\"noopener\">View public contract →</a>",
+        ocMit1: "3-tier execution engine (<code>core/</code>, 100% Python stdlib, <code>dependencies = []</code>, SLSA-signed PyPI wheel).",
+        ocMit2: "SQLite WAL checkpoint/resume, cross-OS locks, shared-GPU VRAM lease &amp; hard USD budget caps.",
+        ocMit3: "<code>1,039</code>-token overhead (vs. <code>150k+</code> MCP bloat), 91% CI trimmer, 15-family secret redaction &amp; AAIF (<code>AGENTS.md</code> / <code>SKILL.md</code>) installer.",
+        ocMitCta: "Try in 30s (uvx / PyPI) →",
+        ocKitTitle: "Operating Kit — $49 Founding ($79 Launch) · $199 Team",
+        ocKit1: "One-time perpetual license + 12 months updates (separate private repo, <strong>0% token markup / BYOK</strong>).",
+        ocKit2: "<strong>Dark Cockpit &amp; Digital Andon Cord:</strong> silent during routine work; lights up only on blockers or <strong>One-Way Door</strong> write approvals.",
+        ocKit3: "<strong>VieQA</strong> shift-left release gates cutting human review fatigue + multi-project cockpit (<code>cockpit.config.json</code>, EN/VI, &lt;500 lines/file).",
+        ocKitCta: "Reserve Founding ($49)",
+        ocContractLink: "Public contract →",
+        ocAgencyTitle: "Done-With-You Setup — $299 Pilot Audit",
+        ocAgency1: "Direct guardrail rollout for dev agencies &amp; small teams running Claude Code, Cursor, Codex, and Ollama in parallel.",
+        ocAgency2: "Hard per-repo USD caps, 15-family secret redaction hooks, MCP tool-poisoning pin &amp; CycloneDX SBOM attestation.",
+        ocAgency3: "Includes Team Operating Kit early access + custom handover checklist (1–2 day turnaround, 100% BYOK).",
+        ocAgencyCta: "Book Pilot Audit ($299)",
+        resTitle: "Reserve VieForge Operating Kit Early Access",
+        resSub: "Zero spam, zero lock-in. Lock in the Founding rate (100% refundable upon delivery) or request a Done-With-You team audit directly.",
+        resTierLbl: "Package Tier",
+        resStackLbl: "Primary AI Coding Stack",
+        resPainLbl: "Biggest Bottleneck Right Now (optional)",
+        resSendBtn: "Lock Rate via Email (hello@vieforge.dev)",
+        resCopyBtn: "Copy Request",
+        resCopied: "Copied reservation details — paste into email to hello@vieforge.dev!",
+        resOpened: "Email draft opened to hello@vieforge.dev (or click Copy Request).",
         calcSupportNote: "100% MIT & free forever. Saved you API budget?",
         calcSupportCta: "Buy a coffee on Ko-fi",
         footSupport: "Support",
@@ -1854,13 +1926,13 @@
         navCalc: "Máy tính tiết kiệm",
         navArch: "Kiến trúc 3 tầng",
         navHonest: "Giới hạn thật",
-        heroPill: "v0.9.2 · Khiên Chống Ảo Giác Số Liệu · VCR Replay · MIT 100% Python Stdlib",
+        heroPill: "v0.9.3 · Khiên Chống Ảo Giác Số Liệu · VCR Replay · MIT 100% Python Stdlib",
         heroTitle: 'Code trước. Local LLM thứ hai.<br /><span class="accent-grad">Cloud sau cùng.</span>',
         heroLead: "Đừng đốt hạn mức Cloud AI Agent vào log lỗi rác, chạy lại từ đầu khi rớt mạng hay các lô trích xuất lặp. Chỉ tốn đúng <strong>1.039 token</strong> nền 1 lần/phiên, VieForge cắt <strong>91% log CI rác</strong> bằng Python thuần (<code>8,3 ms</code>), lưu điểm dừng SQLite WAL, và đẩy các lô trích xuất ngắn dưới <code>4K</code> về máy nhà (<strong>đo sống giảm 97,4%</strong> trên <code>qwen3:8b</code>) — vẫn giữ AI Cloud làm việc thiết kế & lập trình khó.",
         ctaGithub: "Xem trên GitHub",
         ctaBench: "Xem bảng đo Token thật",
         ctaGuide: "Cài đặt cho người mới",
-        heroScopeBanner: '<strong style="color:#fbbf24;">⚠️ Khiên Chống Ảo Giác Số Liệu (v0.9.2):</strong> Đồng hồ VieForge <strong>CHỈ đo</strong> phần tác vụ đi qua công cụ/cầu nối của VieForge — <strong>KHÔNG phải</strong> tổng hạn mức (quota) cả máy. Lịch sử hội thoại gửi lặp của IDE đóng, trợ lý con và token suy luận ẩn trên máy chủ (chế độ High/Thinking) luôn được <code>verify_telemetry_integrity()</code> gắn cờ cảnh báo minh bạch.',
+        heroScopeBanner: '<strong style="color:#fbbf24;">⚠️ Khiên Chống Ảo Giác Số Liệu (v0.9.3):</strong> Đồng hồ VieForge <strong>CHỈ đo</strong> phần tác vụ đi qua công cụ/cầu nối của VieForge — <strong>KHÔNG phải</strong> tổng hạn mức (quota) cả máy. Lịch sử hội thoại gửi lặp của IDE đóng, trợ lý con và token suy luận ẩn trên máy chủ (chế độ High/Thinking) luôn được <code>verify_telemetry_integrity()</code> gắn cờ cảnh báo minh bạch.',
         tabPrompt: "1 Câu lệnh",
         tabCli: "Chạy CLI",
         tabDiff: "Trước / Sau",
@@ -1896,7 +1968,7 @@
         wTotal: "TỔNG THỰC CHI (Mô phỏng gộp lô + CI, đã cộng 1.039 token nền)",
         barCloudLabel: "Không dùng VieForge (Cloud Agent đọc từng tài liệu, log thô & chạy lại từ đầu)",
         barCloudVal: "52.732 token (100%)",
-        scopeGuard: "<strong>Khiên Chống Ảo Giác Số Liệu (v0.9.2):</strong> Đồng hồ VieForge <em>chỉ đo</em> phần khối lượng đi qua công cụ/cầu nối của VieForge. Lịch sử hội thoại gửi lặp của IDE đóng, trợ lý con và token suy luận ẩn trên máy chủ (chế độ High/Thinking) không thể nhìn thấy từ máy cục bộ và luôn được <code>verify_telemetry_integrity()</code> gắn cờ cảnh báo minh bạch để không bị nhầm là tổng hạn mức cả máy.",
+        scopeGuard: "<strong>Khiên Chống Ảo Giác Số Liệu (v0.9.3):</strong> Đồng hồ VieForge <em>chỉ đo</em> phần khối lượng đi qua công cụ/cầu nối của VieForge. Lịch sử hội thoại gửi lặp của IDE đóng, trợ lý con và token suy luận ẩn trên máy chủ (chế độ High/Thinking) không thể nhìn thấy từ máy cục bộ và luôn được <code>verify_telemetry_integrity()</code> gắn cờ cảnh báo minh bạch để không bị nhầm là tổng hạn mức cả máy.",
         barVfLabel: "Dùng VieForge (đã bao gồm 1.039 token nền cố định)",
         barVfVal: "2.694 token (5,1% — giảm 19,6x)",
         kickerCalc: "Ước tính tương tác",
@@ -1952,16 +2024,33 @@
         no2: "Dùng AI cục bộ 7B–8B thay Cloud để lập trình phức tạp nhiều tệp (đo sống RTX 3060 Ti: 8B chỉ đạt 3/4 bài CLI đơn giản và tụt xuống 19–20 tok/s khi bối cảnh >10K tràn CPU).",
         no3: "<strong>Điểm hòa vốn:</strong> VieForge hoàn vốn 1.039 token nền chỉ sau <strong>1 lần nén log lỗi CI</strong> hoặc <strong>3–5 mục xử lý lô ngắn</strong>.",
         kickerOpenCore: "Ranh Giới Open-Core Minh Bạch",
-        openCoreTitle: "Lõi MIT (Miễn Phí Vĩnh Viễn) vs. Gói Operating Kit Tùy Chọn",
-        openCoreSub: "Tuyệt đối không trộn mã thương mại kín vào kho MIT công khai — chỉ lưu đặc tả giao diện và mẫu cấu hình sạch.",
+        openCoreTitle: "Lõi MIT Thuần 100% vs. Buồng Lái Tối (Operating Kit)",
+        openCoreSub: "Khác với các công cụ khóa BUSL-1.1 hay fair-code, Lõi VieForge là MIT chuẩn OSI 100%, 0 thư viện ngoài và có chữ ký SLSA. Không trộn mã kín vào kho MIT — 0% phụ phí token (BYOK) ở mọi gói.",
         ocMitTitle: "Lõi MIT — $0 Vĩnh Viễn",
-        ocMit1: "Bộ máy điều phối 3 tầng (<code>core/</code>, 100% Python stdlib, <code>dependencies = []</code>).",
-        ocMit2: "Checkpoint SQLite WAL, khóa liên HĐH &amp; quản lý lease Ollama/OpenAI-compatible.",
-        ocMit3: "Nén log CI + che bí mật tự động, <code>benchmarks/</code>, MCP server &amp; cài đặt skill đa IDE.",
-        ocKitTitle: "VieForge Operating Kit — $79 Cá nhân / $199 Nhóm",
-        ocKit1: "Mua đứt 1 lần + 12 tháng cập nhật (kho thương mại tách rời ngoài <code>PUBLIC_MIT</code>).",
-        ocKit2: "Bổ sung cổng kiểm định <strong>VieQA</strong> mở rộng &amp; <strong>Phanh Cửa 1 Chiều</strong>.",
-        ocKit3: "Clean-Room Commercial Cockpit (<code>cockpit.config.json</code>, Anh–Việt, &lt;500 dòng/tệp). <a href=\"https://github.com/vieforge/vieforge/blob/main/docs/OPEN_CORE_COCKPIT_CONTRACT.md\" target=\"_blank\" rel=\"noopener\">Xem đặc tả công khai →</a>",
+        ocMit1: "Bộ máy 3 tầng (<code>core/</code>, 100% Python stdlib, <code>dependencies = []</code>, gói PyPI ký chứng thực SLSA).",
+        ocMit2: "Checkpoint SQLite WAL, khóa liên HĐH, thuê bao VRAM GPU dùng chung &amp; trần ngân sách USD cứng.",
+        ocMit3: "Phí nền chỉ <code>1.039</code> token (so với phình <code>150k+</code> MCP), nén log CI 91%, che 15 họ khóa mật &amp; chuẩn AAIF (<code>AGENTS.md</code> / <code>SKILL.md</code>).",
+        ocMitCta: "Chạy thử 30 giây (uvx / PyPI) →",
+        ocKitTitle: "Operating Kit — $49 Sáng Lập ($79 Chuẩn) · $199 Nhóm",
+        ocKit1: "Mua đứt vĩnh viễn + 12 tháng cập nhật (kho kín tách rời, <strong>0% phụ phí token / BYOK</strong>).",
+        ocKit2: "<strong>Buồng Lái Tối &amp; Dây Kéo Khẩn:</strong> im lặng khi chạy ổn; chỉ bật đèn khi gặp lỗi cứng hoặc cần duyệt <strong>Cửa 1 Chiều</strong>.",
+        ocKit3: "Cổng kiểm định độc lập <strong>VieQA</strong> cắt mệt mỏi duyệt mã + buồng lái đa dự án (<code>cockpit.config.json</code>, Anh–Việt, &lt;500 dòng/tệp).",
+        ocKitCta: "Đặt gạch Sáng Lập ($49)",
+        ocContractLink: "Xem đặc tả công khai →",
+        ocAgencyTitle: "Thiết Lập Đồng Hành — $299 Gói Khởi Điểm",
+        ocAgency1: "Triển khai trực tiếp hàng rào an toàn cho đội dev &amp; agency chạy song song Claude Code, Cursor, Codex, Ollama.",
+        ocAgency2: "Khóa trần USD theo từng kho, hook che 15 họ khóa mật, khóa chống đầu độc MCP &amp; xuất chứng chỉ SBOM CycloneDX.",
+        ocAgency3: "Tặng kèm quyền sớm Team Operating Kit + bộ danh mục bàn giao chuẩn (hoàn thành 1–2 ngày, 100% BYOK).",
+        ocAgencyCta: "Đặt lịch Kiểm Toán ($299)",
+        resTitle: "Đặt Gạch Quyền Sớm VieForge Operating Kit",
+        resSub: "Không spam, không ràng buộc. Giữ suất giá Sáng Lập (hoàn tiền 100% khi bàn giao) hoặc đặt gói thiết lập đồng hành cho đội/agency.",
+        resTierLbl: "Chọn gói quan tâm",
+        resStackLbl: "Bộ công cụ AI đang dùng chính",
+        resPainLbl: "Nút thắt lớn nhất hiện tại (tùy chọn)",
+        resSendBtn: "Giữ suất qua Email (hello@vieforge.dev)",
+        resCopyBtn: "Sao chép nội dung",
+        resCopied: "Đã sao chép thông tin đặt gạch — dán gửi tới hello@vieforge.dev nhé!",
+        resOpened: "Đã mở sẵn thư nháp tới hello@vieforge.dev (hoặc bấm Sao chép nội dung).",
         calcSupportNote: "Miễn phí vĩnh viễn (MIT). Giúp bạn tiết kiệm tiền API?",
         calcSupportCta: "Mời ly cà phê trên Ko-fi",
         footSupport: "Ủng hộ",
@@ -2170,6 +2259,76 @@
     });
     document.querySelectorAll(".drawer-link").forEach((a) => a.addEventListener("click", closeDrawer));
 
+    // Optional direct checkout URLs (Lemon Squeezy / Gumroad / Paddle). Empty = opens Founding Reservation modal.
+    const VIEFORGE_CHECKOUT_URLS = {
+      founding_solo: "",
+      team_kit: "",
+      agency_audit: "",
+    };
+
+    const reserveModal = document.getElementById("reserveModal");
+    const resTierEl = document.getElementById("resTier");
+    const resStackEl = document.getElementById("resStack");
+    const resNoteEl = document.getElementById("resNote");
+    const resStatusEl = document.getElementById("resStatus");
+    const openReserve = (tier) => {
+      if (tier && VIEFORGE_CHECKOUT_URLS[tier]) {
+        window.open(VIEFORGE_CHECKOUT_URLS[tier], "_blank", "noopener,noreferrer");
+        return;
+      }
+      if (tier && resTierEl) resTierEl.value = tier;
+      if (resStatusEl) resStatusEl.textContent = "";
+      if (reserveModal) reserveModal.style.display = "flex";
+    };
+    const closeReserve = () => { if (reserveModal) reserveModal.style.display = "none"; };
+    document.querySelectorAll(".open-reserve-btn").forEach((b) => {
+      b.addEventListener("click", () => openReserve(b.getAttribute("data-tier") || "founding_solo"));
+    });
+    const closeReserveBtn = document.getElementById("closeReserveBtn");
+    if (closeReserveBtn) closeReserveBtn.addEventListener("click", closeReserve);
+    if (reserveModal) {
+      reserveModal.addEventListener("click", (e) => { if (e.target === reserveModal) closeReserve(); });
+    }
+    const buildReservationPayload = () => {
+      const tierLabel = resTierEl ? resTierEl.options[resTierEl.selectedIndex].text : "Founding Solo ($49)";
+      const stack = resStackEl ? resStackEl.value : "Claude Code + Cursor";
+      const note = (resNoteEl ? resNoteEl.value : "").trim() || "(none)";
+      const subject = `[VieForge Early Access] ${tierLabel}`;
+      const body = [
+        "Hi VieForge team,",
+        "",
+        `I would like to reserve: ${tierLabel}`,
+        `Primary AI stack: ${stack}`,
+        `Biggest bottleneck: ${note}`,
+        "",
+        "Please reply with onboarding / Founding lock-in details.",
+      ].join("\n");
+      return { subject, body };
+    };
+    const confirmReserveBtn = document.getElementById("confirmReserveBtn");
+    if (confirmReserveBtn) {
+      confirmReserveBtn.addEventListener("click", () => {
+        const chosenTier = resTierEl ? resTierEl.value : "founding_solo";
+        if (VIEFORGE_CHECKOUT_URLS[chosenTier]) {
+          window.open(VIEFORGE_CHECKOUT_URLS[chosenTier], "_blank", "noopener,noreferrer");
+          return;
+        }
+        const { subject, body } = buildReservationPayload();
+        window.location.href = `mailto:hello@vieforge.dev?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+        if (resStatusEl) resStatusEl.textContent = (I18N[lang] && I18N[lang].resOpened) || I18N.en.resOpened;
+      });
+    }
+    const copyReserveBtn = document.getElementById("copyReserveBtn");
+    if (copyReserveBtn) {
+      copyReserveBtn.addEventListener("click", async () => {
+        const { subject, body } = buildReservationPayload();
+        try {
+          await navigator.clipboard.writeText(`To: hello@vieforge.dev\nSubject: ${subject}\n\n${body}`);
+          if (resStatusEl) resStatusEl.textContent = (I18N[lang] && I18N[lang].resCopied) || I18N.en.resCopied;
+        } catch (_) {}
+      });
+    }
+
     // VietQR Modal
     const qrModal = document.getElementById("qrModal");
     const openQr = () => { qrModal.style.display = "flex"; };
@@ -2178,7 +2337,7 @@
     document.getElementById("closeQrBtn").addEventListener("click", closeQr);
     qrModal.addEventListener("click", (e) => { if (e.target === qrModal) closeQr(); });
     document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape") { closeQr(); closeDrawer(); }
+      if (e.key === "Escape") { closeQr(); closeReserve(); closeDrawer(); }
     });
     document.getElementById("copyAcctBtn").addEventListener("click", async () => {
       try {
