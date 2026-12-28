@@ -153,24 +153,48 @@ class _BufferedSocketReader:
         self._sock = sock
         self._buf = bytearray(initial)
 
-    def read_exact(self, n: int) -> bytes:
+    def _fill_to(self, n: int, *, deadline: float | None = None) -> None:
         while len(self._buf) < n:
-            chunk = self._sock.recv(max(4096, n - len(self._buf)))
+            if deadline is not None:
+                remaining = deadline - time.monotonic()
+                if remaining <= 0:
+                    raise TimeoutError("Timed out waiting for WebSocket frame.")
+                self._sock.settimeout(max(0.001, min(remaining, 0.25)))
+            try:
+                chunk = self._sock.recv(max(4096, n - len(self._buf)))
+            except TimeoutError:
+                if deadline is not None and time.monotonic() < deadline:
+                    continue
+                raise
             if not chunk:
                 raise EOFError("WebSocket connection closed while reading frame.")
             self._buf.extend(chunk)
+            if deadline is not None and len(self._buf) < n and time.monotonic() >= deadline:
+                raise TimeoutError("Timed out waiting for WebSocket frame.")
+
+    def read_exact(self, n: int, *, deadline: float | None = None) -> bytes:
+        self._fill_to(n, deadline=deadline)
         out = bytes(self._buf[:n])
         del self._buf[:n]
         return out
+
+    def slice_at(self, offset: int, n: int, *, deadline: float | None = None) -> bytes:
+        self._fill_to(offset + n, deadline=deadline)
+        return bytes(self._buf[offset : offset + n])
+
+    def consume(self, n: int) -> None:
+        del self._buf[:n]
 
 
 def read_frame(
     reader: _BufferedSocketReader,
     *,
     max_payload_bytes: int = DEFAULT_MAX_PAYLOAD_BYTES,
+    deadline: float | None = None,
 ) -> tuple[int, bytes, bool]:
-    """Read one RFC 6455 frame and return `(opcode, payload, fin)`."""
-    hdr = reader.read_exact(2)
+    """Read one RFC 6455 frame atomically without consuming bytes on timeout."""
+    hdr = reader.slice_at(0, 2, deadline=deadline)
+    offset = 2
     b1, b2 = hdr[0], hdr[1]
     fin = bool(b1 & 0x80)
     opcode = b1 & 0x0F
@@ -178,15 +202,22 @@ def read_frame(
     length = b2 & 0x7F
 
     if length == 126:
-        (length,) = struct.unpack("!H", reader.read_exact(2))
+        (length,) = struct.unpack("!H", reader.slice_at(offset, 2, deadline=deadline))
+        offset += 2
     elif length == 127:
-        (length,) = struct.unpack("!Q", reader.read_exact(8))
+        (length,) = struct.unpack("!Q", reader.slice_at(offset, 8, deadline=deadline))
+        offset += 8
 
     if length > max_payload_bytes:
         raise ValueError(f"WebSocket payload {length} exceeds max {max_payload_bytes} bytes.")
 
-    mask_key = reader.read_exact(4) if masked else b""
-    payload = reader.read_exact(length) if length > 0 else b""
+    mask_key = b""
+    if masked:
+        mask_key = reader.slice_at(offset, 4, deadline=deadline)
+        offset += 4
+    payload = reader.slice_at(offset, length, deadline=deadline) if length > 0 else b""
+    offset += length
+    reader.consume(offset)
     if masked:
         payload = _apply_mask(payload, mask_key)
     return opcode, payload, fin
@@ -256,21 +287,32 @@ class LocalWebSocketConnection:
             with contextlib.suppress(OSError):
                 self.sock.close()
 
-    def recv_message(self, timeout: Optional[float] = None) -> Optional[str]:
+    def recv_message(
+        self,
+        timeout: Optional[float] = None,
+        *,
+        deadline: Optional[float] = None,
+    ) -> Optional[str]:
         """Receive next complete UTF-8 text message; auto-replies to Ping frames.
 
-        Returns `None` on clean Close or EOF; raises `TimeoutError` on socket timeout.
+        Returns `None` on clean Close or EOF; raises `TimeoutError` on socket timeout or deadline.
         """
+        eff_deadline = deadline
         if timeout is not None:
+            t_deadline = time.monotonic() + max(0.0, timeout)
+            eff_deadline = t_deadline if eff_deadline is None else min(eff_deadline, t_deadline)
             self.sock.settimeout(timeout)
         fragments: list[bytes] = []
         in_fragment = False
 
         while True:
+            if eff_deadline is not None and time.monotonic() >= eff_deadline:
+                raise TimeoutError("Timed out waiting for WebSocket frame.")
             try:
                 opcode, payload, fin = read_frame(
                     self._reader,
                     max_payload_bytes=self.max_payload_bytes,
+                    deadline=eff_deadline,
                 )
             except TimeoutError as exc:
                 raise TimeoutError("Timed out waiting for WebSocket frame.") from exc

@@ -84,6 +84,7 @@ def main() -> None:
                     "url": server.base_url,
                     "auth_enabled": bool(token),
                     "token": token if token else "(disabled)",
+                    "pair_code": server.state.pair_code,
                     "extension_dir": str(resolve_asset("extensions/tierforge-bridge").resolve()),
                 },
                 indent=2,

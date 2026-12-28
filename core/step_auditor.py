@@ -209,10 +209,26 @@ def _check_cross_platform_portability(project_root: Path) -> list[str]:
     return issues
 
 
+_PYTEST_SUMMARY_LINE_RE = re.compile(
+    r"^\s*=*\s*(?:no tests ran|\d+\s+(?:passed|failed|errors?|skipped|xfailed|xpassed|warnings?|deselected)"
+    r"(?:,\s*\d+\s+(?:passed|failed|errors?|skipped|xfailed|xpassed|warnings?|deselected))*)"
+    r"\s+in\s+[\d.]+s(?:\s*\([^)]*\))?\s*=*\s*$",
+    re.IGNORECASE,
+)
+
+
 def _parse_pytest_counts(out: str, returncode: int) -> tuple[int, int]:
-    m_pass = re.search(r"(\d+)\s+passed", out)
-    m_fail = re.search(r"(\d+)\s+failed", out)
-    m_err = re.search(r"(\d+)\s+error", out)
+    """Parse counts exclusively from pytest's final summary line to avoid stdout false positives."""
+    summary_line = ""
+    for ln in reversed(out.splitlines()):
+        if _PYTEST_SUMMARY_LINE_RE.match(ln):
+            summary_line = ln
+            break
+    if not summary_line:
+        return 0, (1 if returncode != 0 else 0)
+    m_pass = re.search(r"(\d+)\s+passed", summary_line, re.IGNORECASE)
+    m_fail = re.search(r"(\d+)\s+failed", summary_line, re.IGNORECASE)
+    m_err = re.search(r"(\d+)\s+errors?", summary_line, re.IGNORECASE)
     passed = int(m_pass.group(1)) if m_pass else 0
     failed = int(m_fail.group(1)) if m_fail else 0
     errors = int(m_err.group(1)) if m_err else 0

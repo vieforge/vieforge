@@ -9,18 +9,20 @@ third-party SBOM toolchains.
 from __future__ import annotations
 
 import importlib.metadata as ilm
-import json
+import re
 import uuid
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Any
 
+from core.concurrency import atomic_write_json
 from core.license_audit import run_license_audit
 
 
-def _read_project_meta(project_root: Path) -> tuple[str, str]:
+def _read_project_meta(project_root: Path) -> tuple[str, str, list[str]]:
     name = project_root.name or "vieforge-project"
     version = "0.0.0"
+    runtime_deps: list[str] = []
     pyproject = project_root / "pyproject.toml"
     if pyproject.is_file():
         try:
@@ -32,26 +34,42 @@ def _read_project_meta(project_root: Path) -> tuple[str, str]:
                 name = str(proj["name"])
             if proj.get("version"):
                 version = str(proj["version"])
+            raw_deps = proj.get("dependencies")
+            if isinstance(raw_deps, list):
+                runtime_deps = [str(d).strip() for d in raw_deps if str(d).strip()]
         except Exception:
-            for ln in pyproject.read_text(encoding="utf-8", errors="ignore").splitlines():
+            text = pyproject.read_text(encoding="utf-8", errors="ignore")
+            for ln in text.splitlines():
                 stripped = ln.strip()
                 if stripped.startswith("name = "):
                     name = stripped.split("=", 1)[1].strip().strip('"').strip("'")
                 elif stripped.startswith("version = "):
                     version = stripped.split("=", 1)[1].strip().strip('"').strip("'")
-    return name, version
+            m_deps = re.search(r"(?ms)^dependencies\s*=\s*\[(.*?)\]", text)
+            if m_deps:
+                runtime_deps = [
+                    item.strip().strip('"').strip("'")
+                    for item in m_deps.group(1).split(",")
+                    if item.strip().strip('"').strip("'")
+                ]
+    return name, version, runtime_deps
 
 
 def generate_cyclonedx_sbom(
     project_root: Path,
     *,
     include_installed_packages: bool = False,
-    tool_version: str = "0.9.3",
+    tool_version: str = "0.9.4",
 ) -> dict[str, Any]:
     """Generate a minimal, spec-compliant CycloneDX 1.6 JSON SBOM with license-audit attestation."""
     root = project_root.expanduser().resolve()
-    app_name, app_version = _read_project_meta(root)
+    app_name, app_version, runtime_deps = _read_project_meta(root)
     audit = run_license_audit(project_root=root, check_installed_pkgs=include_installed_packages)
+    if runtime_deps:
+        preview = ", ".join(runtime_deps[:5]) + ("..." if len(runtime_deps) > 5 else "")
+        dep_summary = f"{len(runtime_deps)} declared ({preview})"
+    else:
+        dep_summary = "0 (100% Python stdlib)"
 
     components: list[dict[str, Any]] = []
     depends_on: list[str] = []
@@ -109,7 +127,7 @@ def generate_cyclonedx_sbom(
                 {"name": "vieforge:license_audit_passed", "value": str(audit.passed).lower()},
                 {"name": "vieforge:scanned_files", "value": str(audit.scanned_files)},
                 {"name": "vieforge:license_findings_count", "value": str(len(audit.findings))},
-                {"name": "vieforge:core_runtime_dependencies", "value": "0 (100% Python stdlib)"},
+                {"name": "vieforge:core_runtime_dependencies", "value": dep_summary},
             ],
         },
         "components": components,
@@ -122,7 +140,7 @@ def write_cyclonedx_sbom(
     output_path: Path,
     *,
     include_installed_packages: bool = False,
-    tool_version: str = "0.9.3",
+    tool_version: str = "0.9.4",
 ) -> dict[str, Any]:
     """Generate and atomically write a CycloneDX 1.6 SBOM JSON file."""
     sbom = generate_cyclonedx_sbom(
@@ -130,8 +148,5 @@ def write_cyclonedx_sbom(
         include_installed_packages=include_installed_packages,
         tool_version=tool_version,
     )
-    output_path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = output_path.with_suffix(".tmp")
-    tmp.write_text(json.dumps(sbom, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-    tmp.replace(output_path)
+    atomic_write_json(output_path, sbom)
     return sbom

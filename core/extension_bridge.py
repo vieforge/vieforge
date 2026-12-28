@@ -13,8 +13,11 @@ Allows TierForge Harness to talk directly to the user's browser
 from __future__ import annotations
 
 import contextlib
+import html
 import json
+import math
 import os
+import re
 import secrets
 import threading
 import time
@@ -26,6 +29,7 @@ from pathlib import Path
 from typing import Any, Optional
 from urllib.parse import parse_qs, urlparse
 
+from core.concurrency import atomic_write_json
 from core.paths import urlopen_loopback_safe
 from core.ws_local import (
     LocalWebSocketConnection,
@@ -37,10 +41,15 @@ DEFAULT_BRIDGE_HOST = "127.0.0.1"
 DEFAULT_BRIDGE_PORT = 19876
 DEFAULT_BROWSER_TTL_SEC = 90.0
 DEFAULT_WS_PING_INTERVAL_SEC = 20.0
+DEFAULT_WS_AUTH_TIMEOUT_SEC = 5.0
+DEFAULT_BODY_READ_DEADLINE_SEC = 5.0
+DEFAULT_OVERSIZED_DRAIN_DEADLINE_SEC = 0.5
 DEFAULT_MAX_PAIRED_ORIGINS = 4
 MAX_BODY_BYTES = 1_048_576
 DEFAULT_MAX_JOBS = 500
+VALID_EXTENSION_SCHEMES = frozenset({"chrome-extension", "moz-extension", "extension"})
 VALID_EXTENSION_PREFIXES = ("chrome-extension://", "moz-extension://", "extension://")
+_EXTENSION_ID_RE = re.compile(r"^[A-Za-z0-9-]+$")
 LOCALHOST_LOOPBACK_HOSTS = frozenset({"127.0.0.1", "localhost", "::1"})
 
 SETUP_WIZARD_HTML = """<!doctype html>
@@ -93,8 +102,13 @@ SETUP_WIZARD_HTML = """<!doctype html>
       <h2 id="tOpt2">Option 2: Use Your Current Browser <span class="tag">Chrome / Edge / Brave / Firefox</span></h2>
       <ol id="tOpt2List">
         <li>Load the <b>TierForge AI Bridge</b> extension from <code>extensions/tierforge-bridge</code>.</li>
-        <li>Wait 2 seconds — the extension connects over local WebSocket (<code>127.0.0.1</code>) and turns green.</li>
+        <li>Paste the one-time Pairing Code below into the extension popup (<i>Advanced Settings → Pairing Code</i>) and click <b>Reconnect</b>.</li>
       </ol>
+      <div style="display:flex;align-items:center;gap:8px;margin-top:10px;background:#0f172a;padding:10px 12px;border-radius:8px;border:1px solid #334155;">
+        <span id="tPairLabel" style="font-size:12px;color:#94a3b8;">Pairing Code:</span>
+        <code id="pairCodeBox" style="font-size:14px;color:#86efac;user-select:all;">__TIERFORGE_PAIR_CODE__</code>
+        <button id="copyPairBtn" class="lang-btn" type="button" style="margin-left:auto;">Copy</button>
+      </div>
     </div>
 
     <div id="tLegal" class="legal">
@@ -110,7 +124,8 @@ SETUP_WIZARD_HTML = """<!doctype html>
         opt1Desc: 'Launches an isolated Chrome / Edge / Coc Coc window completely separate from your personal browser. Sign in once with a dedicated working account.',
         launchBtn: 'Open AI Window (1-Click)',
         opt2: 'Option 2: Use Your Current Browser <span class="tag">Chrome / Edge / Brave / Firefox</span>',
-        opt2List: '<li>Load the <b>TierForge AI Bridge</b> extension from <code>extensions/tierforge-bridge</code>.</li><li>Wait 2 seconds — the extension connects over local WebSocket and turns green.</li>',
+        opt2List: '<li>Load the <b>TierForge AI Bridge</b> extension from <code>extensions/tierforge-bridge</code>.</li><li>Paste the one-time Pairing Code below into the extension popup (<i>Advanced Settings → Pairing Code</i>) and click <b>Reconnect</b>.</li>',
+        pairLabel: 'Pairing Code:',
         legal: '<b>Transparency &amp; Security (BYOA — 100% Localhost):</b> TierForge runs strictly on <code>127.0.0.1</code>, collects zero telemetry, and recommends an isolated browser profile with a dedicated working account.',
         connected: 'CONNECTED via Extension: ',
         ready: 'Local Bridge is ready — pick Option 1 or Option 2 below.'
@@ -122,7 +137,8 @@ SETUP_WIZARD_HTML = """<!doctype html>
         opt1Desc: 'Tự mở cửa sổ Chrome / Cốc Cốc / Edge tách biệt hoàn toàn khỏi trình duyệt cá nhân (không đụng Gmail hay ngân hàng). Đăng nhập 1 lần bằng tài khoản làm việc tách biệt.',
         launchBtn: 'Mở cửa sổ AI ngay (1-Click)',
         opt2: 'Cách 2: Dùng trực tiếp trình duyệt hiện tại <span class="tag">Chrome / Cốc Cốc / Edge / Firefox</span>',
-        opt2List: '<li>Tải tiện ích <b>TierForge AI Bridge</b> từ thư mục <code>extensions/tierforge-bridge</code>.</li><li>Đợi 2 giây — tiện ích tự nối WebSocket cục bộ và chuyển đèn xanh.</li>',
+        opt2List: '<li>Tải tiện ích <b>TierForge AI Bridge</b> từ thư mục <code>extensions/tierforge-bridge</code>.</li><li>Dán Mã ghép nối bên dưới vào popup tiện ích (<i>Advanced Settings → Pairing Code</i>) rồi bấm <b>Reconnect</b>.</li>',
+        pairLabel: 'Mã ghép nối:',
         legal: '<b>Cam kết Minh bạch &amp; Bảo mật (BYOA — 100% Localhost):</b> Chạy hoàn toàn trên <code>127.0.0.1</code>, không thu thập dữ liệu, khuyên dùng hồ sơ cô lập với tài khoản làm việc riêng.',
         connected: 'ĐÃ KẾT NỐI qua Extension: ',
         ready: 'Local Bridge sẵn sàng — hãy chọn Cách 1 hoặc Cách 2 bên dưới.'
@@ -139,6 +155,7 @@ SETUP_WIZARD_HTML = """<!doctype html>
       document.getElementById('launchBtn').textContent = t.launchBtn;
       document.getElementById('tOpt2').innerHTML = t.opt2;
       document.getElementById('tOpt2List').innerHTML = t.opt2List;
+      document.getElementById('tPairLabel').textContent = t.pairLabel;
       document.getElementById('tLegal').innerHTML = t.legal;
     }
     document.getElementById('langToggle').addEventListener('click', () => { lang = lang === 'en' ? 'vi' : 'en'; applyLang(); pollHealth(); });
@@ -172,6 +189,10 @@ SETUP_WIZARD_HTML = """<!doctype html>
         const d = await r.json();
         out.textContent = d.ok ? ('Opened ' + d.browser + ' at ' + d.cdp_url) : ('Error: ' + (d.error || 'unknown'));
       } catch (e) { out.textContent = 'Error: ' + e; } finally { btn.disabled = false; }
+    });
+    document.getElementById('copyPairBtn').addEventListener('click', async () => {
+      const code = document.getElementById('pairCodeBox').textContent || '';
+      try { await navigator.clipboard.writeText(code); document.getElementById('copyPairBtn').textContent = 'Copied!'; } catch (_e) {}
     });
     applyLang();
     pollHealth();
@@ -285,15 +306,35 @@ def load_or_create_bridge_token() -> str:
             return tok
     p.parent.mkdir(parents=True, exist_ok=True)
     tok = "tf_" + secrets.token_hex(12)
-    p.write_text(tok, encoding="utf-8")
+    flags = os.O_WRONLY | os.O_CREAT | os.O_TRUNC
+    fd = os.open(p, flags, 0o600)
+    with os.fdopen(fd, "w", encoding="utf-8") as fh:
+        fh.write(tok)
+    if os.name != "nt":
+        with contextlib.suppress(OSError):
+            os.chmod(p, 0o600)
     return tok
 
 
 def _is_valid_extension_origin(origin: str) -> bool:
     clean = (origin or "").strip()
-    if not clean or any(ch.isspace() for ch in clean):
+    if not clean or any(ch.isspace() for ch in clean) or "\\" in clean or "@" in clean:
         return False
-    return clean.startswith(VALID_EXTENSION_PREFIXES)
+    try:
+        parsed = urlparse(clean)
+        port = parsed.port
+    except ValueError:
+        return False
+    if parsed.scheme.lower() not in VALID_EXTENSION_SCHEMES:
+        return False
+    if parsed.username is not None or parsed.password is not None or port is not None:
+        return False
+    ext_id = parsed.netloc
+    if not ext_id or _EXTENSION_ID_RE.fullmatch(ext_id) is None:
+        return False
+    if parsed.path or parsed.params or parsed.query or parsed.fragment:
+        return False
+    return f"{parsed.scheme}://{ext_id}" == clean
 
 
 def _is_allowed_localhost_http_origin(origin: str) -> bool:
@@ -338,6 +379,9 @@ class ExtensionBridgeState:
         max_paired_origins: int = DEFAULT_MAX_PAIRED_ORIGINS,
         paired_origins_path: Path | str | None = None,
         ws_ping_interval_sec: float = DEFAULT_WS_PING_INTERVAL_SEC,
+        ws_auth_timeout_sec: float = DEFAULT_WS_AUTH_TIMEOUT_SEC,
+        body_read_deadline_sec: float = DEFAULT_BODY_READ_DEADLINE_SEC,
+        pair_code: Optional[str] = None,
     ) -> None:
         self.token = token
         self.browser_ttl_sec = float(browser_ttl_sec)
@@ -345,6 +389,13 @@ class ExtensionBridgeState:
         self.max_jobs = max(1, int(max_jobs))
         self.max_paired_origins = max(1, int(max_paired_origins))
         self.ws_ping_interval_sec = max(0.05, float(ws_ping_interval_sec))
+        self.ws_auth_timeout_sec = max(0.1, float(ws_auth_timeout_sec))
+        self.body_read_deadline_sec = max(0.1, float(body_read_deadline_sec))
+        if pair_code is None:
+            env_code = os.getenv("TIERFORGE_BRIDGE_PAIR_CODE", "").strip()
+            self.pair_code = env_code if env_code else secrets.token_urlsafe(12)
+        else:
+            self.pair_code = pair_code.strip()
         self.setup_nonce: str = secrets.token_urlsafe(16)
         self.offload_log_path: Path | None = (
             Path(offload_log_path).expanduser()
@@ -393,13 +444,17 @@ class ExtensionBridgeState:
         if self.paired_origins_path is None:
             return
         try:
-            self.paired_origins_path.parent.mkdir(parents=True, exist_ok=True)
-            tmp = self.paired_origins_path.with_suffix(".tmp")
             payload = {"origins": list(self.paired_origins), "max_origins": self.max_paired_origins}
-            tmp.write_text(json.dumps(payload, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
-            tmp.replace(self.paired_origins_path)
+            atomic_write_json(self.paired_origins_path, payload)
         except OSError:
             pass
+
+    def is_origin_paired(self, origin: str) -> bool:
+        clean = (origin or "").strip().lower()
+        if not clean:
+            return False
+        with self._lock:
+            return any(item.lower() == clean for item in self.paired_origins)
 
     def _prune_jobs_locked(self) -> None:
         """Keep `_jobs` strictly bounded to `self.max_jobs` (evicting oldest completed jobs first)."""
@@ -427,7 +482,7 @@ class ExtensionBridgeState:
         if not _is_valid_extension_origin(clean):
             return False, "extension_origin_required"
         with self._lock:
-            if clean in self.paired_origins:
+            if any(item.lower() == clean.lower() for item in self.paired_origins):
                 return True, clean
             if len(self.paired_origins) < self.max_paired_origins:
                 self.paired_origins.append(clean)
@@ -619,7 +674,7 @@ class ExtensionBridgeState:
         recorded: tuple[str, str, str, str] | None = None
         with self._lock:
             job = self._jobs.get(job_id)
-            if not job:
+            if not job or job.status in ("done", "error"):
                 return False
             job.status = "done" if ok else "error"
             job.response_text = response_text
@@ -700,7 +755,13 @@ def _make_handler(state: ExtensionBridgeState):
         def log_message(self, format: str, *args: Any) -> None:  # noqa: A002
             return  # Quiet local daemon
 
-        def _send_json(self, status: int, payload: dict[str, Any]) -> None:
+        def _send_json(
+            self,
+            status: int,
+            payload: dict[str, Any],
+            *,
+            allow_unpaired_origin: bool = False,
+        ) -> None:
             raw = json.dumps(payload, ensure_ascii=False).encode("utf-8")
             with contextlib.suppress(BrokenPipeError, ConnectionResetError, ConnectionAbortedError, TimeoutError, OSError):
                 self.send_response(status)
@@ -709,20 +770,25 @@ def _make_handler(state: ExtensionBridgeState):
                 self.send_header("X-Content-Type-Options", "nosniff")
                 self.send_header("Referrer-Policy", "no-referrer")
                 origin = self.headers.get("Origin", "")
-                if _is_valid_extension_origin(origin):
+                if _is_valid_extension_origin(origin) and (
+                    allow_unpaired_origin or state.is_origin_paired(origin)
+                ):
                     self.send_header("Access-Control-Allow-Origin", origin)
-                    self.send_header("Access-Control-Allow-Headers", "Content-Type, X-TierForge-Token")
+                    self.send_header("Access-Control-Allow-Headers", "Content-Type, X-TierForge-Token, X-TierForge-Pair-Code")
                     self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+                    self.send_header("Vary", "Origin")
                 self.end_headers()
                 self.wfile.write(raw)
 
         def _check_loopback_host(self) -> bool:
             host_headers = self.headers.get_all("Host") or []
             if len(host_headers) >= 2:
+                self.close_connection = True
                 self._send_json(400, {"ok": False, "error": "duplicate_host_header"})
                 return False
             if len(host_headers) == 1 and is_allowed_localhost_host_header(host_headers[0]):
                 return True
+            self.close_connection = True
             self._send_json(403, {"ok": False, "error": "forbidden_host_header"})
             return False
 
@@ -732,21 +798,21 @@ def _make_handler(state: ExtensionBridgeState):
             got = (supplied if supplied is not None else self.headers.get("X-TierForge-Token", "")).strip()
             return secrets.compare_digest(got, state.token)
 
-        def _drain_body(self) -> tuple[bytes, bool]:
+        def _drain_body(self) -> tuple[bytes, bool, bool]:
             try:
                 length = int(self.headers.get("Content-Length", "0") or "0")
             except ValueError:
-                return b"", False
+                return b"", False, False
             if length <= 0:
-                return b"", False
+                return b"", False, False
+            prev_timeout = self.connection.gettimeout()
+            read_once = getattr(self.rfile, "read1", self.rfile.read)
             if length > MAX_BODY_BYTES:
                 # Anti-Slowloris & Slow-Trickle defense: bound total wall-clock time (0.5s) AND
                 # use single-recv `read1()` so trickling 1 byte every 0.12s cannot keep the
                 # worker thread alive past the hard deadline.
                 self.close_connection = True
-                prev_timeout = self.connection.gettimeout()
-                deadline = time.monotonic() + 0.5
-                read_once = getattr(self.rfile, "read1", self.rfile.read)
+                deadline = time.monotonic() + DEFAULT_OVERSIZED_DRAIN_DEADLINE_SEC
                 try:
                     remaining = min(length, MAX_BODY_BYTES + 65_536)
                     while remaining > 0:
@@ -764,12 +830,34 @@ def _make_handler(state: ExtensionBridgeState):
                 finally:
                     with contextlib.suppress(OSError):
                         self.connection.settimeout(prev_timeout)
-                return b"", True
+                return b"", True, False
+            # Bounded wall-clock deadline + single-recv `read1()` for normal bodies too (anti-trickle).
+            deadline = time.monotonic() + state.body_read_deadline_sec
+            buf = bytearray()
+            remaining = length
+            timed_out = False
             try:
-                return self.rfile.read(length), False
+                while remaining > 0:
+                    time_left = deadline - time.monotonic()
+                    if time_left <= 0:
+                        timed_out = True
+                        self.close_connection = True
+                        break
+                    with contextlib.suppress(OSError):
+                        self.connection.settimeout(min(0.25, max(0.01, time_left)))
+                    chunk = read_once(min(remaining, 65_536))
+                    if not chunk:
+                        self.close_connection = True
+                        break
+                    buf.extend(chunk)
+                    remaining -= len(chunk)
             except (TimeoutError, OSError):
+                timed_out = remaining > 0
                 self.close_connection = True
-                return b"", False
+            finally:
+                with contextlib.suppress(OSError):
+                    self.connection.settimeout(prev_timeout)
+            return bytes(buf), False, timed_out
 
         def _parse_json_bytes(self, raw: bytes) -> dict[str, Any]:
             if not raw:
@@ -778,7 +866,7 @@ def _make_handler(state: ExtensionBridgeState):
             return data if isinstance(data, dict) else {}
 
         def _read_json(self) -> dict[str, Any]:
-            raw, _ = self._drain_body()
+            raw, _, _ = self._drain_body()
             return self._parse_json_bytes(raw)
 
         def _send_html(self, status: int, html: str) -> None:
@@ -822,13 +910,32 @@ def _make_handler(state: ExtensionBridgeState):
             last_ping = time.monotonic()
             last_pong_seen = conn.pong_count
             poll_step = min(0.25, state.ws_ping_interval_sec)
+            auth_deadline = None if authed else (time.monotonic() + state.ws_auth_timeout_sec)
 
             try:
                 while not state.shutting_down and not conn.closed:
+                    recv_timeout = poll_step
+                    if not authed and auth_deadline is not None:
+                        auth_left = auth_deadline - time.monotonic()
+                        if auth_left <= 0:
+                            conn.send_json({"type": "error", "error": "auth_timeout"})
+                            conn.close(code=4401, reason="auth_timeout")
+                            break
+                        recv_timeout = min(poll_step, max(0.05, auth_left))
                     try:
-                        raw_msg = conn.recv_message(timeout=poll_step)
+                        raw_msg = conn.recv_message(
+                            timeout=recv_timeout,
+                            deadline=None if authed else auth_deadline,
+                        )
                     except TimeoutError:
                         now_m = time.monotonic()
+                        if not authed:
+                            if auth_deadline is not None and now_m >= auth_deadline:
+                                with contextlib.suppress(OSError, TimeoutError):
+                                    conn.send_json({"type": "error", "error": "auth_timeout"})
+                                conn.close(code=4401, reason="auth_timeout")
+                                break
+                            continue
                         if conn.pong_count != last_pong_seen:
                             last_pong_seen = conn.pong_count
                             state.touch_browser(client_id)
@@ -838,7 +945,7 @@ def _make_handler(state: ExtensionBridgeState):
                                 last_ping = now_m
                             except (OSError, ConnectionError):
                                 break
-                        if authed and client_id:
+                        if client_id:
                             pending = state.claim_job_for_client(client_id)
                             if pending is not None:
                                 conn.send_json({"type": "job", "job": pending})
@@ -861,11 +968,12 @@ def _make_handler(state: ExtensionBridgeState):
                     mtype = str(msg.get("type") or "").lower().strip()
                     if not authed:
                         msg_tok = str(msg.get("token") or "").strip()
-                        if not self._check_auth(msg_tok):
+                        if mtype != "hello" or not self._check_auth(msg_tok):
                             conn.send_json({"type": "error", "error": "unauthorized"})
                             conn.close(code=4401, reason="unauthorized")
                             break
                         authed = True
+                        auth_deadline = None
 
                     if mtype in ("hello", "heartbeat"):
                         client_id = str(msg.get("client_id") or client_id or f"ws_{secrets.token_hex(4)}")
@@ -901,7 +1009,8 @@ def _make_handler(state: ExtensionBridgeState):
         def do_OPTIONS(self) -> None:  # noqa: N802
             if not self._check_loopback_host():
                 return
-            self._send_json(200, {"ok": True})
+            route = self.path.split("?")[0]
+            self._send_json(200, {"ok": True}, allow_unpaired_origin=(route == "/extension/pair"))
 
         def do_GET(self) -> None:  # noqa: N802
             if not self._check_loopback_host():
@@ -911,7 +1020,10 @@ def _make_handler(state: ExtensionBridgeState):
                 self._handle_websocket()
                 return
             if route in ("/", "/setup"):
-                rendered = SETUP_WIZARD_HTML.replace("__TIERFORGE_SETUP_NONCE__", state.setup_nonce)
+                rendered = (
+                    SETUP_WIZARD_HTML.replace("__TIERFORGE_SETUP_NONCE__", state.setup_nonce)
+                    .replace("__TIERFORGE_PAIR_CODE__", html.escape(state.pair_code, quote=True))
+                )
                 self._send_html(200, rendered)
                 return
             if route == "/health":
@@ -920,16 +1032,22 @@ def _make_handler(state: ExtensionBridgeState):
             self._send_json(404, {"ok": False, "error": "not_found"})
 
         def do_POST(self) -> None:  # noqa: N802
+            if not self._check_loopback_host():
+                return
             route = self.path.split("?")[0]
-            # Always drain POST body before any early return so TCP never resets on Windows/POSIX
-            raw_body, too_large = self._drain_body()
+            # Drain POST body within bounded wall-clock deadlines for valid loopback hosts
+            raw_body, too_large, body_timed_out = self._drain_body()
             if too_large:
                 self._send_json(
                     413,
                     {"ok": False, "error": "payload_too_large", "max_bytes": MAX_BODY_BYTES},
                 )
                 return
-            if not self._check_loopback_host():
+            if body_timed_out:
+                self._send_json(
+                    408,
+                    {"ok": False, "error": "request_body_timeout"},
+                )
                 return
 
             # 1-Click Layer-2 browser launch: requires valid X-TierForge-Token OR same-origin /setup CSRF nonce
@@ -969,6 +1087,15 @@ def _make_handler(state: ExtensionBridgeState):
                 if not _is_valid_extension_origin(origin):
                     self._send_json(403, {"ok": False, "error": "extension_origin_required"})
                     return
+                if state.pair_code:
+                    supplied_code = self.headers.get("X-TierForge-Pair-Code", "").strip()
+                    if not supplied_code:
+                        with contextlib.suppress(Exception):
+                            pair_body = self._parse_json_bytes(raw_body)
+                            supplied_code = str(pair_body.get("pair_code") or "").strip()
+                    if not supplied_code or not secrets.compare_digest(supplied_code, state.pair_code):
+                        self._send_json(403, {"ok": False, "error": "invalid_pair_code"})
+                        return
                 ok_pair, info = state.try_pair_origin(origin)
                 if not ok_pair:
                     self._send_json(403, {"ok": False, "error": info})
@@ -982,6 +1109,7 @@ def _make_handler(state: ExtensionBridgeState):
                         "pinned_origin": info,
                         "paired_origins": list(state.paired_origins),
                     },
+                    allow_unpaired_origin=True,
                 )
                 return
 
@@ -1023,7 +1151,22 @@ def _make_handler(state: ExtensionBridgeState):
             if route == "/dispatch":
                 service = str(body.get("service") or "gemini")
                 prompt = str(body.get("prompt") or "").strip()
-                timeout_sec = float(body.get("timeout_sec") or 180.0)
+                raw_timeout = body.get("timeout_sec", 180.0)
+                if raw_timeout is None:
+                    timeout_sec = 180.0
+                elif isinstance(raw_timeout, bool):
+                    self._send_json(400, {"ok": False, "error": "invalid_timeout_sec"})
+                    return
+                else:
+                    try:
+                        timeout_sec = float(raw_timeout)
+                    except (TypeError, ValueError):
+                        self._send_json(400, {"ok": False, "error": "invalid_timeout_sec"})
+                        return
+                    if not math.isfinite(timeout_sec):
+                        self._send_json(400, {"ok": False, "error": "invalid_timeout_sec"})
+                        return
+                timeout_sec = min(600.0, max(1.0, timeout_sec))
                 if not prompt:
                     self._send_json(400, {"ok": False, "error": "empty_prompt"})
                     return
@@ -1066,6 +1209,7 @@ class ExtensionBridgeServer:
         max_paired_origins: int = DEFAULT_MAX_PAIRED_ORIGINS,
         paired_origins_path: Path | str | None = None,
         ws_ping_interval_sec: float = DEFAULT_WS_PING_INTERVAL_SEC,
+        pair_code: Optional[str] = None,
     ) -> None:
         if host not in ("127.0.0.1", "localhost"):
             raise ValueError("ExtensionBridgeServer must bind strictly to localhost (127.0.0.1).")
@@ -1081,6 +1225,7 @@ class ExtensionBridgeServer:
             max_paired_origins=max_paired_origins,
             paired_origins_path=resolved_origins_path,
             ws_ping_interval_sec=ws_ping_interval_sec,
+            pair_code=pair_code,
         )
         self._httpd = _DaemonThreadingHTTPServer((self.host, port), _make_handler(self.state))
         self.port: int = int(self._httpd.server_address[1])

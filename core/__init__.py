@@ -9,7 +9,7 @@ from __future__ import annotations
 import importlib
 from typing import Any
 
-__version__ = "0.9.3"
+__version__ = "0.9.4"
 
 _EXPORTS: dict[str, tuple[str, str]] = {
     "StreamChunk": ("core.llm_router", "StreamChunk"),

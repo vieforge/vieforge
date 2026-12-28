@@ -94,30 +94,54 @@ _SECRET_PATTERNS: tuple[tuple[re.Pattern[str], str], ...] = (
     (re.compile(r"\b(?:sk-(?:proj-|ant-)?[A-Za-z0-9_-]{16,})\b"), "[REDACTED_API_KEY]"),
     (re.compile(r"\b(?:sk|rk)_(?:live|test)_[A-Za-z0-9]{16,}\b"), "[REDACTED_STRIPE_KEY]"),
     (re.compile(r"\bpypi-[A-Za-z0-9_-]{16,}\b"), "[REDACTED_PYPI_TOKEN]"),
+    (re.compile(r"\bhf_[A-Za-z0-9]{20,}\b"), "[REDACTED_HF_TOKEN]"),
+    (re.compile(r"\bglpat-[A-Za-z0-9_-]{20,}\b"), "[REDACTED_GITLAB_TOKEN]"),
     (re.compile(r"\b(?:(?:ghp|gho|ghu|ghs|ghr)_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,})\b"), "[REDACTED_GH_TOKEN]"),
     (re.compile(r"\bAIza[0-9A-Za-z\-_]{25,}\b"), "[REDACTED_GOOGLE_KEY]"),
-    (re.compile(r"\bAKIA[0-9A-Z]{16}\b"), "[REDACTED_AWS_KEY]"),
+    (re.compile(r"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b"), "[REDACTED_AWS_KEY]"),
     (re.compile(r"\bxox[baprs]-[0-9A-Za-z-]{10,}\b"), "[REDACTED_SLACK_TOKEN]"),
     (re.compile(r"(?i)(Bearer\s+)[A-Za-z0-9\-._~+/=]{16,}"), r"\1[REDACTED]"),
+    (re.compile(r"(?i)(Authorization\s*:\s*Basic\s+)[A-Za-z0-9\-._~+/=]{8,}"), r"\1[REDACTED]"),
     (
         re.compile(
-            r"(?i)\b((?:https?|postgres(?:ql)?|mysql|rediss?|mongodb(?:\+srv)?|amqps?)://[^/\s:@]*:)([^/\s@]+)(@)"
+            r"(?i)\b((?:https?|s?ftp|ssh|mssql|postgres(?:ql)?|mysql|rediss?|mongodb(?:\+srv)?|amqps?)://[^/\s:@]*:)([^/\s]+)(@)"
         ),
         r"\1[REDACTED]\3",
     ),
     (
         re.compile(
-            r"""(?i)(['"](?:[A-Z0-9_-]{0,40}(?:api[_-]?key|secret(?:[_-]?key)?|private[_-]?key|password|passwd)|(?:[A-Z0-9_-]{1,40}[_-])?token)['"]\s*:\s*)(['"])"""
-            r"""(?!\[REDACTED|your_|example|placeholder|ollama\b)([^'"\r\n]{8,})(\2)"""
+            r"""(?i)("(?:[A-Z0-9_-]{0,40}(?:api[_-]?key|secret(?:[_-]?key|[_-]?access[_-]?key)?|private[_-]?key|password|passwd)|(?:[A-Z0-9_-]{1,40}[_-])?(?:pass|token))"\s*:\s*)" """.rstrip()
+            + r"""(?!\[REDACTED|your_|example|placeholder|ollama\b|none"|null"|true"|false")((?:\\.|[^"\\\r\n]){6,})" """.rstrip()
         ),
-        r"\1\2[REDACTED]\4",
+        r'\1"[REDACTED]"',
     ),
     (
         re.compile(
-            r"(?i)(\b(?:[A-Z0-9_]{0,40}(?:API_KEY|SECRET(?:_KEY)?|PASSWORD|PASSWD)|(?:[A-Z0-9_]{1,40}_)?TOKEN)\b\s*[:=]\s*['\"]?)"
-            r"(?!\[REDACTED|your_|example|placeholder|ollama\b)[A-Za-z0-9\-._~+/=]{12,}(['\"]?)"
+            r"""(?i)('(?:[A-Z0-9_-]{0,40}(?:api[_-]?key|secret(?:[_-]?key|[_-]?access[_-]?key)?|private[_-]?key|password|passwd)|(?:[A-Z0-9_-]{1,40}[_-])?(?:pass|token))'\s*:\s*)'"""
+            r"""(?!\[REDACTED|your_|example|placeholder|ollama\b|none'|null'|true'|false')((?:\\.|[^'\\\r\n]){6,})'"""
         ),
-        r"\1[REDACTED]\2",
+        r"\1'[REDACTED]'",
+    ),
+    (
+        re.compile(
+            r"""(?i)(\b(?:[A-Z0-9_-]{0,40}(?:API[-_]?KEY|SECRET(?:[-_]?KEY|[-_]?ACCESS[-_]?KEY)?|PRIVATE[-_]?KEY|PASSWORD|PASSWD)|(?:[A-Z0-9_-]{1,40}[-_])?(?:PASS|TOKEN))\b\s*[:=]\s*)" """.rstrip()
+            + r"""(?!\[REDACTED|your_|example|placeholder|ollama\b)((?:\\.|[^"\\\r\n]){6,})" """.rstrip()
+        ),
+        r'\1"[REDACTED]"',
+    ),
+    (
+        re.compile(
+            r"""(?i)(\b(?:[A-Z0-9_-]{0,40}(?:API[-_]?KEY|SECRET(?:[-_]?KEY|[-_]?ACCESS[-_]?KEY)?|PRIVATE[-_]?KEY|PASSWORD|PASSWD)|(?:[A-Z0-9_-]{1,40}[-_])?(?:PASS|TOKEN))\b\s*[:=]\s*)'"""
+            r"""(?!\[REDACTED|your_|example|placeholder|ollama\b)((?:\\.|[^'\\\r\n]){6,})'"""
+        ),
+        r"\1'[REDACTED]'",
+    ),
+    (
+        re.compile(
+            r"(?i)(\b(?:[A-Z0-9_-]{0,40}(?:API[-_]?KEY|SECRET(?:[-_]?KEY|[-_]?ACCESS[-_]?KEY)?|PRIVATE[-_]?KEY|PASSWORD|PASSWD)|(?:[A-Z0-9_-]{1,40}[-_])?(?:PASS|TOKEN))\b\s*[:=]\s*)"
+            r"(?!\[REDACTED|your_|example|placeholder|ollama\b|none\b|null\b|true\b|false\b)[^\s\"',;}\])]{6,}"
+        ),
+        r"\1[REDACTED]",
     ),
 )
 

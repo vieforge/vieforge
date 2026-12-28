@@ -63,17 +63,108 @@ DANGEROUS_COMMAND_TOKENS = (
     "dd if=",
 )
 
+_PIPE_EXEC_INTERPRETERS = frozenset(
+    {
+        "sh",
+        "bash",
+        "zsh",
+        "dash",
+        "ksh",
+        "ash",
+        "fish",
+        "cmd",
+        "powershell",
+        "pwsh",
+        "python",
+        "perl",
+        "ruby",
+        "node",
+        "nodejs",
+        "cscript",
+        "wscript",
+        "mshta",
+    }
+)
+_PYTHON_BIN_RE = re.compile(r"^python\d+(?:\.\d+)?$", re.IGNORECASE)
+_SUDO_VALUE_FLAGS = frozenset(
+    {
+        "-u",
+        "-g",
+        "-c",
+        "-p",
+        "-h",
+        "-r",
+        "-t",
+        "-U",
+        "--user",
+        "--group",
+        "--login-class",
+        "--prompt",
+        "--host",
+        "--role",
+        "--type",
+        "--other-user",
+        "--chroot",
+        "--chdir",
+    }
+)
+_XARGS_VALUE_FLAGS = frozenset(
+    {
+        "-n",
+        "-l",
+        "-L",
+        "-P",
+        "-s",
+        "-I",
+        "-d",
+        "-E",
+        "-e",
+        "-a",
+        "--max-args",
+        "--max-lines",
+        "--max-procs",
+        "--max-chars",
+        "--replace",
+        "--delimiter",
+        "--eof",
+        "--arg-file",
+    }
+)
+_ENV_VALUE_FLAGS = frozenset({"-u", "-C", "--chdir"})
+_CMD_CHAIN_SPLIT_RE = re.compile(r"(?:;|&&|\|\||\n)")
+_SINGLE_PIPE_SPLIT_RE = re.compile(r"(?<!\|)\|(?!\|)")
+
 DANGEROUS_COMMAND_REGEXES = (
     re.compile(
-        r"\b(?:curl|wget)\b[^|\n]*\|\s*(?:(?:/[^\s|]+/)?(?:sudo|env)\s+(?:-[a-z0-9]+\s+)*)?(?:/[^\s|]+/)?(?:sh|bash|zsh|dash|ksh|pwsh|powershell|python(?:\d+(?:\.\d+)?)?|perl|ruby|node)\b",
+        r"\b(?:curl|wget)\b[^\n;]*\|\s*(?:[^\n;|]*\|\s*)*(?:(?:/[^\s|]+/)?(?:sudo|env)\s+(?:-[a-z0-9]+\s+(?:[^\s|]+\s+)?)*)?['\"]?(?:[a-z]:[/\\][^\s'\"]*|/[^\s|'\"]+/)?(?:sh|bash|zsh|dash|ksh|cmd|pwsh|powershell|python(?:\d+(?:\.\d+)?)?|perl|ruby|node)(?:\.exe)?\b",
         re.IGNORECASE,
     ),
     re.compile(
-        r"\b(?:powershell|pwsh)\b[^\n]*(?:-(?:e|ec|en|enc|encodedcommand)\b|invoke-expression|\biex\b)",
+        r"\b(?:powershell|pwsh)(?:\.exe)?\b[^\n]*(?:(?:^|\s)[-/](?:e|ec|en|enc|encodedcommand)\b|invoke-expression|\biex\b)",
         re.IGNORECASE,
     ),
     re.compile(
-        r"\brm\b(?=[^\n]*(?:-[a-z]*r[a-z]*\b|--recursive\b))(?=[^\n]*(?:-[a-z]*f[a-z]*\b|--force\b))[^\n]*(?:\s+/(?:\s|$|\*)|\s+--no-preserve-root\b)",
+        r"\b(?:sh|bash|zsh|dash|ksh|source|python(?:\d+(?:\.\d+)?)?|perl|ruby|node)\b[^\n]*<\(\s*(?:curl|wget)\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"(?:^|\s)\.\s+<\(\s*(?:curl|wget)\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\b(?:sh|bash|zsh|dash|ksh|powershell|pwsh|cmd)(?:\.exe)?\b[^\n]*(?:(?:-c|/c|-command)\s*)['\"]?(?:\$\(|`)\s*(?:curl|wget)\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\b(?:curl|wget)\b[^\n]*\|\s*tee\b[^\n]*(?:;|&&|\|\|)\s*(?:(?:sudo|env|command|busybox|xargs)\s+)*['\"]?(?:[a-z]:[/\\][^\s'\"]*|/[^\s|'\"]+/)?(?:sh|bash|zsh|dash|ksh|ash|source|\.)(?:\.exe)?\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\beval\s+['\"]?(?:\$\(|`)\s*(?:curl|wget)\b",
+        re.IGNORECASE,
+    ),
+    re.compile(
+        r"\brm\b(?=[^\n]*(?:-[a-z]*r[a-z]*\b|--recursive\b))(?=[^\n]*(?:-[a-z]*f[a-z]*\b|--force\b))[^\n]*(?:(?:\s+|-[a-z]*[rf][a-z]*)['\"]?/(?:['\"]|\s|$|\*)|\s+--no-preserve-root\b)",
         re.IGNORECASE,
     ),
     re.compile(
@@ -91,12 +182,94 @@ DANGEROUS_COMMAND_REGEXES = (
 )
 
 
+def _exe_basename(raw_tok: str) -> str:
+    cleaned = raw_tok.strip().strip('"').strip("'")
+    if not cleaned:
+        return ""
+    base = cleaned.replace("\\", "/").rsplit("/", 1)[-1].lower()
+    if base.endswith(".exe"):
+        base = base[:-4]
+    return base
+
+
+def _is_piped_remote_exec(command: str) -> bool:
+    """Detect `curl|wget` piped through any number of intermediate stages into a shell/interpreter."""
+    for stmt in _CMD_CHAIN_SPLIT_RE.split(command):
+        stages = _SINGLE_PIPE_SPLIT_RE.split(stmt)
+        if len(stages) < 2:
+            continue
+        seen_fetcher = False
+        for stage in stages:
+            if not seen_fetcher:
+                if re.search(r"\b(?:curl|wget)\b", stage, re.IGNORECASE):
+                    seen_fetcher = True
+                continue
+            tokens = stage.strip().split()
+            idx = 0
+            while idx < len(tokens):
+                tok = tokens[idx]
+                base = _exe_basename(tok)
+                if base == "sudo":
+                    idx += 1
+                    while idx < len(tokens) and tokens[idx].startswith("-"):
+                        flag = tokens[idx]
+                        idx += 1
+                        if flag in _SUDO_VALUE_FLAGS and idx < len(tokens):
+                            idx += 1
+                    continue
+                if base == "xargs":
+                    idx += 1
+                    while idx < len(tokens) and tokens[idx].startswith("-"):
+                        flag = tokens[idx]
+                        idx += 1
+                        if flag == "--":
+                            break
+                        if flag in _XARGS_VALUE_FLAGS and idx < len(tokens):
+                            idx += 1
+                    continue
+                if base == "command":
+                    idx += 1
+                    while idx < len(tokens) and tokens[idx] in ("-p", "--"):
+                        flag = tokens[idx]
+                        idx += 1
+                        if flag == "--":
+                            break
+                    continue
+                if base == "busybox":
+                    idx += 1
+                    continue
+                if base == "env":
+                    idx += 1
+                    while idx < len(tokens):
+                        etok = tokens[idx]
+                        if etok in ("-s", "-S", "--split-string"):
+                            idx += 1
+                            break
+                        if etok in _ENV_VALUE_FLAGS:
+                            idx += 2
+                            continue
+                        if etok.startswith("-") or ("=" in etok and not etok.startswith(("/", "\\"))):
+                            idx += 1
+                            continue
+                        break
+                    continue
+                break
+            if idx >= len(tokens):
+                continue
+            exec_name = _exe_basename(tokens[idx])
+            if exec_name in _PIPE_EXEC_INTERPRETERS or _PYTHON_BIN_RE.match(exec_name):
+                return True
+    return False
+
+
 def _is_dangerous_command(command: str) -> bool:
-    """Normalize whitespace and check both literal destructive tokens and obfuscated shell-injection patterns."""
+    """Normalize whitespace and check literal destructive tokens, multi-stage pipes, and shell-injection patterns."""
     normalized = " ".join(command.lower().split())
     if not normalized:
         return False
     if any(tok in normalized for tok in DANGEROUS_COMMAND_TOKENS):
+        return True
+    if _is_piped_remote_exec(command):
         return True
     return any(rx.search(normalized) is not None for rx in DANGEROUS_COMMAND_REGEXES)
 

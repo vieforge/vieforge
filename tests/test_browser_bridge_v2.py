@@ -155,18 +155,23 @@ def test_extension_bridge_survives_past_45s_idle(monkeypatch: pytest.MonkeyPatch
 def test_multi_browser_pairing_persisted(tmp_path: Path) -> None:
     origins_file = tmp_path / "paired_origins.json"
     token = "tf_multi_pair_tok"
+    pair_code = "tf_test_pair_code_v2"
 
     def _pair(base_url: str, origin: str) -> dict[str, Any]:
         req = urllib.request.Request(
             f"{base_url}/extension/pair",
             data=json.dumps({"browser": "chrome"}).encode("utf-8"),
-            headers={"Content-Type": "application/json", "Origin": origin},
+            headers={
+                "Content-Type": "application/json",
+                "Origin": origin,
+                "X-TierForge-Pair-Code": pair_code,
+            },
             method="POST",
         )
         with urllib.request.urlopen(req, timeout=5.0) as resp:
             return json.loads(resp.read().decode("utf-8"))
 
-    srv1 = ExtensionBridgeServer(port=0, token=token, paired_origins_path=origins_file)
+    srv1 = ExtensionBridgeServer(port=0, token=token, pair_code=pair_code, paired_origins_path=origins_file)
     srv1.start_background()
     try:
         r1 = _pair(srv1.base_url, "chrome-extension://extalpha111")
@@ -187,7 +192,7 @@ def test_multi_browser_pairing_persisted(tmp_path: Path) -> None:
 
     # Restart server: persisted origins reload from paired_origins.json
     assert origins_file.is_file()
-    srv2 = ExtensionBridgeServer(port=0, token=token, paired_origins_path=origins_file)
+    srv2 = ExtensionBridgeServer(port=0, token=token, pair_code=pair_code, paired_origins_path=origins_file)
     srv2.start_background()
     try:
         assert srv2.state.paired_origins == [

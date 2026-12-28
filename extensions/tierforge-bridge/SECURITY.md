@@ -3,7 +3,7 @@
 1. **Zero Cloud Telemetry (100% Localhost):** All HTTP & RFC 6455 WebSocket traffic (`http://127.0.0.1:19876`, `ws://127.0.0.1:19876/ws`) stays strictly inside your local machine. Zero bytes are ever sent to any third-party telemetry server.
 2. **Least-Privilege Permissions & Pre-Injection Auth Guard:**
    - NEVER requests `<all_urls>`, `cookies`, `history`, or `webRequest`.
-   - Restricted strictly to 1 localhost port (`http://127.0.0.1:19876/*`) and 4 AI web apps (`gemini.google.com`, `chatgpt.com`, `claude.ai`, `labs.google`).
+   - Restricted strictly to 1 localhost port (`http://127.0.0.1:19876/*`) and 6 AI web app origins (`gemini.google.com`, `chatgpt.com`, `chat.openai.com`, `claude.ai`, `labs.google`, `flow.google.com`).
    - Checks `tab.url` **before** calling `chrome.scripting.executeScript`: if a tab redirects to `accounts.google.com`, `/login`, or `challenges.cloudflare.com`, execution stops immediately with `LOGIN_OR_CAPTCHA_REQUIRED` without needing permission on login pages.
 3. **Persistent Multi-Browser Extension Allowlist:**
    - Auto-pairing (`POST /extension/pair`) accepts ONLY browser extension origins (`chrome-extension://`, `moz-extension://`, `extension://`) and persists up to 4 paired local extensions in `~/.tierforge/paired_origins.json`.

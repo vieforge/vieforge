@@ -30,8 +30,17 @@ from core.vram_manager import (
 )
 
 _SECRET_ENV_KEY_RE = re.compile(
-    r"(?:API_KEY|SECRET_KEY|ACCESS_TOKEN|AUTH_TOKEN|PRIVATE_KEY|PASSWORD|AWS_SECRET|"
-    r"GITHUB_TOKEN|OPENAI_API_KEY|ANTHROPIC_API_KEY|GEMINI_API_KEY|SLACK_TOKEN)$",
+    r"(?:^|_)(?:"
+    r"API[_-]?KEYS?|SECRET(?:[_-]?KEY|[_-]?ACCESS[_-]?KEY)?|ACCESS[_-]?KEY|"
+    r"TOKEN|PRIVATE[_-]?KEY|PASSWORD|PASSWD|PASS(?:PHRASE|CODE|KEY)?|"
+    r"PGPASSWORD|PGPASS(?:FILE)?|MYSQL[_-]?PWD|DB[_-]?PWD|"
+    r"(?:GITHUB|GH|GITLAB)[_-]?PAT|SLACK[_-]?WEBHOOK(?:[_-]?URL)?|"
+    r"AUTHORIZATION|STRIPE[_-]?SK[_-]?LIVE|DSN|"
+    r"CREDENTIAL(?:S)?|DATABASE[_-]?(?:URL|URI)|DB[_-]?(?:URL|URI)|"
+    r"POSTGRES(?:QL)?[_-]?(?:URL|URI)|MYSQL[_-]?(?:URL|URI)|REDIS[_-]?(?:URL|URI)|"
+    r"MONGO(?:DB)?[_-]?(?:URL|URI)|AMQP[_-]?(?:URL|URI)|CONNECTION[_-]?STRING|"
+    r"AUTH(?:[_-]?KEY|[_-]?TOKEN)?|BEARER|COOKIE|SESSION[_-]?KEY"
+    r")(?:$|_|\d)",
     re.IGNORECASE,
 )
 
@@ -57,6 +66,7 @@ def sanitize_child_env(
 
 _ENV_VAR_PATH_RE = re.compile(r"(?:%[A-Za-z_][A-Za-z0-9_]*%|\$\{?[A-Za-z_][A-Za-z0-9_]*\}?)")
 _KV_KEY_RE = re.compile(r"^[A-Za-z0-9_.\-]+$")
+_DRIVE_IN_FLAG_RE = re.compile(r"[A-Za-z]:[/\\]")
 
 
 def _strip_quotes_and_at(raw: str) -> str:
@@ -68,6 +78,62 @@ def _strip_quotes_and_at(raw: str) -> str:
             break
         val = updated
     return val
+
+
+def _split_composite_values(rhs: str) -> list[str]:
+    """Split comma/semicolon/colon-separated composite values without breaking URLs or Windows drive letters."""
+    parts: list[str] = []
+    for raw_piece in re.split(r"[,;]", rhs):
+        piece = raw_piece.strip()
+        if not piece:
+            continue
+        if "://" in piece:
+            # Keep URL intact so file:// is validated and non-file URLs are skipped individually downstream
+            parts.append(piece)
+            continue
+        # Split on ':' only when it is NOT a Windows drive prefix like C:/ or C:\
+        tokens: list[str] = []
+        start = 0
+        idx = 0
+        while idx < len(piece):
+            if piece[idx] == ":":
+                is_drive = (
+                    idx == start + 1
+                    and piece[start].isalpha()
+                    and (idx + 1 == len(piece) or piece[idx + 1] in ("/", "\\"))
+                )
+                if not is_drive:
+                    seg = piece[start:idx].strip()
+                    if seg:
+                        tokens.append(seg)
+                    start = idx + 1
+            idx += 1
+        tail = piece[start:].strip()
+        if tail:
+            tokens.append(tail)
+        parts.extend(tokens if tokens else [piece])
+    return parts
+
+
+def _normalize_single_candidate(raw: str) -> str | None:
+    val = _strip_quotes_and_at(raw)
+    if not val:
+        return None
+    low = val.lower()
+    if low.startswith("file://"):
+        parsed_path = val[7:]
+        if parsed_path.lower().startswith("localhost/"):
+            parsed_path = parsed_path[9:]
+        elif parsed_path and not parsed_path.startswith("/"):
+            return "//" + parsed_path
+        if len(parsed_path) >= 3 and parsed_path[0] == "/" and parsed_path[2] == ":":
+            parsed_path = parsed_path[1:]
+        return parsed_path or "/"
+    if "://" in val:
+        return None
+    if _looks_like_path_token(val):
+        return val
+    return None
 
 
 def _looks_like_path_token(val: str) -> bool:
@@ -83,55 +149,114 @@ def _looks_like_path_token(val: str) -> bool:
     )
 
 
-def _extract_path_candidate(arg: str) -> str | None:
-    """Extract a filesystem path candidate from a CLI argument (including flags, `@`, `key=val`, `~`, env vars, and `file://`)."""
+def _extract_path_candidates(arg: str) -> list[str]:
+    """Extract all filesystem path candidates from a CLI argument (flags, long single-dash, `@`, `key=val`, composites, `file://`)."""
     if not arg:
-        return None
+        return []
     val = arg
     if val.startswith("@") and len(val) > 1:
-        # Handle repeated response-file syntax like `@../escape.txt` or `@@../escape.txt`
-        val = _strip_quotes_and_at(val)
-        if not val:
-            return None
+        norm = _normalize_single_candidate(val)
+        return [norm] if norm else []
     if val.startswith("-"):
         if "=" in val:
             _, rhs = val.split("=", 1)
-            val = _strip_quotes_and_at(rhs)
-            if not val:
-                return None
-        elif len(val) > 2 and not val.startswith("--"):
-            # Handle attached short flags like `-o../outside.txt`, `-o@../escape.txt`, or `-I/etc/passwd`
-            attached = _strip_quotes_and_at(val[2:])
-            if _looks_like_path_token(attached):
-                val = attached
-            else:
-                return None
-        else:
-            return None
-    elif "=" in val:
+            out: list[str] = []
+            for piece in _split_composite_values(rhs):
+                norm = _normalize_single_candidate(piece)
+                if norm:
+                    out.append(norm)
+            return out
+        if len(val) > 2 and not val.startswith("--"):
+            # Handle attached short flags (`-o../outside.txt`, `-o@../escape.txt`, `-I/etc/passwd`)
+            attached = _normalize_single_candidate(val[2:])
+            if attached:
+                return [attached]
+            # Handle long single-dash flags attached directly to a path (`-isystem/etc/passwd`, `-file/etc/passwd`)
+            if "://" not in val:
+                slash_positions = [i for i in (val.find("/", 1), val.find("\\", 1)) if i != -1]
+                drive_match = _DRIVE_IN_FLAG_RE.search(val, 1)
+                candidates_idx = slash_positions + ([drive_match.start()] if drive_match else [])
+                if candidates_idx:
+                    tail = _normalize_single_candidate(val[min(candidates_idx) :])
+                    if tail:
+                        return [tail]
+        return []
+    if "=" in val:
         lhs, rhs = val.split("=", 1)
         if _KV_KEY_RE.match(lhs):
-            rhs_clean = _strip_quotes_and_at(rhs)
-            if _looks_like_path_token(rhs_clean):
-                val = rhs_clean
+            out_kv: list[str] = []
+            for piece in _split_composite_values(rhs):
+                norm = _normalize_single_candidate(piece)
+                if norm:
+                    out_kv.append(norm)
+            return out_kv
+        if "://" in val and not val.lower().startswith("file://"):
+            return []
+    norm_plain = _normalize_single_candidate(val)
+    return [norm_plain] if norm_plain else []
 
-    low = val.lower()
-    if low.startswith("file://"):
-        parsed_path = val[7:]
-        if parsed_path.lower().startswith("localhost/"):
-            parsed_path = parsed_path[9:]
-        elif parsed_path and not parsed_path.startswith("/"):
-            # Remote host in file://host/share -> treat as UNC path so sandbox rejects it
-            return "//" + parsed_path
-        # Handle Windows `file:///C:/...` -> `C:/...`
-        if len(parsed_path) >= 3 and parsed_path[0] == "/" and parsed_path[2] == ":":
-            parsed_path = parsed_path[1:]
-        return parsed_path or "/"
-    if "://" in val:
-        return None
-    if _looks_like_path_token(val):
-        return val
-    return None
+
+def _extract_raw_probe_tokens(arg: str) -> list[str]:
+    """Extract raw local filenames/symlinks from plain args, `@file`, attached short flags, or `key=a,b`."""
+    if not arg or "\x00" in arg or len(arg) > 512:
+        return []
+    raw_items: list[str] = []
+    if arg.startswith("@") and len(arg) > 1:
+        raw_items.append(_strip_quotes_and_at(arg))
+    elif arg.startswith("-"):
+        if "=" in arg:
+            _, rhs = arg.split("=", 1)
+            raw_items.extend(_strip_quotes_and_at(p) for p in _split_composite_values(rhs))
+        elif len(arg) > 2 and not arg.startswith("--"):
+            # Attached short flags (`-oinnocent_link.txt`, `-Ilink_dir`, `-o@link_dir/new.txt`)
+            raw_items.append(_strip_quotes_and_at(arg[2:]))
+    elif "=" in arg:
+        lhs, rhs = arg.split("=", 1)
+        if _KV_KEY_RE.match(lhs):
+            raw_items.extend(_strip_quotes_and_at(p) for p in _split_composite_values(rhs))
+        elif "://" not in arg or arg.lower().startswith("file://"):
+            raw_items.append(_strip_quotes_and_at(arg))
+    elif "://" not in arg or arg.lower().startswith("file://"):
+        raw_items.append(_strip_quotes_and_at(arg))
+    return [item for item in raw_items if item and len(item) <= 260 and "://" not in item]
+
+
+def _extract_path_candidate(arg: str) -> str | None:
+    """Backward-compatible single path candidate extractor (returns first candidate if any)."""
+    cands = _extract_path_candidates(arg)
+    return cands[0] if cands else None
+
+
+def _check_resolved_within_root(arg: str, candidate_str: str, effective_cwd: Path, root: Path) -> None:
+    if _ENV_VAR_PATH_RE.search(candidate_str):
+        expanded = os.path.expandvars(candidate_str)
+        if _ENV_VAR_PATH_RE.search(expanded):
+            raise PermissionError(
+                f"Sandbox violation: argument '{arg}' contains unexpanded env-var path outside sandbox_root '{root}'."
+            )
+        candidate_str = expanded
+    if candidate_str.startswith(("\\\\", "//")):
+        raise PermissionError(
+            f"Sandbox violation: argument '{arg}' uses UNC/network path outside sandbox_root '{root}'."
+        )
+    if os.name != "nt" and len(candidate_str) >= 2 and candidate_str[1] == ":":
+        raise PermissionError(
+            f"Sandbox violation: argument '{arg}' uses drive-qualified path outside sandbox_root '{root}'."
+        )
+    forms = (
+        (candidate_str, candidate_str.replace("\\", "/"))
+        if "\\" in candidate_str
+        else (candidate_str,)
+    )
+    for form in forms:
+        candidate = Path(form).expanduser()
+        resolved = candidate.resolve() if candidate.is_absolute() else (effective_cwd / candidate).resolve()
+        try:
+            resolved.relative_to(root)
+        except ValueError as exc:
+            raise PermissionError(
+                f"Sandbox violation: argument '{arg}' resolves outside sandbox_root '{root}'."
+            ) from exc
 
 
 def _enforce_sandbox_root(
@@ -139,7 +264,7 @@ def _enforce_sandbox_root(
     cwd: Path | str | None,
     sandbox_root: Path | str,
 ) -> None:
-    """Ensure child working directory and any explicit path arguments stay inside `sandbox_root`."""
+    """Ensure child working directory and any explicit or symlinked path arguments stay inside `sandbox_root`."""
     root = Path(sandbox_root).resolve()
     effective_cwd = Path(cwd).resolve() if cwd else Path.cwd().resolve()
     try:
@@ -150,37 +275,21 @@ def _enforce_sandbox_root(
         ) from exc
 
     for arg in cmd_list[1:]:
-        candidate_str = _extract_path_candidate(arg)
-        if candidate_str is None:
-            continue
-        if _ENV_VAR_PATH_RE.search(candidate_str):
-            expanded = os.path.expandvars(candidate_str)
-            if _ENV_VAR_PATH_RE.search(expanded):
-                raise PermissionError(
-                    f"Sandbox violation: argument '{arg}' contains unexpanded env-var path outside sandbox_root '{root}'."
-                )
-            candidate_str = expanded
-        if candidate_str.startswith(("\\\\", "//")):
-            raise PermissionError(
-                f"Sandbox violation: argument '{arg}' uses UNC/network path outside sandbox_root '{root}'."
-            )
-        if os.name != "nt" and len(candidate_str) >= 2 and candidate_str[1] == ":":
-            raise PermissionError(
-                f"Sandbox violation: argument '{arg}' uses drive-qualified path outside sandbox_root '{root}'."
-            )
-        forms = (
-            (candidate_str, candidate_str.replace("\\", "/"))
-            if "\\" in candidate_str
-            else (candidate_str,)
-        )
-        for form in forms:
-            candidate = Path(form).expanduser()
-            resolved = candidate.resolve() if candidate.is_absolute() else (effective_cwd / candidate).resolve()
+        candidates = _extract_path_candidates(arg)
+        for candidate_str in candidates:
+            _check_resolved_within_root(arg, candidate_str, effective_cwd, root)
+        # Resolve bare filenames/symlinks AND non-existent paths under symlinked directories (catches link_dir/new_pwn.txt)
+        for token in _extract_raw_probe_tokens(arg):
+            probe = effective_cwd / token
+            try:
+                resolved = probe.resolve()
+            except (OSError, ValueError):
+                continue
             try:
                 resolved.relative_to(root)
             except ValueError as exc:
                 raise PermissionError(
-                    f"Sandbox violation: argument '{arg}' resolves outside sandbox_root '{root}'."
+                    f"Sandbox violation: symlink/path '{arg}' resolves outside sandbox_root '{root}'."
                 ) from exc
 
 
@@ -290,7 +399,11 @@ def _close_win32_handle(handle: int | None) -> None:
 
 
 def detect_os_sandbox_backend() -> str:
-    """Detect the strongest available OS-level isolation backend on the current host."""
+    """Detect the strongest available OS-level isolation backend on the current host.
+
+    Note: `windows-job-object` guarantees process-tree termination on timeout/exit ONLY;
+    it does not enforce kernel filesystem write isolation like Linux `bwrap` or macOS `sandbox-exec`.
+    """
     if os.name == "nt":
         return "windows-job-object"
     if sys.platform.startswith("linux") and shutil.which("bwrap"):
@@ -446,10 +559,11 @@ def run_isolated(
                 popen_kwargs["start_new_session"] = True
 
             proc: subprocess.Popen[str] | None = None
+            job_assigned = False
             try:
                 proc = subprocess.Popen(exec_cmd, **popen_kwargs)
                 if job_handle is not None:
-                    _assign_proc_to_win32_job(job_handle, proc)
+                    job_assigned = _assign_proc_to_win32_job(job_handle, proc)
                 stdout_str, stderr_str = proc.communicate(timeout=timeout_sec)
                 returncode = int(proc.returncode if proc.returncode is not None else -1)
                 raw_stdout = stdout_str or ""
@@ -458,10 +572,24 @@ def run_isolated(
                 timed_out = True
                 returncode = 124
                 # Terminate full process tree immediately before draining remaining pipe buffers
-                if job_handle is not None:
+                if job_handle is not None and job_assigned:
                     _close_win32_handle(job_handle)
                     job_handle = None
                 if proc is not None:
+                    if (
+                        kill_process_tree
+                        and os.name == "nt"
+                        and not job_assigned
+                        and getattr(proc, "_handle", None) is not None
+                    ):
+                        with contextlib.suppress(OSError, subprocess.SubprocessError):
+                            subprocess.run(
+                                ["taskkill", "/T", "/F", "/PID", str(proc.pid)],
+                                stdout=subprocess.DEVNULL,
+                                stderr=subprocess.DEVNULL,
+                                timeout=5.0,
+                                check=False,
+                            )
                     if kill_process_tree and os.name != "nt":
                         killpg_fn = getattr(os, "killpg", None)
                         sigkill = getattr(signal, "SIGKILL", signal.SIGTERM)

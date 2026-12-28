@@ -156,17 +156,42 @@ def maintain_runtime_storage(
         report["logs_rotated"].append({"file": log_file.name, "size_bytes": size})
         if dry_run:
             continue
+        rotating_path: Path | None = None
+        tmp_gz_path: Path | None = None
         try:
+            # Atomically move the live log aside before compressing so concurrent writers never lose lines.
+            rot_fd, rot_name = tempfile.mkstemp(prefix=f".{log_file.name}.", suffix=".rotating", dir=str(root))
+            os.close(rot_fd)
+            rotating_path = Path(rot_name)
+            os.replace(log_file, rotating_path)
+            # Recreate an empty live log without truncating any line appended concurrently.
+            with contextlib.suppress(OSError):
+                log_file.open("a", encoding="utf-8").close()
+
+            gz_fd, gz_name = tempfile.mkstemp(prefix=f".{log_file.name}.", suffix=".tmp.gz", dir=str(root))
+            os.close(gz_fd)
+            tmp_gz_path = Path(gz_name)
+            with rotating_path.open("rb") as src, gzip.open(tmp_gz_path, "wb") as dst:
+                shutil.copyfileobj(src, dst)
+
             for idx in range(max_backups, 1, -1):
                 older = log_file.with_name(f"{log_file.name}.{idx - 1}.gz")
                 target = log_file.with_name(f"{log_file.name}.{idx}.gz")
                 if older.is_file():
-                    older.replace(target)
+                    os.replace(older, target)
             gz_path = log_file.with_name(f"{log_file.name}.1.gz")
-            with log_file.open("rb") as src, gzip.open(gz_path, "wb") as dst:
-                shutil.copyfileobj(src, dst)
-            log_file.write_text("", encoding="utf-8")
+            os.replace(tmp_gz_path, gz_path)
+            tmp_gz_path = None
+            rotating_path.unlink(missing_ok=True)
+            rotating_path = None
+        except FileNotFoundError:
+            if tmp_gz_path is not None:
+                tmp_gz_path.unlink(missing_ok=True)
+            if rotating_path is not None:
+                rotating_path.unlink(missing_ok=True)
         except OSError as exc:
+            if tmp_gz_path is not None:
+                tmp_gz_path.unlink(missing_ok=True)
             report["errors"].append(f"rotate:{log_file.name}: {exc}")
 
     return report

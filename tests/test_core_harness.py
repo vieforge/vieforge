@@ -266,7 +266,11 @@ def test_extension_bridge_e2e_roundtrip_and_manifest() -> None:
         ext_pair_req = urllib.request.Request(
             f"{server.base_url}/extension/pair",
             data=json.dumps({"browser": "coccoc"}).encode("utf-8"),
-            headers={"Content-Type": "application/json", "Origin": "chrome-extension://abcdef123456"},
+            headers={
+                "Content-Type": "application/json",
+                "Origin": "chrome-extension://abcdef123456",
+                "X-TierForge-Pair-Code": server.state.pair_code,
+            },
             method="POST",
         )
         with urllib.request.urlopen(ext_pair_req, timeout=5.0) as resp:
@@ -281,7 +285,11 @@ def test_extension_bridge_e2e_roundtrip_and_manifest() -> None:
             extra_req = urllib.request.Request(
                 f"{server.base_url}/extension/pair",
                 data=json.dumps({"browser": "chrome"}).encode("utf-8"),
-                headers={"Content-Type": "application/json", "Origin": f"chrome-extension://browser00000{idx}"},
+                headers={
+                    "Content-Type": "application/json",
+                    "Origin": f"chrome-extension://browser00000{idx}",
+                    "X-TierForge-Pair-Code": server.state.pair_code,
+                },
                 method="POST",
             )
             with urllib.request.urlopen(extra_req, timeout=5.0) as extra_resp:
@@ -291,7 +299,11 @@ def test_extension_bridge_e2e_roundtrip_and_manifest() -> None:
         rogue_ext_req = urllib.request.Request(
             f"{server.base_url}/extension/pair",
             data=json.dumps({"browser": "chrome"}).encode("utf-8"),
-            headers={"Content-Type": "application/json", "Origin": "chrome-extension://rogue999999"},
+            headers={
+                "Content-Type": "application/json",
+                "Origin": "chrome-extension://rogue999999",
+                "X-TierForge-Pair-Code": server.state.pair_code,
+            },
             method="POST",
         )
         with pytest.raises(urllib.error.HTTPError) as rogue_exc:

@@ -3,6 +3,7 @@ async function refreshUi() {
     "enabled",
     "port",
     "token",
+    "pairCode",
     "lastStatus",
     "lastConnected",
     "activityLog",
@@ -11,6 +12,8 @@ async function refreshUi() {
   const activePort = Number(st.port || 19876);
   document.getElementById("port").value = activePort;
   document.getElementById("token").value = st.token || "";
+  const pairCodeEl = document.getElementById("pairCode");
+  if (pairCodeEl) pairCodeEl.value = st.pairCode || "";
 
   const badge = document.getElementById("statusBadge");
   const text = document.getElementById("statusText");
@@ -69,10 +72,12 @@ document.getElementById("pauseBtn").addEventListener("click", async () => {
 });
 
 document.getElementById("saveBtn").addEventListener("click", async () => {
+  const pairCodeEl = document.getElementById("pairCode");
   await chrome.storage.local.set({
     enabled: true,
     port: Number(document.getElementById("port").value || 19876),
     token: document.getElementById("token").value.trim(),
+    pairCode: pairCodeEl ? pairCodeEl.value.trim() : "",
   });
   await chrome.runtime.sendMessage({ type: "TIERFORGE_PING_NOW" });
   setTimeout(refreshUi, 400);

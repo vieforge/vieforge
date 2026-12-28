@@ -387,7 +387,7 @@ const sandbox = {
 
 function deliver(msg) {
   queueMicrotask(() => {
-    msgListeners.forEach((fn) => fn({ data: msg }));
+    msgListeners.forEach((fn) => fn({ data: msg, source: sandbox.window.parent }));
   });
 }
 

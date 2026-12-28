@@ -9,6 +9,7 @@ const DEFAULT_CONFIG = {
   enabled: true,
   port: 19876,
   token: "",
+  pairCode: "",
   isolatedWindow: false,
 };
 
@@ -41,16 +42,21 @@ const SERVICE_MATCHERS = {
   flow: (u) => matchesAllowedHost(u, ["labs.google", "flow.google.com"]),
 };
 
-const BLOCKED_AUTH_PATTERNS = [
+const BLOCKED_AUTH_HOSTS = [
   "accounts.google.com",
-  "/auth/login",
-  "/login",
   "challenges.cloudflare.com",
 ];
+
+const JOB_TTL_BUFFER_MS = 15000;
 
 let wsSocket = null;
 let wsReconnectAttempt = 0;
 let wsReconnectTimer = null;
+let jobDispatchLock = false;
+let activeJobIdMem = "";
+let activeJobStartedAtMem = 0;
+let activeJobTabIdMem = null;
+let activeJobTimeoutMsMem = 180000;
 
 function getSessionStorage() {
   if (typeof chrome !== "undefined" && chrome.storage && chrome.storage.session) {
@@ -61,10 +67,20 @@ function getSessionStorage() {
 
 async function getSessionState() {
   const store = getSessionStorage();
-  const data = await store.get(["clientId", "activeJobId", "connected"]);
+  const data = await store.get([
+    "clientId",
+    "activeJobId",
+    "activeJobStartedAt",
+    "activeJobTabId",
+    "activeJobTimeoutMs",
+    "connected",
+  ]);
   return {
     clientId: String(data.clientId || ""),
     activeJobId: String(data.activeJobId || ""),
+    activeJobStartedAt: Number(data.activeJobStartedAt || 0),
+    activeJobTabId: data.activeJobTabId === undefined ? null : data.activeJobTabId,
+    activeJobTimeoutMs: Number(data.activeJobTimeoutMs || 180000),
     connected: Boolean(data.connected),
   };
 }
@@ -72,6 +88,50 @@ async function getSessionState() {
 async function setSessionState(patch) {
   const store = getSessionStorage();
   await store.set(patch);
+}
+
+async function clearActiveJob(expectedJobId = "") {
+  const sess = await getSessionState();
+  const currentId = activeJobIdMem || sess.activeJobId;
+  if (expectedJobId && currentId && expectedJobId !== currentId) {
+    return false;
+  }
+  jobDispatchLock = false;
+  activeJobIdMem = "";
+  activeJobStartedAtMem = 0;
+  activeJobTabIdMem = null;
+  activeJobTimeoutMsMem = 180000;
+  await setSessionState({
+    activeJobId: "",
+    activeJobStartedAt: 0,
+    activeJobTabId: null,
+    activeJobTimeoutMs: 180000,
+  });
+  return true;
+}
+
+async function releaseIfJobExpired() {
+  const sess = await getSessionState();
+  const hasMem = Boolean(activeJobIdMem);
+  const jobId = hasMem ? activeJobIdMem : sess.activeJobId;
+  if (!jobId) {
+    jobDispatchLock = false;
+    return false;
+  }
+  const useSess =
+    !hasMem ||
+    (sess.activeJobId === jobId &&
+      sess.activeJobStartedAt > 0 &&
+      (!activeJobStartedAtMem || sess.activeJobStartedAt < activeJobStartedAtMem));
+  const startedAt = useSess ? sess.activeJobStartedAt : (activeJobStartedAtMem || sess.activeJobStartedAt);
+  const timeoutMs = useSess ? (sess.activeJobTimeoutMs || 180000) : (activeJobTimeoutMsMem || sess.activeJobTimeoutMs || 180000);
+  if (startedAt > 0 && Date.now() - startedAt > timeoutMs + JOB_TTL_BUFFER_MS) {
+    await clearActiveJob(jobId);
+    await appendActivity("ai", 0, "TIMEOUT");
+    await setBadge("ON", "#16a34a");
+    return true;
+  }
+  return false;
 }
 
 function detectBrowserName() {
@@ -85,9 +145,33 @@ function detectBrowserName() {
 }
 
 function isBlockedAuthOrCaptchaUrl(rawUrl) {
-  const u = String(rawUrl || "").toLowerCase();
-  if (!u) return false;
-  return BLOCKED_AUTH_PATTERNS.some((pat) => u.includes(pat));
+  const text = String(rawUrl || "").trim();
+  if (!text) return false;
+  try {
+    const parsed = new URL(text);
+    const host = parsed.hostname.toLowerCase();
+    if (
+      BLOCKED_AUTH_HOSTS.some((h) => host === h || host.endsWith("." + h))
+    ) {
+      return true;
+    }
+    const p = parsed.pathname.toLowerCase();
+    return (
+      p === "/login" ||
+      p.startsWith("/login/") ||
+      p === "/auth/login" ||
+      p.startsWith("/auth/login/") ||
+      p === "/signin" ||
+      p.startsWith("/signin/")
+    );
+  } catch (_err) {
+    const low = text.toLowerCase();
+    return (
+      low.includes("accounts.google.com") ||
+      low.includes("challenges.cloudflare.com") ||
+      low.includes("/auth/login")
+    );
+  }
 }
 
 async function getConfig() {
@@ -95,6 +179,7 @@ async function getConfig() {
     "enabled",
     "port",
     "token",
+    "pairCode",
     "clientId",
     "isolatedWindow",
   ]);
@@ -108,6 +193,7 @@ async function getConfig() {
     enabled: stored.enabled !== undefined ? Boolean(stored.enabled) : DEFAULT_CONFIG.enabled,
     port: Number(stored.port || DEFAULT_CONFIG.port),
     token: String(stored.token || ""),
+    pairCode: String(stored.pairCode || "").trim(),
     isolatedWindow: Boolean(stored.isolatedWindow || DEFAULT_CONFIG.isolatedWindow),
     clientId: cid,
   };
@@ -220,15 +306,20 @@ function sendViaWebSocket(payload) {
 
 async function postResult(cfg, payload) {
   if (sendViaWebSocket({ type: "result", ...payload })) {
-    return;
+    return true;
   }
   const headers = { "Content-Type": "application/json" };
   if (cfg.token) headers["X-TierForge-Token"] = cfg.token;
-  await fetch(`http://127.0.0.1:${cfg.port}/extension/result`, {
-    method: "POST",
-    headers,
-    body: JSON.stringify(payload),
-  });
+  try {
+    const resp = await fetch(`http://127.0.0.1:${cfg.port}/extension/result`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify(payload),
+    });
+    return Boolean(resp && resp.ok);
+  } catch (_err) {
+    return false;
+  }
 }
 
 async function postProgress(cfg, jobId, stage = "streaming") {
@@ -251,15 +342,32 @@ async function postProgress(cfg, jobId, stage = "streaming") {
 
 async function executeJob(cfg, job) {
   const svc = job.service || "gemini";
+  const jobId = String(job.job_id || "");
+  const timeoutMs = Number(job.timeout_ms || 180000);
   const promptLen = String(job.prompt || "").length;
-  await setSessionState({ activeJobId: job.job_id });
+  const startedAt = Date.now();
+  jobDispatchLock = true;
+  activeJobIdMem = jobId;
+  activeJobStartedAtMem = startedAt;
+  activeJobTabIdMem = null;
+  activeJobTimeoutMsMem = timeoutMs;
+  await setSessionState({
+    activeJobId: jobId,
+    activeJobStartedAt: startedAt,
+    activeJobTabId: null,
+    activeJobTimeoutMs: timeoutMs,
+  });
   await chrome.storage.local.set({
-    activeJobMeta: { job_id: job.job_id, service: svc, promptLen },
+    activeJobMeta: { job_id: jobId, service: svc, promptLen },
   });
   await setBadge("RUN", "#ea580c");
 
   try {
     const tab = await findOrOpenServiceTab(svc, cfg);
+    if (tab && tab.id !== undefined && tab.id !== null) {
+      activeJobTabIdMem = tab.id;
+      await setSessionState({ activeJobTabId: tab.id });
+    }
     const liveTab = tab && tab.id && chrome.tabs.get ? await chrome.tabs.get(tab.id).catch(() => tab) : tab;
     const currentUrl = String((liveTab && liveTab.url) || (tab && tab.url) || "");
 
@@ -268,10 +376,10 @@ async function executeJob(cfg, job) {
       const errMsg =
         "LOGIN_OR_CAPTCHA_REQUIRED: Browser tab redirected to login or human verification. Sign in manually in this tab, then retry.";
       await appendActivity(svc, promptLen, "AUTH");
-      await setSessionState({ activeJobId: "" });
+      await clearActiveJob(jobId);
       await setBadge("ON", "#16a34a");
       await postResult(cfg, {
-        job_id: job.job_id,
+        job_id: jobId,
         ok: false,
         response_text: "",
         error: errMsg,
@@ -287,10 +395,10 @@ async function executeJob(cfg, job) {
     // Instant ACK (<50ms) — content_bridge.js sends async TIERFORGE_JOB_PROGRESS & TIERFORGE_JOB_RESULT.
     const ack = await chrome.tabs.sendMessage(tab.id, {
       type: "TIERFORGE_START_JOB",
-      job_id: job.job_id,
+      job_id: jobId,
       service: svc,
       prompt: job.prompt,
-      timeout_ms: Number(job.timeout_ms || 180000),
+      timeout_ms: timeoutMs,
     });
 
     if (!ack || !ack.accepted) {
@@ -300,10 +408,10 @@ async function executeJob(cfg, job) {
   } catch (err) {
     const errMsg = String(err && err.message ? err.message : err);
     await appendActivity(svc, promptLen, "ERR");
-    await setSessionState({ activeJobId: "" });
+    await clearActiveJob(jobId);
     await setBadge("ON", "#16a34a");
     await postResult(cfg, {
-      job_id: job.job_id,
+      job_id: jobId,
       ok: false,
       response_text: "",
       error: errMsg,
@@ -312,12 +420,23 @@ async function executeJob(cfg, job) {
   }
 }
 
-async function tryAutoPair(port) {
+async function tryAutoPair(port, pairCode = "") {
   try {
+    let code = String(pairCode || "").trim();
+    if (!code) {
+      const stored = await chrome.storage.local.get(["pairCode"]);
+      code = String(stored.pairCode || "").trim();
+    }
+    const headers = { "Content-Type": "application/json" };
+    const body = { browser: detectBrowserName() };
+    if (code) {
+      headers["X-TierForge-Pair-Code"] = code;
+      body.pair_code = code;
+    }
     const resp = await fetch(`http://127.0.0.1:${port}/extension/pair`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ browser: detectBrowserName() }),
+      headers,
+      body: JSON.stringify(body),
     });
     if (!resp.ok) return "";
     const data = await resp.json();
@@ -365,7 +484,7 @@ async function connectWebSocket() {
 
   let activeToken = cfg.token;
   if (!activeToken) {
-    activeToken = await tryAutoPair(cfg.port);
+    activeToken = await tryAutoPair(cfg.port, cfg.pairCode);
     cfg.token = activeToken;
   }
 
@@ -406,13 +525,37 @@ async function connectWebSocket() {
       }
       if (!msg || typeof msg !== "object") return;
       if (msg.type === "job" && msg.job) {
-        const curCfg = await getConfig();
-        const sess = await getSessionState();
-        if (!sess.activeJobId) {
+        // Synchronous in-memory lock BEFORE any await prevents concurrent dual-job dispatch races.
+        if (jobDispatchLock) {
+          return;
+        }
+        const incomingJobId = String(msg.job.job_id || "");
+        jobDispatchLock = true;
+        let claimedJob = false;
+        try {
+          const curCfg = await getConfig();
+          await releaseIfJobExpired();
+          const sess = await getSessionState();
+          if (sess.activeJobId && sess.activeJobId !== incomingJobId) {
+            // Restore full persisted session state without ever refreshing a live or old job's TTL.
+            activeJobIdMem = sess.activeJobId;
+            activeJobStartedAtMem = sess.activeJobStartedAt;
+            activeJobTabIdMem = sess.activeJobTabId;
+            activeJobTimeoutMsMem = sess.activeJobTimeoutMs || 180000;
+            jobDispatchLock = false;
+            return;
+          }
+          claimedJob = true;
           await executeJob(curCfg, msg.job);
+        } catch (_err) {
+          if (claimedJob) {
+            await clearActiveJob(incomingJobId);
+          } else {
+            jobDispatchLock = false;
+          }
         }
       } else if (msg.type === "error" && msg.error === "unauthorized") {
-        await tryAutoPair(cfg.port);
+        await tryAutoPair(cfg.port, cfg.pairCode);
       }
     };
 
@@ -450,6 +593,9 @@ async function heartbeatTick() {
     return;
   }
 
+  // Always expire stuck jobs first — including while WebSocket is open (readyState === 1).
+  await releaseIfJobExpired();
+
   // Primary path: keep WebSocket alive & refresh tab list
   if (wsSocket && wsSocket.readyState === 1) {
     const tabs = await listAiTabs();
@@ -469,12 +615,12 @@ async function heartbeatTick() {
 
   // HTTP fallback when WebSocket is temporarily unavailable
   const sess = await getSessionState();
-  if (sess.activeJobId) return;
+  if (jobDispatchLock || sess.activeJobId) return;
 
   try {
     let activeToken = cfg.token;
     if (!activeToken) {
-      activeToken = await tryAutoPair(cfg.port);
+      activeToken = await tryAutoPair(cfg.port, cfg.pairCode);
     }
 
     const tabs = await listAiTabs();
@@ -495,7 +641,7 @@ async function heartbeatTick() {
     });
 
     if (resp.status === 401) {
-      const freshToken = await tryAutoPair(cfg.port);
+      const freshToken = await tryAutoPair(cfg.port, cfg.pairCode);
       if (freshToken) {
         activeToken = freshToken;
         cfg.token = freshToken;
@@ -525,6 +671,7 @@ async function heartbeatTick() {
       lastHeartbeatAt: Date.now(),
     });
     if (data && data.job) {
+      if (jobDispatchLock) return;
       cfg.token = activeToken;
       await executeJob(cfg, data.job);
     }
@@ -568,6 +715,32 @@ if (typeof chrome !== "undefined" && chrome.alarms && chrome.alarms.onAlarm) {
   });
 }
 
+async function handleTabRemoved(removedTabId) {
+  const sess = await getSessionState();
+  const activeId = activeJobIdMem || sess.activeJobId;
+  const activeTabId = activeJobTabIdMem !== null ? activeJobTabIdMem : sess.activeJobTabId;
+  if (!activeId || activeTabId === null || activeTabId !== removedTabId) {
+    return false;
+  }
+  const cfg = await getConfig();
+  await appendActivity("ai", 0, "CLOSED");
+  await clearActiveJob(activeId);
+  await setBadge("ON", "#16a34a");
+  await postResult(cfg, {
+    job_id: activeId,
+    ok: false,
+    response_text: "",
+    error: "TAB_CLOSED_BEFORE_RESULT: The AI browser tab was closed before returning a response.",
+  });
+  return true;
+}
+
+if (typeof chrome !== "undefined" && chrome.tabs && chrome.tabs.onRemoved) {
+  chrome.tabs.onRemoved.addListener((tabId) => {
+    handleTabRemoved(tabId);
+  });
+}
+
 if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.onMessage) {
   chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
     if (!msg || typeof msg !== "object") return false;
@@ -586,14 +759,19 @@ if (typeof chrome !== "undefined" && chrome.runtime && chrome.runtime.onMessage)
     if (msg.type === "TIERFORGE_JOB_RESULT") {
       (async () => {
         const cfg = await getConfig();
+        const sess = await getSessionState();
         const stored = await chrome.storage.local.get(["activeJobMeta"]);
         const meta = stored.activeJobMeta || {};
+        const incomingId = String(msg.job_id || "");
+        const activeId = activeJobIdMem || sess.activeJobId || String(meta.job_id || "");
         const ok = Boolean(msg.ok);
-        await appendActivity(meta.service || "ai", meta.promptLen || 0, ok ? "OK" : "ERR");
-        await setSessionState({ activeJobId: "" });
-        await setBadge("ON", "#16a34a");
+        if (!activeId || incomingId === activeId) {
+          await appendActivity(meta.service || "ai", meta.promptLen || 0, ok ? "OK" : "ERR");
+          await clearActiveJob(activeId);
+          await setBadge("ON", "#16a34a");
+        }
         await postResult(cfg, {
-          job_id: String(msg.job_id || meta.job_id || ""),
+          job_id: incomingId || String(meta.job_id || ""),
           ok,
           response_text: String(msg.response_text || ""),
           error: String(msg.error || ""),
@@ -614,6 +792,17 @@ if (typeof globalThis !== "undefined") {
     findOrOpenServiceTab,
     connectWebSocket,
     heartbeatTick,
+    postResult,
+    handleTabRemoved,
+    releaseIfJobExpired,
+    clearActiveJob,
+    getLockState: () => ({
+      jobDispatchLock,
+      activeJobIdMem,
+      activeJobTabIdMem,
+      activeJobStartedAtMem,
+      activeJobTimeoutMsMem,
+    }),
   };
 }
 

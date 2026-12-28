@@ -22,15 +22,30 @@ if (!window.__TIERFORGE_BRIDGE_LOADED__) {
   ];
 
   function detectAuthOrCaptchaBlock() {
-    const href = String(window.location.href || "").toLowerCase();
+    const rawHref = String(window.location.href || "");
+    const href = rawHref.toLowerCase();
     const title = String(document.title || "").toLowerCase();
     const bodyHead = String((document.body && document.body.innerText) || "").slice(0, 1200).toLowerCase();
 
-    if (
-      href.includes("accounts.google.com") ||
-      href.includes("/auth/login") ||
-      href.includes("/login")
-    ) {
+    let isLoginPage = false;
+    try {
+      const parsed = new URL(rawHref);
+      const host = parsed.hostname.toLowerCase();
+      const path = parsed.pathname.toLowerCase();
+      isLoginPage =
+        host === "accounts.google.com" ||
+        host.endsWith(".accounts.google.com") ||
+        path === "/login" ||
+        path.startsWith("/login/") ||
+        path === "/auth/login" ||
+        path.startsWith("/auth/login/") ||
+        path === "/signin" ||
+        path.startsWith("/signin/");
+    } catch (_err) {
+      isLoginPage = href.includes("accounts.google.com") || href.includes("/auth/login");
+    }
+
+    if (isLoginPage) {
       return "LOGIN_REQUIRED: Please sign in manually in this browser tab, then retry.";
     }
     if (
@@ -100,6 +115,12 @@ if (!window.__TIERFORGE_BRIDGE_LOADED__) {
         'div.ProseMirror[contenteditable="true"]',
         'div[contenteditable="true"]',
       ],
+      flow: [
+        'textarea[placeholder*="prompt" i]',
+        'textarea[placeholder*="create" i]',
+        'div[contenteditable="true"][role="textbox"]',
+        'textarea',
+      ],
     };
     const list = selectors[service] || selectors.gemini;
     for (const sel of list) {
@@ -134,6 +155,12 @@ if (!window.__TIERFORGE_BRIDGE_LOADED__) {
       ],
       claude: [
         'button[aria-label*="Send"]',
+        'button[type="submit"]',
+      ],
+      flow: [
+        'button[aria-label*="Create" i]',
+        'button[aria-label*="Generate" i]',
+        'button[aria-label*="Send" i]',
         'button[type="submit"]',
       ],
     };
@@ -249,6 +276,7 @@ if (!window.__TIERFORGE_BRIDGE_LOADED__) {
       gemini: ['model-response .markdown', 'message-content .markdown', 'model-response'],
       chatgpt: ['[data-message-author-role="assistant"] .markdown', '[data-message-author-role="assistant"]'],
       claude: ['.font-claude-message', '[data-is-streaming]'],
+      flow: ['[data-testid="generation-status"]', 'main [role="status"]', 'main'],
     };
     const list = selectors[service] || selectors.gemini;
     for (const sel of list) {

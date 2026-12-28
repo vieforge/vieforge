@@ -2,6 +2,37 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.9.4] - 2026-12-28
+
+### Security & Hardening
+- **Strict Body & WebSocket Auth Deadlines (`core/extension_bridge.py`, `core/ws_local.py`):**
+  - Enforced a hard monotonic read deadline on request bodies *under* `MAX_BODY_BYTES` returning `HTTP 408 request_body_timeout`, closing slow-trickle sockets deterministically.
+  - Validated `timeout_sec` on `POST /dispatch` as a finite numeric value (`HTTP 400` on strings, booleans, `NaN`, or `Infinity`).
+  - Added atomic partial-frame deadline checks on unauthenticated `/ws` connections (`read_frame(..., deadline=...)`) and enforced `ws_auth_timeout_sec` so slow-trickle partial RFC 6455 frames cannot hold worker threads open.
+  - Checked `Host` header validity before draining oversized request bodies (`HTTP 403 forbidden_host_header` immediately) and prevented late job completion callbacks from overwriting timed-out/failed jobs or logging phantom offload savings.
+- **One-Time Pairing Code & Strict Extension Origin CORS (`core/extension_bridge.py`, `scripts/extension_bridge_server.py`, `extensions/tierforge-bridge/`):**
+  - Required a valid one-time `X-TierForge-Pair-Code` / `pair_code` (displayed on local `/setup` and printed by `extension_bridge_server.py`, with UI input in `popup.html`/`popup.js`) on `POST /extension/pair`, returning `HTTP 403` with zero token leakage when missing or invalid.
+  - Enforced strict extension origin validation (`_is_valid_extension_origin`) and restricted `Access-Control-Allow-Origin` headers strictly to paired origins only (never reflecting unpaired origins on `/health`).
+- **Expanded Child Env Secret Scrubbing & Linear-Time Redaction (`core/subprocess_runner.py`, `core/_trimmers/rules.py`):**
+  - Hardened `sanitize_child_env()` to strip common secret key families and suffixes (`AWS_SECRET_ACCESS_KEY`, `*_TOKEN`, `*_PAT`, `*_SECRET*`, `*_PASS*`, `*_PWD`, `*_DSN`, `*_CREDENTIAL*`, `SLACK_WEBHOOK_URL`, `AUTHORIZATION`, `API_KEYS`, `DATABASE_URL`, `STRIPE_SK_LIVE`) unless explicitly overridden.
+  - Eliminated catastrophic regex backtracking (`O(2^n)` ReDoS on unclosed backslash runs) in JSON secret scrubbing (`< 5 ms` on 50 consecutive backslashes).
+  - Expanded redaction coverage for AWS STS (`ASIA...`), Hugging Face (`hf_`), GitLab (`glpat-`), HTTP `Authorization: Basic`, `X-API-Key` headers, nested quotes, URL passwords containing multiple `@` characters, and `ftp`/`sftp`/`ssh`/`mssql` credential URLs.
+- **Hardened Shell Policy & Sandbox Escape Defenses (`core/policy_guard.py`, `core/subprocess_runner.py`):**
+  - Blocked quoted root deletes (`rm -rf "/"`, `rm -r -f "/*"`), attached `rm -rf/`, piped interpreter evasion chains (`tee ... | sh`, `cat | bash`, `sudo --user root sh`, `xargs sh`, `command sh`, `busybox sh`, `/usr/bin/env -S`, `cmd`, quoted `powershell.exe`), PowerShell `/enc`, process substitution (`bash <(curl ...)`), and `sh -c "$(curl ...)"` while preserving safe inspection pipelines.
+  - Blocked symlink escapes (including innocent filenames inside sandbox and non-existent targets beneath symlinked directories), long single-dash path flags (`-isystem/etc/passwd`, `-file/etc/passwd`), attached short flags (`-oinnocent_link.txt`, `-Ilink_dir`), and comma/semicolon composite arguments mixing URLs, `file://`, or escape paths.
+  - Added Windows `taskkill` process-tree fallback if Win32 Job Object assignment fails.
+- **MV3 Extension Deadlock Recovery & Panel Origin Check (`extensions/tierforge-bridge/background.js`, `extensions/tierforge-bridge/content_bridge.js`, `plugins/vieforge-lens/ui/panel.html`):**
+  - Serialized WebSocket job dispatch with a lock, ignored stale mismatched `TIERFORGE_JOB_RESULT` messages, released locks immediately on tab close (`TAB_CLOSED_BEFORE_RESULT`), swallowed offline HTTP fallback errors cleanly, preserved expired/live job TTL across MV3 cold wake-ups, and triggered expiry checks on WebSocket heartbeats.
+  - Switched login-page detection to parsed hostname/pathname matching (avoiding false blocks on chat URLs containing `login`), added Flow selector support, updated `SECURITY.md` to reflect all 6 AI web app origins, and enforced `if (ev.source !== window.parent) return;` in VieForge Lens.
+
+### Fixed & Improved
+- **Atomic JSONL Log Rotation (`core/paths.py`):** Replaced truncate-in-place rotation with `os.replace()` staging to prevent losing concurrently appended log lines during `vieforge doctor --fix`.
+- **Accurate SBOM Runtime Dep Reporting (`core/sbom_exporter.py`):** Reported declared runtime dependencies accurately for external projects alongside atomic CycloneDX 1.6 writes via `atomic_write_json()`.
+- **Strict Pytest Summary Parsing (`core/step_auditor.py`):** Parsed pass/fail counts strictly from pytest's final summary line to avoid stdout false positives.
+
+### Testing
+- **v0.9.4 Security Hardening Regression Suites (`tests/test_security_hardening_v094_a.py`, `tests/test_security_hardening_v094_b.py`):** Added end-to-end socket, Node.js MV3 worker, ReDoS timing, symlink/composite sandbox, pairing-code, policy evasion, SBOM, and atomic rotation regressions (`230+` tests green).
+
 ## [0.9.3] - 2026-12-27
 
 ### Security & Hardening
