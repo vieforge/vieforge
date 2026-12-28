@@ -1600,7 +1600,8 @@
             <li data-i18n="ocKit3"><strong>VieQA</strong> shift-left release gates cutting human review fatigue + multi-project cockpit (<code>cockpit.config.json</code>, EN/VI, &lt;500 lines/file).</li>
           </ul>
           <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <button type="button" class="btn btn-primary btn-sm open-reserve-btn" data-tier="founding_solo" data-i18n="ocKitCta">Reserve Founding ($49)</button>
+            <button type="button" class="btn btn-primary btn-sm open-reserve-btn" data-tier="founding_solo" data-i18n="ocKitCta">Buy Founding ($49)</button>
+            <button type="button" class="btn btn-ghost btn-sm open-reserve-btn" data-tier="team_kit" data-i18n="ocTeamCta">Buy Team ($199)</button>
             <a href="https://github.com/vieforge/vieforge/blob/main/docs/OPEN_CORE_COCKPIT_CONTRACT.md" target="_blank" rel="noopener" style="font-size:13px;" data-i18n="ocContractLink">Public contract →</a>
           </div>
         </div>
@@ -1688,6 +1689,7 @@
       </div>
       <div class="foot-links">
         <a href="https://github.com/vieforge/vieforge" target="_blank" rel="noopener">GitHub</a>
+        <a href="https://github.com/vieforge/vieforge/discussions" target="_blank" rel="noopener">Discussions</a>
         <a href="https://ko-fi.com/aivieforge" target="_blank" rel="noopener" data-i18n="footSupport">Support</a>
         <button type="button" class="open-qr-btn" style="background:none;border:none;padding:0;color:var(--emerald);font-weight:600;font-size:inherit;cursor:pointer;font-family:inherit;">VietQR (VN)</button>
         <a href="mailto:hello@vieforge.dev">hello@vieforge.dev</a>
@@ -1863,7 +1865,8 @@
         ocKit1: "One-time perpetual license + 12 months updates (separate private repo, <strong>0% token markup / BYOK</strong>).",
         ocKit2: "<strong>Dark Cockpit &amp; Digital Andon Cord:</strong> silent during routine work; lights up only on blockers or <strong>One-Way Door</strong> write approvals.",
         ocKit3: "<strong>VieQA</strong> shift-left release gates cutting human review fatigue + multi-project cockpit (<code>cockpit.config.json</code>, EN/VI, &lt;500 lines/file).",
-        ocKitCta: "Reserve Founding ($49)",
+        ocKitCta: "Buy Founding ($49)",
+        ocTeamCta: "Buy Team ($199)",
         ocContractLink: "Public contract →",
         ocAgencyTitle: "Done-With-You Setup — $299 Pilot Audit",
         ocAgency1: "Direct guardrail rollout for dev agencies &amp; small teams running Claude Code, Cursor, Codex, and Ollama in parallel.",
@@ -2035,7 +2038,8 @@
         ocKit1: "Mua đứt vĩnh viễn + 12 tháng cập nhật (kho kín tách rời, <strong>0% phụ phí token / BYOK</strong>).",
         ocKit2: "<strong>Buồng Lái Tối &amp; Dây Kéo Khẩn:</strong> im lặng khi chạy ổn; chỉ bật đèn khi gặp lỗi cứng hoặc cần duyệt <strong>Cửa 1 Chiều</strong>.",
         ocKit3: "Cổng kiểm định độc lập <strong>VieQA</strong> cắt mệt mỏi duyệt mã + buồng lái đa dự án (<code>cockpit.config.json</code>, Anh–Việt, &lt;500 dòng/tệp).",
-        ocKitCta: "Đặt gạch Sáng Lập ($49)",
+        ocKitCta: "Mua Sáng Lập ($49)",
+        ocTeamCta: "Mua bản Nhóm ($199)",
         ocContractLink: "Xem đặc tả công khai →",
         ocAgencyTitle: "Thiết Lập Đồng Hành — $299 Gói Khởi Điểm",
         ocAgency1: "Triển khai trực tiếp hàng rào an toàn cho đội dev &amp; agency chạy song song Claude Code, Cursor, Codex, Ollama.",
@@ -2259,10 +2263,10 @@
     });
     document.querySelectorAll(".drawer-link").forEach((a) => a.addEventListener("click", closeDrawer));
 
-    // Optional direct checkout URLs (Lemon Squeezy / Gumroad / Paddle). Empty = opens Founding Reservation modal.
+    // Direct Merchant-of-Record checkout URLs (Polar.sh, VAT-handled). Empty = opens Founding Reservation / Audit modal.
     const VIEFORGE_CHECKOUT_URLS = {
-      founding_solo: "",
-      team_kit: "",
+      founding_solo: "https://buy.polar.sh/polar_cl_QkgMjr6BLhfpzmAD62w4epOfFZnwBmt6KU5WZ0s66fQ",
+      team_kit: "https://buy.polar.sh/polar_cl_jziAGnJQ5ygqiu5aIaVQa4mPt3otdFkVL3oHP1bREpB",
       agency_audit: "",
     };
 
