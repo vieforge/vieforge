@@ -10,11 +10,13 @@
   --panel: #0c1324;
   --surface-2: #121c33;
   --surface-hover: #0f1c36;
+  --surface-featured: #0c1a30;
   --mask-solid: #000000;
 
   /* Borders & Specular */
-  --border: rgba(148, 163, 184, 0.14);
-  --border-strong: rgba(148, 163, 184, 0.24);
+  --border: rgba(148, 163, 184, 0.16);
+  --border-strong: rgba(148, 163, 184, 0.28);
+  --border-accent: rgba(56, 189, 248, 0.45);
   --line: rgba(148, 163, 184, 0.16);
   --specular: rgba(255, 255, 255, 0.08);
 
@@ -25,7 +27,7 @@
   --text-soft: #cbd5e1;
   --text-gradient-end: #b6c4da;
   --text-secondary: #94a3b8;
-  --muted: #8b9bb4;
+  --muted: #94a3b8;
   --text-dim: #64748b;
 
   /* Brand & Semantic Accents */
@@ -43,6 +45,8 @@
 
   --gold: #facc15;
   --gold-soft: #fde047;
+  --amber: #f59e0b;
+  --amber-soft: #fcd34d;
   --warn: #eab308;
   --orange: #f97316;
 
@@ -51,8 +55,12 @@
   --danger-soft: #fca5a5;
 
   /* Typography & Radii */
-  --font-sans: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-sans: "Inter", "Be Vietnam Pro", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
   --radius: 16px;
   --radius-sm: 10px;
+}
+
+html[lang="vi"] {
+  --font-sans: "Be Vietnam Pro", "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
