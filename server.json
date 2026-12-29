@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.vieforge/vieforge",
+  "title": "VieForge",
+  "description": "Zero-dependency MIT Python 3-tier AI coding-agent harness & local MCP server: 91% CI/pytest log trimmer, 15-family secret redaction, SQLite WAL crash-resume, USD caps, and local Ollama offloading.",
+  "repository": {
+    "url": "https://github.com/vieforge/vieforge",
+    "source": "github"
+  },
+  "version": "0.9.5",
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "vieforge",
+      "version": "0.9.5",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}
