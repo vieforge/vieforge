@@ -1432,7 +1432,7 @@
             <span style="display:inline-flex;gap:12px;align-items:center;flex-wrap:wrap;">
               <a href="https://ko-fi.com/aivieforge" target="_blank" rel="noopener" style="color:var(--accent);font-weight:600;white-space:nowrap;" data-i18n="calcSupportCta">Buy a coffee on Ko-fi</a>
               <span style="opacity:0.4;">·</span>
-              <button type="button" class="open-qr-btn" style="background:none;border:none;padding:0;color:var(--emerald);font-weight:600;font-size:12.5px;cursor:pointer;font-family:inherit;">VietQR (VN)</button>
+              <button type="button" class="open-qr-btn" data-i18n="vndNavBtn" style="background:none;border:none;padding:0;color:var(--emerald);font-weight:600;font-size:12.5px;cursor:pointer;font-family:inherit;">VND Transfer (VN)</button>
             </span>
           </div>
         </div>
@@ -1582,38 +1582,39 @@
       <p class="sub" data-i18n="openCoreSub">Unlike BUSL-1.1 or fair-code wrappers, VieForge Core is pure OSI MIT with zero runtime dependencies and SLSA provenance. Zero closed-source code is mixed into the MIT repo — 0% token markup (BYOK) across every tier.</p>
       <div class="grid-3">
         <div class="card" style="border-color:rgba(34,197,94,0.34);display:flex;flex-direction:column;">
-          <h3 style="color:var(--success);" data-i18n="ocMitTitle">MIT Core — $0 Forever</h3>
+          <h3 style="color:var(--success);" data-i18n="ocMitTitle">MIT Core + VieQA Lite — $0 Forever</h3>
           <ul class="list-clean yes" style="flex:1;">
             <li data-i18n="ocMit1">3-tier execution engine (<code>core/</code>, 100% Python stdlib, <code>dependencies = []</code>, SLSA-signed PyPI wheel).</li>
             <li data-i18n="ocMit2">SQLite WAL checkpoint/resume, cross-OS locks, shared-GPU VRAM lease &amp; hard USD budget caps.</li>
-            <li data-i18n="ocMit3"><code>1,039</code>-token overhead (vs. <code>150k+</code> MCP bloat), 91% CI trimmer, 15-family secret redaction &amp; AAIF (<code>AGENTS.md</code> / <code>SKILL.md</code>) installer.</li>
+            <li data-i18n="ocMit3"><code>1,039</code>-token overhead (vs. <code>150k+</code> MCP bloat), 91% CI trimmer, 15-family secret redaction, AAIF installer &amp; <strong>VieQA Lite</strong> (10 open commands incl. <code>verify-receipt</code>).</li>
           </ul>
           <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;">
             <a href="#hero" class="btn btn-ghost btn-sm" data-i18n="ocMitCta">Try in 30s (uvx / PyPI) →</a>
           </div>
         </div>
         <div class="card" style="border-color:rgba(56,189,248,0.45);display:flex;flex-direction:column;">
-          <h3 style="color:var(--accent);" data-i18n="ocKitTitle">Operating Kit — $49 Founding ($79 Launch) · $199 Team</h3>
+          <h3 style="color:var(--accent);" data-i18n="ocKitTitle">Operating Kit + VieQA Pro v2.2 — $49 Founding ($79 std) · $199 Team</h3>
           <ul class="list-clean yes" style="flex:1;">
-            <li data-i18n="ocKit1">One-time perpetual license + 12 months updates (separate private repo, <strong>0% token markup / BYOK</strong>).</li>
+            <li data-i18n="ocKit1">One-time purchase + 12 months updates: <strong>$49</strong> Founding Solo (<strong>$79</strong> std post-launch) or <strong>$199</strong> Team (up to 5 seats). Separate private repo, <strong>0% token markup / BYOK</strong>.</li>
             <li data-i18n="ocKit2"><strong>Dark Cockpit &amp; Digital Andon Cord:</strong> silent during routine work; lights up only on blockers or <strong>One-Way Door</strong> write approvals.</li>
-            <li data-i18n="ocKit3"><strong>VieQA</strong> shift-left release gates cutting human review fatigue + multi-project cockpit (<code>cockpit.config.json</code>, EN/VI, &lt;500 lines/file).</li>
+            <li data-i18n="ocKit3"><strong>Includes full local VieQA Pro v2.2</strong> (39 specialized local QA &amp; release-gate commands beyond free MIT <strong>VieQA Lite</strong>) + multi-project cockpit (<code>cockpit.config.json</code>, EN/VI, &lt;500 lines/file).</li>
           </ul>
-          <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <button type="button" class="btn btn-primary btn-sm open-reserve-btn" data-tier="founding_solo" data-i18n="ocKitCta">Buy Founding ($49)</button>
-            <button type="button" class="btn btn-ghost btn-sm open-reserve-btn" data-tier="team_kit" data-i18n="ocTeamCta">Buy Team ($199)</button>
+          <p style="margin:14px 0 10px;font-size:12px;color:var(--accent-soft);line-height:1.45;" data-i18n="ocKitPolarNote">Polar.sh checkout · Both tiers include full local <strong>VieQA Pro v2.2</strong> (one-time + 12mo updates)</p>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <button type="button" class="btn btn-primary btn-sm open-reserve-btn" data-tier="founding_solo" data-i18n="ocKitCta" style="white-space:normal;text-align:center;">Founding ($49) + VieQA Pro</button>
+            <button type="button" class="btn btn-ghost btn-sm open-reserve-btn" data-tier="team_kit" data-i18n="ocTeamCta" style="white-space:normal;text-align:center;">Team 5 Seats ($199) + VieQA Pro</button>
             <a href="https://github.com/vieforge/vieforge/blob/main/docs/OPEN_CORE_COCKPIT_CONTRACT.md" target="_blank" rel="noopener" style="font-size:13px;" data-i18n="ocContractLink">Public contract →</a>
           </div>
         </div>
         <div class="card" style="border-color:rgba(167,139,250,0.38);display:flex;flex-direction:column;">
-          <h3 style="color:var(--accent2);" data-i18n="ocAgencyTitle">Done-With-You Setup — $299 Pilot Audit</h3>
+          <h3 style="color:var(--accent2);" data-i18n="ocAgencyTitle">48h Proof-of-Control Independent Audit — Q1/2027</h3>
           <ul class="list-clean yes" style="flex:1;">
-            <li data-i18n="ocAgency1">Direct guardrail rollout for dev agencies &amp; small teams running Claude Code, Cursor, Codex, and Ollama in parallel.</li>
-            <li data-i18n="ocAgency2">Hard per-repo USD caps, 15-family secret redaction hooks, MCP tool-poisoning pin &amp; CycloneDX SBOM attestation.</li>
-            <li data-i18n="ocAgency3">Includes Team Operating Kit early access + custom handover checklist (1–2 day turnaround, 100% BYOK).</li>
+            <li data-i18n="ocAgency1"><strong>Pilot — $299</strong> (first 3 slots Q1/2027) → <strong>Standard — $700</strong> (48h) → <strong>Deep — $1,200</strong> (48–72h). Optional monthly Watchdog ($600–$1,500/mo).</li>
+            <li data-i18n="ocAgency2">Hard per-repo USD caps, 15-family secret redaction hooks, MCP tool-poisoning pin &amp; CycloneDX SBOM attestation — 100% local, zero cloud code upload.</li>
+            <li data-i18n="ocAgency3">Delivers a <strong>local independent technical audit receipt</strong> (referencing draft 2026 AI Agent control structures — not an official legal certification).</li>
           </ul>
           <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;">
-            <button type="button" class="btn btn-ghost btn-sm open-reserve-btn" data-tier="agency_audit" data-i18n="ocAgencyCta">Book Pilot Audit ($299)</button>
+            <button type="button" class="btn btn-ghost btn-sm open-reserve-btn" data-tier="audit_pilot" data-i18n="ocAgencyCta" style="white-space:normal;text-align:center;">Book Audit (from $299 Pilot)</button>
           </div>
         </div>
       </div>
@@ -1691,7 +1692,7 @@
         <a href="https://github.com/vieforge/vieforge" target="_blank" rel="noopener">GitHub</a>
         <a href="https://github.com/vieforge/vieforge/discussions" target="_blank" rel="noopener">Discussions</a>
         <a href="https://ko-fi.com/aivieforge" target="_blank" rel="noopener" data-i18n="footSupport">Support</a>
-        <button type="button" class="open-qr-btn" style="background:none;border:none;padding:0;color:var(--emerald);font-weight:600;font-size:inherit;cursor:pointer;font-family:inherit;">VietQR (VN)</button>
+        <button type="button" class="open-qr-btn" data-i18n="vndNavBtn" style="background:none;border:none;padding:0;color:var(--emerald);font-weight:600;font-size:inherit;cursor:pointer;font-family:inherit;">VND Transfer (VN)</button>
         <a href="mailto:hello@vieforge.dev">hello@vieforge.dev</a>
         <a href="mailto:security@vieforge.dev">security@vieforge.dev</a>
       </div>
@@ -1701,15 +1702,17 @@
   <div id="reserveModal" role="dialog" aria-modal="true" aria-labelledby="resTitle" style="display:none;position:fixed;inset:0;z-index:101;background:rgba(2,6,23,0.82);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:16px;">
     <div style="background:var(--panel);border:1px solid var(--border-strong);border-radius:18px;max-width:460px;width:100%;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,0.65);position:relative;max-height:92vh;overflow-y:auto;">
       <button type="button" id="closeReserveBtn" aria-label="Close" style="position:absolute;top:12px;right:14px;background:none;border:none;color:var(--muted);font-size:24px;line-height:1;cursor:pointer;">&times;</button>
-      <h3 id="resTitle" style="margin:0 0 6px;font-size:19px;" data-i18n="resTitle">Book Pilot Audit — 48h Proof-of-Control ($299)</h3>
-      <p style="margin:0 0 14px;font-size:13px;color:var(--muted);" data-i18n="resSub">Founding ($49) and Team ($199) checkout directly via Polar.sh. Use this form to request a Done-With-You 48h Proof-of-Control guardrail audit (100% local, zero cloud code upload).</p>
+      <h3 id="resTitle" style="margin:0 0 6px;font-size:19px;" data-i18n="resTitle">Book 48h Proof-of-Control Audit (Q1/2027)</h3>
+      <p style="margin:0 0 14px;font-size:13px;color:var(--muted);" data-i18n="resSub">Founding Solo ($49, std $79) and Team 5 Seats ($199) checkout directly on Polar.sh — both include full local VieQA Pro v2.2 + 12mo updates. This form requests a local independent technical audit receipt (referencing draft 2026 AI Agent control structures — not an official legal certification).</p>
       <div style="display:grid;gap:12px;text-align:left;">
         <label style="font-size:13px;color:var(--text);">
           <span style="display:block;margin-bottom:5px;font-weight:600;" data-i18n="resTierLbl">Package Tier</span>
           <select id="resTier" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text-bright);font-size:14px;">
-            <option value="agency_audit" selected>Agency Done-With-You Setup &amp; 48h Proof-of-Control Audit — $299 pilot</option>
-            <option value="founding_solo">Founding Solo — $49 one-time (Polar.sh checkout, 12mo updates)</option>
-            <option value="team_kit">Team Operating Kit — $199 one-time (Polar.sh checkout, up to 5 devs)</option>
+            <option value="audit_pilot" data-i18n="resOptPilot" selected>Pilot — $299 (first 3 slots Q1/2027)</option>
+            <option value="audit_standard" data-i18n="resOptStd">Standard 48h — $700 (recommended)</option>
+            <option value="audit_deep" data-i18n="resOptDeep">Deep 48–72h — $1,200 (+ optional monthly Watchdog)</option>
+            <option value="founding_solo" data-i18n="resOptSolo">Founding Solo — $49 one-time (std $79, incl. VieQA Pro v2.2, Polar.sh)</option>
+            <option value="team_kit" data-i18n="resOptTeam">Team 5 Seats — $199 one-time (incl. VieQA Pro v2.2, Polar.sh)</option>
           </select>
         </label>
         <label style="font-size:13px;color:var(--text);">
@@ -1731,19 +1734,20 @@
         <button type="button" id="confirmReserveBtn" class="btn btn-primary btn-sm" data-i18n="resSendBtn">Send Audit Request (hello@vieforge.dev)</button>
         <button type="button" id="copyReserveBtn" class="btn btn-ghost btn-sm" data-i18n="resCopyBtn">Copy Request</button>
       </div>
-      <p id="resStatus" style="margin:10px 0 0;font-size:12px;color:var(--success);min-height:16px;"></p>
+      <p style="margin:10px 0 0;font-size:12px;color:var(--muted);line-height:1.5;" data-i18n="resVndNote">Domestic VND bank transfer (Household Business account) is currently being activated — please use Polar.sh for international checkout or message us directly to reserve your slot.</p>
+      <p id="resStatus" style="margin:8px 0 0;font-size:12px;color:var(--success);min-height:16px;"></p>
     </div>
   </div>
 
   <div id="qrModal" role="dialog" aria-modal="true" aria-labelledby="qrTitle" style="display:none;position:fixed;inset:0;z-index:100;background:rgba(2,6,23,0.8);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:20px;">
-    <div style="background:var(--panel);border:1px solid var(--border-strong);border-radius:18px;max-width:360px;width:100%;padding:24px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,0.65);position:relative;">
+    <div style="background:var(--panel);border:1px solid var(--border-strong);border-radius:18px;max-width:400px;width:100%;padding:24px;text-align:center;box-shadow:0 24px 60px rgba(0,0,0,0.65);position:relative;">
       <button type="button" id="closeQrBtn" aria-label="Close" style="position:absolute;top:12px;right:14px;background:none;border:none;color:var(--muted);font-size:24px;line-height:1;cursor:pointer;">&times;</button>
-      <h3 id="qrTitle" style="margin:0 0 6px;font-size:18px;" data-i18n="qrTitle">Support VieForge via VietQR</h3>
-      <p style="margin:0 0 14px;font-size:13px;color:var(--muted);" data-i18n="qrSub">Scan with any Vietnamese banking app (VPBank • 0% fee). Thank you for supporting MIT open-source!</p>
-      <img src="assets/vietqr.png" alt="VietQR VPBank NGUYEN THANH HOANG 374331566" style="width:100%;max-width:250px;border-radius:14px;display:block;margin:0 auto 16px;background:var(--text-bright);" />
+      <h3 id="qrTitle" style="margin:0 0 8px;font-size:18px;" data-i18n="qrTitle">Domestic VND Transfer — Activating</h3>
+      <p style="margin:0 0 18px;font-size:13.5px;color:var(--muted);line-height:1.6;" data-i18n="qrSub">Domestic VND bank transfer (Household Business account) is currently being activated — please use Polar.sh for international checkout or message us directly to reserve your slot.</p>
       <div style="display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;">
-        <button type="button" id="copyAcctBtn" class="btn btn-ghost btn-sm" data-i18n="qrCopy">Copy Account: 374331566</button>
-        <a href="https://ko-fi.com/aivieforge" target="_blank" rel="noopener" class="btn btn-primary btn-sm">Ko-fi (Global)</a>
+        <button type="button" class="btn btn-primary btn-sm open-reserve-btn" data-tier="founding_solo" data-i18n="qrPolarCta">Polar.sh ($49 + VieQA Pro)</button>
+        <a href="mailto:hello@vieforge.dev?subject=%5BVieForge%20VN%5D%20Reserve%20Slot" class="btn btn-ghost btn-sm" data-i18n="qrContactCta">Email to reserve slot</a>
+        <a href="https://ko-fi.com/aivieforge" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">Ko-fi (Support)</a>
       </div>
     </div>
   </div>
@@ -1856,26 +1860,33 @@
         kickerOpenCore: "Transparent Open-Core Boundary",
         openCoreTitle: "100% Pure MIT Core vs. Optional Dark Cockpit Operating Kit",
         openCoreSub: "Unlike BUSL-1.1 or fair-code wrappers, VieForge Core is pure OSI MIT with zero runtime dependencies and SLSA provenance. Zero closed-source code is mixed into the MIT repo — 0% token markup (BYOK) across every tier.",
-        ocMitTitle: "MIT Core — $0 Forever",
+        ocMitTitle: "MIT Core + VieQA Lite — $0 Forever",
         ocMit1: "3-tier execution engine (<code>core/</code>, 100% Python stdlib, <code>dependencies = []</code>, SLSA-signed PyPI wheel).",
         ocMit2: "SQLite WAL checkpoint/resume, cross-OS locks, shared-GPU VRAM lease &amp; hard USD budget caps.",
-        ocMit3: "<code>1,039</code>-token overhead (vs. <code>150k+</code> MCP bloat), 91% CI trimmer, 15-family secret redaction &amp; AAIF (<code>AGENTS.md</code> / <code>SKILL.md</code>) installer.",
+        ocMit3: "<code>1,039</code>-token overhead (vs. <code>150k+</code> MCP bloat), 91% CI trimmer, 15-family secret redaction, AAIF installer &amp; <strong>VieQA Lite</strong> (10 open commands incl. <code>verify-receipt</code>).",
         ocMitCta: "Try in 30s (uvx / PyPI) →",
-        ocKitTitle: "Operating Kit — $49 Founding ($79 Launch) · $199 Team",
-        ocKit1: "One-time perpetual license + 12 months updates (separate private repo, <strong>0% token markup / BYOK</strong>).",
+        ocKitTitle: "Operating Kit + VieQA Pro v2.2 — $49 Founding ($79 std) · $199 Team",
+        ocKit1: "One-time purchase + 12 months updates: <strong>$49</strong> Founding Solo (<strong>$79</strong> std post-launch) or <strong>$199</strong> Team (up to 5 seats). Separate private repo, <strong>0% token markup / BYOK</strong>.",
         ocKit2: "<strong>Dark Cockpit &amp; Digital Andon Cord:</strong> silent during routine work; lights up only on blockers or <strong>One-Way Door</strong> write approvals.",
-        ocKit3: "<strong>VieQA</strong> shift-left release gates cutting human review fatigue + multi-project cockpit (<code>cockpit.config.json</code>, EN/VI, &lt;500 lines/file).",
-        ocKitCta: "Buy Founding ($49)",
-        ocTeamCta: "Buy Team ($199)",
+        ocKit3: "<strong>Includes full local VieQA Pro v2.2</strong> (39 specialized local QA &amp; release-gate commands beyond free MIT <strong>VieQA Lite</strong>) + multi-project cockpit (<code>cockpit.config.json</code>, EN/VI, &lt;500 lines/file).",
+        ocKitPolarNote: "Polar.sh checkout · Both tiers include full local <strong>VieQA Pro v2.2</strong> (one-time + 12mo updates)",
+        ocKitCta: "Founding ($49) + VieQA Pro",
+        ocTeamCta: "Team 5 Seats ($199) + VieQA Pro",
         ocContractLink: "Public contract →",
-        ocAgencyTitle: "Done-With-You Setup — $299 Pilot Audit",
-        ocAgency1: "Direct guardrail rollout for dev agencies &amp; small teams running Claude Code, Cursor, Codex, and Ollama in parallel.",
-        ocAgency2: "Hard per-repo USD caps, 15-family secret redaction hooks, MCP tool-poisoning pin &amp; CycloneDX SBOM attestation.",
-        ocAgency3: "Includes Team Operating Kit early access + custom handover checklist (1–2 day turnaround, 100% BYOK).",
-        ocAgencyCta: "Book Pilot Audit ($299)",
-        resTitle: "Book Pilot Audit — 48h Proof-of-Control ($299)",
-        resSub: "Founding ($49) and Team ($199) checkout directly via Polar.sh. Use this form to request a Done-With-You 48h Proof-of-Control guardrail audit (100% local, zero cloud code upload).",
+        ocAgencyTitle: "48h Proof-of-Control Independent Audit — Q1/2027",
+        ocAgency1: "<strong>Pilot — $299</strong> (first 3 slots Q1/2027) → <strong>Standard — $700</strong> (48h) → <strong>Deep — $1,200</strong> (48–72h). Optional monthly Watchdog ($600–$1,500/mo).",
+        ocAgency2: "Hard per-repo USD caps, 15-family secret redaction hooks, MCP tool-poisoning pin &amp; CycloneDX SBOM attestation — 100% local, zero cloud code upload.",
+        ocAgency3: "Delivers a <strong>local independent technical audit receipt</strong> (referencing draft 2026 AI Agent control structures — not an official legal certification).",
+        ocAgencyCta: "Book Audit (from $299 Pilot)",
+        resTitle: "Book 48h Proof-of-Control Audit (Q1/2027)",
+        resSub: "Founding Solo ($49, std $79) and Team 5 Seats ($199) checkout directly on Polar.sh — both include full local VieQA Pro v2.2 + 12mo updates. This form requests a local independent technical audit receipt (referencing draft 2026 AI Agent control structures — not an official legal certification).",
         resTierLbl: "Package Tier",
+        resOptPilot: "Pilot — $299 (first 3 slots Q1/2027)",
+        resOptStd: "Standard 48h — $700 (recommended)",
+        resOptDeep: "Deep 48–72h — $1,200 (+ optional monthly Watchdog)",
+        resOptSolo: "Founding Solo — $49 one-time (std $79, incl. VieQA Pro v2.2, Polar.sh)",
+        resOptTeam: "Team 5 Seats — $199 one-time (incl. VieQA Pro v2.2, Polar.sh)",
+        resVndNote: "Domestic VND bank transfer (Household Business account) is currently being activated — please use Polar.sh for international checkout or message us directly to reserve your slot.",
         resStackLbl: "Primary AI Coding Stack",
         resPainLbl: "Biggest Bottleneck Right Now (optional)",
         resSendBtn: "Send Audit Request (hello@vieforge.dev)",
@@ -1885,10 +1896,11 @@
         calcSupportNote: "100% MIT & free forever. Saved you API budget?",
         calcSupportCta: "Buy a coffee on Ko-fi",
         footSupport: "Support",
-        qrTitle: "Support VieForge via VietQR",
-        qrSub: "Scan with any Vietnamese banking app (VPBank • 0% fee). Thank you for supporting MIT open-source!",
-        qrCopy: "Copy Account: 374331566",
-        qrCopied: "Copied: 374331566",
+        vndNavBtn: "VND Transfer (VN)",
+        qrTitle: "Domestic VND Transfer — Activating",
+        qrSub: "Domestic VND bank transfer (Household Business account) is currently being activated — please use Polar.sh for international checkout or message us directly to reserve your slot.",
+        qrPolarCta: "Polar.sh ($49 + VieQA Pro)",
+        qrContactCta: "Email to reserve slot",
         kickerFaq: "Quick Answers",
         kickerCases: "Live Unmocked Hardware Verification & Usage Tiers",
         casesTitle: "Honest Expectations by Usage Tier (L0–L3)",
@@ -2029,26 +2041,33 @@
         kickerOpenCore: "Ranh Giới Open-Core Minh Bạch",
         openCoreTitle: "Lõi MIT Thuần 100% vs. Buồng Lái Tối (Operating Kit)",
         openCoreSub: "Khác với các công cụ khóa BUSL-1.1 hay fair-code, Lõi VieForge là MIT chuẩn OSI 100%, 0 thư viện ngoài và có chữ ký SLSA. Không trộn mã kín vào kho MIT — 0% phụ phí token (BYOK) ở mọi gói.",
-        ocMitTitle: "Lõi MIT — $0 Vĩnh Viễn",
+        ocMitTitle: "Lõi MIT + VieQA Lite — $0 Vĩnh Viễn",
         ocMit1: "Bộ máy 3 tầng (<code>core/</code>, 100% Python stdlib, <code>dependencies = []</code>, gói PyPI ký chứng thực SLSA).",
         ocMit2: "Checkpoint SQLite WAL, khóa liên HĐH, thuê bao VRAM GPU dùng chung &amp; trần ngân sách USD cứng.",
-        ocMit3: "Phí nền chỉ <code>1.039</code> token (so với phình <code>150k+</code> MCP), nén log CI 91%, che 15 họ khóa mật &amp; chuẩn AAIF (<code>AGENTS.md</code> / <code>SKILL.md</code>).",
+        ocMit3: "Phí nền chỉ <code>1.039</code> token (so với phình <code>150k+</code> MCP), nén log CI 91%, che 15 họ khóa mật, chuẩn AAIF &amp; <strong>VieQA Lite</strong> (10 lệnh mở gồm <code>verify-receipt</code>).",
         ocMitCta: "Chạy thử 30 giây (uvx / PyPI) →",
-        ocKitTitle: "Operating Kit — $49 Sáng Lập ($79 Chuẩn) · $199 Nhóm",
-        ocKit1: "Mua đứt vĩnh viễn + 12 tháng cập nhật (kho kín tách rời, <strong>0% phụ phí token / BYOK</strong>).",
+        ocKitTitle: "Operating Kit + VieQA Pro v2.2 — $49 Sáng Lập ($79 chuẩn) · $199 Nhóm",
+        ocKit1: "Mua đứt 1 lần + 12 tháng cập nhật: <strong>$49</strong> Founding Solo (<strong>$79</strong> chuẩn sau mở hàng) hoặc <strong>$199</strong> Team (tối đa 5 máy). Kho kín tách rời, <strong>0% phụ phí token / BYOK</strong>.",
         ocKit2: "<strong>Buồng Lái Tối &amp; Dây Kéo Khẩn:</strong> im lặng khi chạy ổn; chỉ bật đèn khi gặp lỗi cứng hoặc cần duyệt <strong>Cửa 1 Chiều</strong>.",
-        ocKit3: "Cổng kiểm định độc lập <strong>VieQA</strong> cắt mệt mỏi duyệt mã + buồng lái đa dự án (<code>cockpit.config.json</code>, Anh–Việt, &lt;500 dòng/tệp).",
-        ocKitCta: "Mua Sáng Lập ($49)",
-        ocTeamCta: "Mua bản Nhóm ($199)",
+        ocKit3: "<strong>Đã gộp trọn bộ VieQA Pro v2.2 cục bộ</strong> (39 lệnh kiểm thử &amp; cổng phát hành chuyên sâu, mở rộng từ <strong>VieQA Lite</strong> MIT miễn phí) + buồng lái đa dự án (<code>cockpit.config.json</code>, Anh–Việt, &lt;500 dòng/tệp).",
+        ocKitPolarNote: "Thanh toán Polar.sh · Cả 2 gói đều gộp sẵn trọn bộ <strong>VieQA Pro v2.2</strong> cục bộ (mua đứt + 12 tháng cập nhật)",
+        ocKitCta: "Founding ($49) + VieQA Pro",
+        ocTeamCta: "Team 5 máy ($199) + VieQA Pro",
         ocContractLink: "Xem đặc tả công khai →",
-        ocAgencyTitle: "Thiết Lập Đồng Hành — $299 Gói Khởi Điểm",
-        ocAgency1: "Triển khai trực tiếp hàng rào an toàn cho đội dev &amp; agency chạy song song Claude Code, Cursor, Codex, Ollama.",
-        ocAgency2: "Khóa trần USD theo từng kho, hook che 15 họ khóa mật, khóa chống đầu độc MCP &amp; xuất chứng chỉ SBOM CycloneDX.",
-        ocAgency3: "Tặng kèm quyền sớm Team Operating Kit + bộ danh mục bàn giao chuẩn (hoàn thành 1–2 ngày, 100% BYOK).",
-        ocAgencyCta: "Đặt lịch Kiểm Toán ($299)",
-        resTitle: "Đặt Lịch Kiểm Định 48h Proof-of-Control ($299)",
-        resSub: "Hai gói Sáng Lập ($49) và Nhóm ($199) thanh toán trực tiếp qua Polar.sh. Biểu mẫu này dùng để đặt lịch kiểm định rào an toàn 48h Proof-of-Control (100% cục bộ, 0 gửi mã lên đám mây).",
+        ocAgencyTitle: "Kiểm Định Độc Lập 48 Giờ Proof-of-Control — Q1/2027",
+        ocAgency1: "<em>Mức phí ưu đãi hỗ trợ đội ngũ kỹ thuật tại Việt Nam:</em> <strong>Pilot — 4,5 triệu</strong> (giới hạn 3 suất đầu Q1/2027) → <strong>Chuẩn — 8 triệu</strong> (48h) → <strong>Chuyên sâu — 12 triệu</strong> (48–72h). Tùy chọn Watchdog hàng tháng (5–10 triệu/tháng).",
+        ocAgency2: "Khóa trần USD theo từng kho, hook che 15 họ khóa mật, khóa chống đầu độc MCP &amp; xuất SBOM CycloneDX — chạy 100% cục bộ, không tải mã lên đám mây.",
+        ocAgency3: "Xuất <strong>biên lai kiểm định độc lập chạy tại chỗ</strong> (tham chiếu cấu trúc dự thảo kiểm soát AI Agent 2026 — không phải chứng nhận pháp lý chính thức).",
+        ocAgencyCta: "Đặt lịch Kiểm định (từ 4,5 triệu)",
+        resTitle: "Đặt Lịch Kiểm Định Độc Lập 48 Giờ Proof-of-Control",
+        resSub: "Gói Founding Solo ($49, chuẩn $79) và Team 5 máy ($199) thanh toán trực tiếp qua Polar.sh — đều gộp sẵn trọn bộ VieQA Pro v2.2 cục bộ + 12 tháng cập nhật. Mức phí kiểm định dưới đây là ưu đãi hỗ trợ đội ngũ kỹ thuật tại Việt Nam (biên lai kiểm định độc lập chạy tại chỗ, tham chiếu cấu trúc dự thảo kiểm soát AI Agent 2026 — không phải chứng nhận pháp lý chính thức).",
         resTierLbl: "Chọn gói quan tâm",
+        resOptPilot: "Pilot — 4,5 triệu (giới hạn 3 suất đầu Q1/2027)",
+        resOptStd: "Chuẩn 48h — 8 triệu (khuyên dùng)",
+        resOptDeep: "Chuyên sâu 48–72h — 12 triệu (+ tùy chọn Watchdog tháng)",
+        resOptSolo: "Founding Solo — $49 mua đứt (chuẩn $79, gộp VieQA Pro v2.2, Polar.sh)",
+        resOptTeam: "Team 5 máy — $199 mua đứt (gộp VieQA Pro v2.2, Polar.sh)",
+        resVndNote: "Thanh toán chuyển khoản VNĐ (tài khoản Hộ kinh doanh) đang hoàn tất kích hoạt — vui lòng dùng Polar.sh quốc tế hoặc nhắn trực tiếp để giữ suất.",
         resStackLbl: "Bộ công cụ AI đang dùng chính",
         resPainLbl: "Nút thắt lớn nhất hiện tại (tùy chọn)",
         resSendBtn: "Gửi yêu cầu qua Email (hello@vieforge.dev)",
@@ -2058,10 +2077,11 @@
         calcSupportNote: "Miễn phí vĩnh viễn (MIT). Giúp bạn tiết kiệm tiền API?",
         calcSupportCta: "Mời ly cà phê trên Ko-fi",
         footSupport: "Ủng hộ",
-        qrTitle: "Mời VieForge ly cà phê qua VietQR",
-        qrSub: "Quét bằng mọi ứng dụng ngân hàng VN (VPBank • 0% phí). Cảm ơn bạn đã tiếp sức cho mã nguồn mở MIT!",
-        qrCopy: "Sao chép STK: 374331566",
-        qrCopied: "Đã chép: 374331566",
+        vndNavBtn: "Chuyển khoản VNĐ",
+        qrTitle: "Chuyển khoản VNĐ — Đang hoàn tất kích hoạt",
+        qrSub: "Thanh toán chuyển khoản VNĐ (tài khoản Hộ kinh doanh) đang hoàn tất kích hoạt — vui lòng dùng Polar.sh quốc tế hoặc nhắn trực tiếp để giữ suất.",
+        qrPolarCta: "Polar.sh ($49 + VieQA Pro)",
+        qrContactCta: "Nhắn trực tiếp giữ suất",
         kickerFaq: "Giải đáp nhanh",
         kickerCases: "Đo Sống Trên Phần Cứng Thật & Phân Loại 4 Cấp Độ",
         casesTitle: "Kỳ Vọng Đúng Thực Tế Theo Cấp Độ Sử Dụng (L0–L3)",
@@ -2268,6 +2288,9 @@
     const VIEFORGE_CHECKOUT_URLS = {
       founding_solo: "https://buy.polar.sh/polar_cl_QkgMjr6BLhfpzmAD62w4epOfFZnwBmt6KU5WZ0s66fQ",
       team_kit: "https://buy.polar.sh/polar_cl_jziAGnJQ5ygqiu5aIaVQa4mPt3otdFkVL3oHP1bREpB",
+      audit_pilot: "",
+      audit_standard: "",
+      audit_deep: "",
       agency_audit: "",
     };
 
@@ -2281,7 +2304,8 @@
         window.open(VIEFORGE_CHECKOUT_URLS[tier], "_blank", "noopener,noreferrer");
         return;
       }
-      if (tier && resTierEl) resTierEl.value = tier;
+      const mappedTier = tier === "agency_audit" ? "audit_pilot" : tier;
+      if (mappedTier && resTierEl) resTierEl.value = mappedTier;
       if (resStatusEl) resStatusEl.textContent = "";
       if (reserveModal) reserveModal.style.display = "flex";
     };
@@ -2295,10 +2319,10 @@
       reserveModal.addEventListener("click", (e) => { if (e.target === reserveModal) closeReserve(); });
     }
     const buildReservationPayload = () => {
-      const tierLabel = resTierEl ? resTierEl.options[resTierEl.selectedIndex].text : "Done-With-You Guardrail Audit ($299)";
+      const tierLabel = resTierEl ? resTierEl.options[resTierEl.selectedIndex].text : "48h Proof-of-Control Audit";
       const stack = resStackEl ? resStackEl.value : "Claude Code + Cursor";
       const note = (resNoteEl ? resNoteEl.value : "").trim() || "(none)";
-      const subject = `[VieForge Pilot Audit] ${tierLabel}`;
+      const subject = `[VieForge 48h Audit] ${tierLabel}`;
       const body = [
         "Hi VieForge team,",
         "",
@@ -2306,7 +2330,7 @@
         `Primary AI stack: ${stack}`,
         `Biggest bottleneck: ${note}`,
         "",
-        "Please reply with 48h Proof-of-Control pilot audit scheduling details.",
+        "Please reply with 48h Proof-of-Control independent audit scheduling details.",
       ].join("\n");
       return { subject, body };
     };
@@ -2334,7 +2358,7 @@
       });
     }
 
-    // VietQR Modal
+    // Domestic VND Transfer Modal (pending Household Business account activation)
     const qrModal = document.getElementById("qrModal");
     const openQr = () => { qrModal.style.display = "flex"; };
     const closeQr = () => { qrModal.style.display = "none"; };
@@ -2343,15 +2367,6 @@
     qrModal.addEventListener("click", (e) => { if (e.target === qrModal) closeQr(); });
     document.addEventListener("keydown", (e) => {
       if (e.key === "Escape") { closeQr(); closeReserve(); closeDrawer(); }
-    });
-    document.getElementById("copyAcctBtn").addEventListener("click", async () => {
-      try {
-        await navigator.clipboard.writeText("374331566");
-        const btn = document.getElementById("copyAcctBtn");
-        const t = I18N[lang] || I18N.en;
-        btn.textContent = t.qrCopied || I18N.en.qrCopied;
-        setTimeout(() => { btn.textContent = t.qrCopy || I18N.en.qrCopy; }, 1600);
-      } catch (_) {}
     });
 
     // Active Navigation Highlight on Scroll

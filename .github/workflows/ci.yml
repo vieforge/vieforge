@@ -6,13 +6,22 @@ on:
   pull_request:
     branches: [main]
 
+concurrency:
+  group: vieforge-ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test-and-audit:
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
         python-version: ["3.10", "3.12"]
+        exclude:
+          # Avoid parallel 2-slot macOS runner queue starvation on GitHub free tier while preserving full 3-OS & Py 3.10/3.12 coverage
+          - os: macos-latest
+            python-version: "3.10"
 
     runs-on: ${{ matrix.os }}
 
