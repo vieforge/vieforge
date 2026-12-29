@@ -1,7 +1,7 @@
 # 30-Second Release Verification Proof — VieForge (`vieforge`)
 
 - **Gate Verdict:** **PASS (`100.0/100`)**
-- **Release Cycle:** `vieforge 0.9.6` (Security Audit Remediation & Windows UX Polish: Linear-Time `O(n)` `posixpath.normpath` `rm` Guard Closing `/**`, `/./etc`, `/./`, `/.`, `/.*`, `/home/.`, `~/.`, `$HOME/.`, `""/`, `..`, Escaped-Space Traversal & Hardened `shutil.rmtree`/`rd` Across `PolicyGuard` & Isolated `python -I -S` Hooks; Immediate SQLite Handle Release + `actual_cost_usd` Accounting + Overlap Deduplication in `savings_report.py`; IDE-Scoped `--project` & Target Labels in `install_skill.py`; `cp1252` Dash Safety; Public Changelog Hygiene; `ja`/`de`/`ko` Open-Core/Audit Modal Localization; `server.json` & `glama.json` Manifests)
+- **Release Cycle:** `vieforge 0.9.6` (Security Audit Remediation & Windows UX Polish: Linear-Time `O(n)` `posixpath.normpath` `rm` Guard Closing `/**`, `/./etc`, `/./`, `/.`, `/.*`, Home/Var/Opt Dot-Globs, `""/`, `..`, Escaped-Space Traversal & Hardened `shutil.rmtree`/`rd` Across `PolicyGuard` & Isolated `python -I -S` Hooks; Immediate SQLite Handle Release + `actual_cost_usd` Accounting + Overlap Deduplication in `savings_report.py`; IDE-Scoped `--project` & Target Labels in `install_skill.py`; `cp1252` Dash Safety; Public Changelog Hygiene; `ja`/`de`/`ko` Open-Core/Audit Modal Localization; `server.json` & `glama.json` Manifests)
 - **Verification Date (UTC):** `2026-12-29`
 - **License & Core Purity:** **100% MIT Clean-Room**, **100% Python stdlib** in `core/` (`dependencies = []`, `0` third-party runtime packages)
 
