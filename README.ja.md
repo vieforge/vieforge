@@ -13,6 +13,8 @@
 [![Core: 100% Stdlib](https://img.shields.io/badge/Core-100%25%20Python%20Stdlib-brightgreen.svg)](docs/ja/SECURITY_AND_COMPLIANCE.md)
 [![OS: Windows | macOS | Linux](https://img.shields.io/badge/OS-Windows%20%7C%20macOS%20%7C%20Linux-lightgrey.svg)](skills/three-tier-orchestrator/references/hardware-profiles.md)
 [![Website: vieforge.dev](https://img.shields.io/badge/Website-vieforge.dev-2563eb.svg)](https://vieforge.dev)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-vieforge-vieforge-77475acb/badge.svg)](https://www.tensorblock.co/mcp/servers/github-vieforge-vieforge-77475acb)
+
 
 <p align="center">
   <a href="https://vieforge.dev">
