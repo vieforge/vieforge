@@ -114,6 +114,37 @@ def test_install_skill_and_absolute_mcp_snippet(tmp_path: Path) -> None:
     )
     assert h_setup.returncode == 0 and "VieForge" in h_setup.stdout
 
+    from scripts.install_skill import main as install_skill_main
+
+    custom_parent = tmp_path / "custom_skill_parent"
+    assert install_skill_main(["--target", "antigravity", "--custom-dir", str(custom_parent), "--dry-run"]) == 0
+    assert not (custom_parent / "three-tier-orchestrator").exists()
+    assert install_skill_main(["--target", "antigravity", "--custom-dir", str(custom_parent)]) == 0
+    assert (custom_parent / "three-tier-orchestrator" / "SKILL.md").is_file()
+
+    # P2-02: --project maps into the IDE skill subdir and --target all --project resolves real target labels
+    proj_dir = tmp_path / "ide_project_repo"
+    (proj_dir / ".claude").mkdir(parents=True)
+    assert install_skill_main(["--target", "claude", "--project", str(proj_dir), "--dry-run"]) == 0
+    assert not (proj_dir / ".claude" / "skills" / "three-tier-orchestrator").exists()
+    assert install_skill_main(["--target", "claude", "--project", str(proj_dir)]) == 0
+    assert (proj_dir / ".claude" / "skills" / "three-tier-orchestrator" / "SKILL.md").is_file()
+    assert not (proj_dir / "three-tier-orchestrator").exists()
+
+    proj_all_dir = tmp_path / "ide_project_all"
+    (proj_all_dir / ".cursor").mkdir(parents=True)
+    r_all = subprocess.run(
+        [sys.executable, str(repo_root / "scripts" / "install_skill.py"), "--target", "all", "--project", str(proj_all_dir), "--dry-run"],
+        capture_output=True,
+        text=True,
+        check=False,
+        timeout=15,
+    )
+    assert r_all.returncode == 0
+    assert "[all]" not in r_all.stdout
+    assert "[cursor]" in r_all.stdout
+    assert str(proj_all_dir / ".cursor" / "skills" / "three-tier-orchestrator") in r_all.stdout
+
 
 def test_release_version_sync_and_website_seo_assets() -> None:
     import re

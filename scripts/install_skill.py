@@ -71,11 +71,17 @@ def detect_installed_agents(home: Path | None = None) -> list[str]:
     return found or ["antigravity"]
 
 
-def resolve_target_dir(target: str, custom_dir: str | None = None, home: Path | None = None) -> Path:
+def resolve_target_dir(
+    target: str,
+    custom_dir: str | None = None,
+    home: Path | None = None,
+    project_dir: str | None = None,
+) -> Path:
     if custom_dir:
         return Path(custom_dir).expanduser().resolve() / "three-tier-orchestrator"
     canonical = normalize_target(target)
-    roots = _agent_roots(home)
+    base = Path(project_dir).expanduser().resolve() if project_dir else home
+    roots = _agent_roots(base)
     if canonical in roots:
         return roots[canonical][1]
     raise ValueError(f"Unsupported target: {target}")
@@ -187,7 +193,7 @@ def install_skill(dest: Path, *, dry_run: bool = False) -> list[str]:
     return copied
 
 
-def main() -> int:
+def main(argv: list[str] | None = None) -> int:
     ensure_utf8_stdio()
     valid_choices = (*ALL_TARGETS, *TARGET_ALIASES.keys(), "all")
     parser = argparse.ArgumentParser(
@@ -199,10 +205,18 @@ def main() -> int:
         default="antigravity",
         help="Target agent ecosystem (default: antigravity; supports codeium/windsurf, claude/claudecode, cursor, codex, cline/roo, vscode/copilot, or 'all').",
     )
-    parser.add_argument(
+    dest_group = parser.add_mutually_exclusive_group()
+    dest_group.add_argument(
         "--custom-dir",
+        dest="custom_dir",
         default=None,
-        help="Override destination parent directory for the skill folder.",
+        help="Override destination parent directory directly (<dir>/three-tier-orchestrator).",
+    )
+    dest_group.add_argument(
+        "--project",
+        dest="project",
+        default=None,
+        help="Target project root; installs into that project's IDE skill directory (e.g. <project>/.claude/skills/three-tier-orchestrator).",
     )
     parser.add_argument(
         "--dry-run",
@@ -219,10 +233,18 @@ def main() -> int:
         default=None,
         help="Optional path to write the generated Codex CLI TOML MCP snippet.",
     )
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
 
     canonical = normalize_target(args.target)
-    targets = [canonical] if args.custom_dir or canonical != "all" else detect_installed_agents()
+    if canonical == "all":
+        if args.project:
+            targets = detect_installed_agents(Path(args.project).expanduser().resolve())
+        elif args.custom_dir:
+            targets = ["antigravity"]
+        else:
+            targets = detect_installed_agents()
+    else:
+        targets = [canonical]
     snippet = build_mcp_snippet()
     toml_snippet = build_codex_toml_snippet()
     vscode_snippet = build_vscode_mcp_snippet()
@@ -231,7 +253,7 @@ def main() -> int:
 
     print(f"=== VieForge Multi-Agent Skill Installer ({mode}) ===")
     for t in targets:
-        dest = resolve_target_dir(t, args.custom_dir)
+        dest = resolve_target_dir(t, args.custom_dir, project_dir=args.project)
         files = install_skill(dest, dry_run=args.dry_run)
         print(f"[{t}] -> {dest} ({len(files)} files)")
 

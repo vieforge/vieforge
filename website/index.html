@@ -38,7 +38,7 @@
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
     "name": "VieForge",
-    "softwareVersion": "0.9.5",
+    "softwareVersion": "0.9.6",
     "applicationCategory": "DeveloperApplication",
     "operatingSystem": "Windows, macOS, Linux",
     "url": "https://vieforge.dev/",
@@ -1110,10 +1110,10 @@
   </div>
 
   <main id="main-content" class="container">
-    <section class="hero">
+    <section id="hero" class="hero">
       <div class="status-pill">
         <span class="pulse-dot" aria-hidden="true"></span>
-        <span data-i18n="heroPill">v0.9.5 · Anti-Illusion Telemetry Guard · VCR Replay · MIT 100% Python Stdlib</span>
+        <span data-i18n="heroPill">v0.9.6 · Anti-Illusion Telemetry Guard · VCR Replay · MIT 100% Python Stdlib</span>
       </div>
       <h1 data-i18n="heroTitle">Code First. Local LLM Second.<br /><span class="accent-grad">Cloud Last.</span></h1>
       <p class="lead" data-i18n="heroLead">
@@ -1127,7 +1127,7 @@
       </div>
 
       <div data-i18n="heroScopeBanner" style="margin:20px auto 6px;max-width:820px;width:100%;padding:14px 18px;border-radius:12px;border:1.5px solid #f59e0b;background:rgba(245,158,11,0.16);color:#fef3c7;font-size:13.5px;line-height:1.6;text-align:left;">
-        <strong style="color:#fbbf24;">⚠️ Anti-Illusion Telemetry Guard (v0.9.5):</strong> VieForge local counters measure <strong>ONLY</strong> workloads routed through VieForge tools/bridges. Closed host IDE chat replay, subagents, and server-side hidden reasoning/thinking tokens (High mode) are outside local visibility — always audited by <code>verify_telemetry_integrity()</code> so numbers never pretend to be total machine quota.
+        <strong style="color:#fbbf24;">⚠️ Anti-Illusion Telemetry Guard (v0.9.6):</strong> VieForge local counters measure <strong>ONLY</strong> workloads routed through VieForge tools/bridges. Closed host IDE chat replay, subagents, and server-side hidden reasoning/thinking tokens (High mode) are outside local visibility — always audited by <code>verify_telemetry_integrity()</code> so numbers never pretend to be total machine quota.
       </div>
 
       <div style="margin:28px auto 26px;max-width:820px;width:100%;">
@@ -1311,7 +1311,7 @@
           <div class="bar-track"><div class="bar-fill bar-vf" style="width:5.1%;"></div></div>
         </div>
         <div data-i18n="scopeGuard" style="margin-top:16px;padding:12px 14px;border-radius:10px;border:1px solid rgba(251,191,36,0.35);background:rgba(251,191,36,0.08);font-size:13px;color:var(--text);line-height:1.6;">
-          <strong>Anti-Illusion Telemetry Guard (v0.9.5):</strong> Local telemetry measures <em>only</em> workloads routed through VieForge tools and bridges. Closed host IDE conversation replay, subagents, and server-side hidden reasoning/thinking tokens (High mode) are outside local visibility and are explicitly flagged by <code>verify_telemetry_integrity()</code> so reported numbers never masquerade as total machine quota.
+          <strong>Anti-Illusion Telemetry Guard (v0.9.6):</strong> Local telemetry measures <em>only</em> workloads routed through VieForge tools and bridges. Closed host IDE conversation replay, subagents, and server-side hidden reasoning/thinking tokens (High mode) are outside local visibility and are explicitly flagged by <code>verify_telemetry_integrity()</code> so reported numbers never masquerade as total machine quota.
         </div>
       </div>
     </section>
@@ -1701,15 +1701,15 @@
   <div id="reserveModal" role="dialog" aria-modal="true" aria-labelledby="resTitle" style="display:none;position:fixed;inset:0;z-index:101;background:rgba(2,6,23,0.82);backdrop-filter:blur(8px);align-items:center;justify-content:center;padding:16px;">
     <div style="background:var(--panel);border:1px solid var(--border-strong);border-radius:18px;max-width:460px;width:100%;padding:24px;box-shadow:0 24px 60px rgba(0,0,0,0.65);position:relative;max-height:92vh;overflow-y:auto;">
       <button type="button" id="closeReserveBtn" aria-label="Close" style="position:absolute;top:12px;right:14px;background:none;border:none;color:var(--muted);font-size:24px;line-height:1;cursor:pointer;">&times;</button>
-      <h3 id="resTitle" style="margin:0 0 6px;font-size:19px;" data-i18n="resTitle">Reserve VieForge Operating Kit Early Access</h3>
-      <p style="margin:0 0 14px;font-size:13px;color:var(--muted);" data-i18n="resSub">Zero spam, zero lock-in. Lock in the Founding rate (100% refundable upon delivery) or request a Done-With-You team audit directly.</p>
+      <h3 id="resTitle" style="margin:0 0 6px;font-size:19px;" data-i18n="resTitle">Book Pilot Audit — 48h Proof-of-Control ($299)</h3>
+      <p style="margin:0 0 14px;font-size:13px;color:var(--muted);" data-i18n="resSub">Founding ($49) and Team ($199) checkout directly via Polar.sh. Use this form to request a Done-With-You 48h Proof-of-Control guardrail audit (100% local, zero cloud code upload).</p>
       <div style="display:grid;gap:12px;text-align:left;">
         <label style="font-size:13px;color:var(--text);">
           <span style="display:block;margin-bottom:5px;font-weight:600;" data-i18n="resTierLbl">Package Tier</span>
           <select id="resTier" style="width:100%;padding:10px 12px;border-radius:10px;border:1px solid var(--border-strong);background:var(--bg);color:var(--text-bright);font-size:14px;">
-            <option value="founding_solo">Founding Solo — $49 one-time (vs. $79 launch, 12mo updates)</option>
-            <option value="team_kit">Team Operating Kit — $199 one-time (up to 5 devs, 12mo updates)</option>
-            <option value="agency_audit">Agency Done-With-You Setup &amp; Guardrail Audit — $299 pilot</option>
+            <option value="agency_audit" selected>Agency Done-With-You Setup &amp; 48h Proof-of-Control Audit — $299 pilot</option>
+            <option value="founding_solo">Founding Solo — $49 one-time (Polar.sh checkout, 12mo updates)</option>
+            <option value="team_kit">Team Operating Kit — $199 one-time (Polar.sh checkout, up to 5 devs)</option>
           </select>
         </label>
         <label style="font-size:13px;color:var(--text);">
@@ -1728,7 +1728,7 @@
         </label>
       </div>
       <div style="margin-top:16px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-        <button type="button" id="confirmReserveBtn" class="btn btn-primary btn-sm" data-i18n="resSendBtn">Lock Rate via Email (hello@vieforge.dev)</button>
+        <button type="button" id="confirmReserveBtn" class="btn btn-primary btn-sm" data-i18n="resSendBtn">Send Audit Request (hello@vieforge.dev)</button>
         <button type="button" id="copyReserveBtn" class="btn btn-ghost btn-sm" data-i18n="resCopyBtn">Copy Request</button>
       </div>
       <p id="resStatus" style="margin:10px 0 0;font-size:12px;color:var(--success);min-height:16px;"></p>
@@ -1756,13 +1756,13 @@
         navCalc: "Calculator",
         navArch: "Architecture",
         navHonest: "Honest Scope",
-        heroPill: "v0.9.5 · Anti-Illusion Telemetry Guard · VCR Replay · MIT 100% Python Stdlib",
+        heroPill: "v0.9.6 · Anti-Illusion Telemetry Guard · VCR Replay · MIT 100% Python Stdlib",
         heroTitle: 'Code First. Local LLM Second.<br /><span class="accent-grad">Cloud Last.</span>',
         heroLead: "Stop burning Cloud AI Agent quota on raw CI logs, crashed retries, and repetitive extraction loops. With <strong>1,039 tokens</strong> of one-time overhead, VieForge trims <strong>91% of noisy CI logs</strong> in pure Python (<code>8.3 ms</code>), resumes interrupted jobs via SQLite WAL, and offloads short <code>&lt;4K</code> extraction batches locally (<strong>97.4% live-verified</strong> on <code>qwen3:8b</code>) — while keeping Cloud LLMs for complex coding.",
         ctaGithub: "Star on GitHub",
         ctaBench: "See Verified Benchmarks",
         ctaGuide: "Zero-Knowledge Install",
-        heroScopeBanner: '<strong style="color:#fbbf24;">⚠️ Anti-Illusion Telemetry Guard (v0.9.5):</strong> VieForge local counters measure <strong>ONLY</strong> workloads routed through VieForge tools/bridges. Closed host IDE chat replay, subagents, and server-side hidden reasoning/thinking tokens (High mode) are outside local visibility — always audited by <code>verify_telemetry_integrity()</code> so numbers never pretend to be total machine quota.',
+        heroScopeBanner: '<strong style="color:#fbbf24;">⚠️ Anti-Illusion Telemetry Guard (v0.9.6):</strong> VieForge local counters measure <strong>ONLY</strong> workloads routed through VieForge tools/bridges. Closed host IDE chat replay, subagents, and server-side hidden reasoning/thinking tokens (High mode) are outside local visibility — always audited by <code>verify_telemetry_integrity()</code> so numbers never pretend to be total machine quota.',
         tabPrompt: "1-Prompt",
         tabCli: "CLI Quickstart",
         tabDiff: "Before / After",
@@ -1800,7 +1800,7 @@
         barCloudVal: "52,732 tokens (100%)",
         barVfLabel: "With VieForge (incl. 1,039-token one-time session overhead)",
         barVfVal: "2,694 tokens (5.1% — 19.6x less)",
-        scopeGuard: "<strong>Anti-Illusion Telemetry Guard (v0.9.5):</strong> Local telemetry measures <em>only</em> workloads routed through VieForge tools and bridges. Closed host IDE conversation replay, subagents, and server-side hidden reasoning/thinking tokens (High mode) are outside local visibility and are explicitly flagged by <code>verify_telemetry_integrity()</code> so reported numbers never masquerade as total machine quota.",
+        scopeGuard: "<strong>Anti-Illusion Telemetry Guard (v0.9.6):</strong> Local telemetry measures <em>only</em> workloads routed through VieForge tools and bridges. Closed host IDE conversation replay, subagents, and server-side hidden reasoning/thinking tokens (High mode) are outside local visibility and are explicitly flagged by <code>verify_telemetry_integrity()</code> so reported numbers never masquerade as total machine quota.",
         kickerCalc: "Interactive Estimator",
         calcTitle: "Interactive Workload Savings Calculator",
         calcSub: "Pick a preset or slide to match your real batch volume to see exact monthly Cloud token & USD savings.",
@@ -1873,14 +1873,14 @@
         ocAgency2: "Hard per-repo USD caps, 15-family secret redaction hooks, MCP tool-poisoning pin &amp; CycloneDX SBOM attestation.",
         ocAgency3: "Includes Team Operating Kit early access + custom handover checklist (1–2 day turnaround, 100% BYOK).",
         ocAgencyCta: "Book Pilot Audit ($299)",
-        resTitle: "Reserve VieForge Operating Kit Early Access",
-        resSub: "Zero spam, zero lock-in. Lock in the Founding rate (100% refundable upon delivery) or request a Done-With-You team audit directly.",
+        resTitle: "Book Pilot Audit — 48h Proof-of-Control ($299)",
+        resSub: "Founding ($49) and Team ($199) checkout directly via Polar.sh. Use this form to request a Done-With-You 48h Proof-of-Control guardrail audit (100% local, zero cloud code upload).",
         resTierLbl: "Package Tier",
         resStackLbl: "Primary AI Coding Stack",
         resPainLbl: "Biggest Bottleneck Right Now (optional)",
-        resSendBtn: "Lock Rate via Email (hello@vieforge.dev)",
+        resSendBtn: "Send Audit Request (hello@vieforge.dev)",
         resCopyBtn: "Copy Request",
-        resCopied: "Copied reservation details — paste into email to hello@vieforge.dev!",
+        resCopied: "Copied audit request details — paste into email to hello@vieforge.dev!",
         resOpened: "Email draft opened to hello@vieforge.dev (or click Copy Request).",
         calcSupportNote: "100% MIT & free forever. Saved you API budget?",
         calcSupportCta: "Buy a coffee on Ko-fi",
@@ -1929,13 +1929,13 @@
         navCalc: "Máy tính tiết kiệm",
         navArch: "Kiến trúc 3 tầng",
         navHonest: "Giới hạn thật",
-        heroPill: "v0.9.5 · Khiên Chống Ảo Giác Số Liệu · VCR Replay · MIT 100% Python Stdlib",
+        heroPill: "v0.9.6 · Khiên Chống Ảo Giác Số Liệu · VCR Replay · MIT 100% Python Stdlib",
         heroTitle: 'Code trước. Local LLM thứ hai.<br /><span class="accent-grad">Cloud sau cùng.</span>',
         heroLead: "Đừng đốt hạn mức Cloud AI Agent vào log lỗi rác, chạy lại từ đầu khi rớt mạng hay các lô trích xuất lặp. Chỉ tốn đúng <strong>1.039 token</strong> nền 1 lần/phiên, VieForge cắt <strong>91% log CI rác</strong> bằng Python thuần (<code>8,3 ms</code>), lưu điểm dừng SQLite WAL, và đẩy các lô trích xuất ngắn dưới <code>4K</code> về máy nhà (<strong>đo sống giảm 97,4%</strong> trên <code>qwen3:8b</code>) — vẫn giữ AI Cloud làm việc thiết kế & lập trình khó.",
         ctaGithub: "Xem trên GitHub",
         ctaBench: "Xem bảng đo Token thật",
         ctaGuide: "Cài đặt cho người mới",
-        heroScopeBanner: '<strong style="color:#fbbf24;">⚠️ Khiên Chống Ảo Giác Số Liệu (v0.9.5):</strong> Đồng hồ VieForge <strong>CHỈ đo</strong> phần tác vụ đi qua công cụ/cầu nối của VieForge — <strong>KHÔNG phải</strong> tổng hạn mức (quota) cả máy. Lịch sử hội thoại gửi lặp của IDE đóng, trợ lý con và token suy luận ẩn trên máy chủ (chế độ High/Thinking) luôn được <code>verify_telemetry_integrity()</code> gắn cờ cảnh báo minh bạch.',
+        heroScopeBanner: '<strong style="color:#fbbf24;">⚠️ Khiên Chống Ảo Giác Số Liệu (v0.9.6):</strong> Đồng hồ VieForge <strong>CHỈ đo</strong> phần tác vụ đi qua công cụ/cầu nối của VieForge — <strong>KHÔNG phải</strong> tổng hạn mức (quota) cả máy. Lịch sử hội thoại gửi lặp của IDE đóng, trợ lý con và token suy luận ẩn trên máy chủ (chế độ High/Thinking) luôn được <code>verify_telemetry_integrity()</code> gắn cờ cảnh báo minh bạch.',
         tabPrompt: "1 Câu lệnh",
         tabCli: "Chạy CLI",
         tabDiff: "Trước / Sau",
@@ -1971,7 +1971,7 @@
         wTotal: "TỔNG THỰC CHI (Mô phỏng gộp lô + CI, đã cộng 1.039 token nền)",
         barCloudLabel: "Không dùng VieForge (Cloud Agent đọc từng tài liệu, log thô & chạy lại từ đầu)",
         barCloudVal: "52.732 token (100%)",
-        scopeGuard: "<strong>Khiên Chống Ảo Giác Số Liệu (v0.9.5):</strong> Đồng hồ VieForge <em>chỉ đo</em> phần khối lượng đi qua công cụ/cầu nối của VieForge. Lịch sử hội thoại gửi lặp của IDE đóng, trợ lý con và token suy luận ẩn trên máy chủ (chế độ High/Thinking) không thể nhìn thấy từ máy cục bộ và luôn được <code>verify_telemetry_integrity()</code> gắn cờ cảnh báo minh bạch để không bị nhầm là tổng hạn mức cả máy.",
+        scopeGuard: "<strong>Khiên Chống Ảo Giác Số Liệu (v0.9.6):</strong> Đồng hồ VieForge <em>chỉ đo</em> phần khối lượng đi qua công cụ/cầu nối của VieForge. Lịch sử hội thoại gửi lặp của IDE đóng, trợ lý con và token suy luận ẩn trên máy chủ (chế độ High/Thinking) không thể nhìn thấy từ máy cục bộ và luôn được <code>verify_telemetry_integrity()</code> gắn cờ cảnh báo minh bạch để không bị nhầm là tổng hạn mức cả máy.",
         barVfLabel: "Dùng VieForge (đã bao gồm 1.039 token nền cố định)",
         barVfVal: "2.694 token (5,1% — giảm 19,6x)",
         kickerCalc: "Ước tính tương tác",
@@ -2046,14 +2046,14 @@
         ocAgency2: "Khóa trần USD theo từng kho, hook che 15 họ khóa mật, khóa chống đầu độc MCP &amp; xuất chứng chỉ SBOM CycloneDX.",
         ocAgency3: "Tặng kèm quyền sớm Team Operating Kit + bộ danh mục bàn giao chuẩn (hoàn thành 1–2 ngày, 100% BYOK).",
         ocAgencyCta: "Đặt lịch Kiểm Toán ($299)",
-        resTitle: "Đặt Gạch Quyền Sớm VieForge Operating Kit",
-        resSub: "Không spam, không ràng buộc. Giữ suất giá Sáng Lập (hoàn tiền 100% khi bàn giao) hoặc đặt gói thiết lập đồng hành cho đội/agency.",
+        resTitle: "Đặt Lịch Kiểm Định 48h Proof-of-Control ($299)",
+        resSub: "Hai gói Sáng Lập ($49) và Nhóm ($199) thanh toán trực tiếp qua Polar.sh. Biểu mẫu này dùng để đặt lịch kiểm định rào an toàn 48h Proof-of-Control (100% cục bộ, 0 gửi mã lên đám mây).",
         resTierLbl: "Chọn gói quan tâm",
         resStackLbl: "Bộ công cụ AI đang dùng chính",
         resPainLbl: "Nút thắt lớn nhất hiện tại (tùy chọn)",
-        resSendBtn: "Giữ suất qua Email (hello@vieforge.dev)",
+        resSendBtn: "Gửi yêu cầu qua Email (hello@vieforge.dev)",
         resCopyBtn: "Sao chép nội dung",
-        resCopied: "Đã sao chép thông tin đặt gạch — dán gửi tới hello@vieforge.dev nhé!",
+        resCopied: "Đã sao chép yêu cầu kiểm định — dán gửi tới hello@vieforge.dev nhé!",
         resOpened: "Đã mở sẵn thư nháp tới hello@vieforge.dev (hoặc bấm Sao chép nội dung).",
         calcSupportNote: "Miễn phí vĩnh viễn (MIT). Giúp bạn tiết kiệm tiền API?",
         calcSupportCta: "Mời ly cà phê trên Ko-fi",
@@ -2208,8 +2208,9 @@
       try {
         await navigator.clipboard.writeText(txt);
         const btn = document.getElementById("copyActiveBtn");
-        btn.textContent = I18N[lang].copied;
-        setTimeout(() => { btn.textContent = I18N[lang].copyBtn; }, 1600);
+        const t = I18N[lang] || I18N.en;
+        btn.textContent = t.copied || I18N.en.copied;
+        setTimeout(() => { btn.textContent = t.copyBtn || I18N.en.copyBtn; }, 1600);
       } catch (_) {}
     });
 
@@ -2294,18 +2295,18 @@
       reserveModal.addEventListener("click", (e) => { if (e.target === reserveModal) closeReserve(); });
     }
     const buildReservationPayload = () => {
-      const tierLabel = resTierEl ? resTierEl.options[resTierEl.selectedIndex].text : "Founding Solo ($49)";
+      const tierLabel = resTierEl ? resTierEl.options[resTierEl.selectedIndex].text : "Done-With-You Guardrail Audit ($299)";
       const stack = resStackEl ? resStackEl.value : "Claude Code + Cursor";
       const note = (resNoteEl ? resNoteEl.value : "").trim() || "(none)";
-      const subject = `[VieForge Early Access] ${tierLabel}`;
+      const subject = `[VieForge Pilot Audit] ${tierLabel}`;
       const body = [
         "Hi VieForge team,",
         "",
-        `I would like to reserve: ${tierLabel}`,
+        `Requested scope: ${tierLabel}`,
         `Primary AI stack: ${stack}`,
         `Biggest bottleneck: ${note}`,
         "",
-        "Please reply with onboarding / Founding lock-in details.",
+        "Please reply with 48h Proof-of-Control pilot audit scheduling details.",
       ].join("\n");
       return { subject, body };
     };
@@ -2347,8 +2348,9 @@
       try {
         await navigator.clipboard.writeText("374331566");
         const btn = document.getElementById("copyAcctBtn");
-        btn.textContent = I18N[lang].qrCopied;
-        setTimeout(() => { btn.textContent = I18N[lang].qrCopy; }, 1600);
+        const t = I18N[lang] || I18N.en;
+        btn.textContent = t.qrCopied || I18N.en.qrCopied;
+        setTimeout(() => { btn.textContent = t.qrCopy || I18N.en.qrCopy; }, 1600);
       } catch (_) {}
     });
 

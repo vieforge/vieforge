@@ -162,7 +162,7 @@ _BLOCK_PATTERNS = (
         re.IGNORECASE,
     ),
     re.compile(
-        r"\brm\b(?=[^\n;|&]*(?:-[a-z]*r[a-z]*\b|--recursive\b))(?=[^\n;|&]*(?:-[a-z]*f[a-z]*\b|--force\b))[^\n;|&]*(?:\s+['\"]?/(?:(?:etc|usr|bin|sbin|boot|lib|lib64|sys|proc|dev|root)(?:['\"]|\s|$|/|[*;|&])|['\"]|\s|$|\*|[;|&])|\s+-[a-z]*[rf][a-z]*/(?:(?:etc|usr|bin|sbin|boot|lib|lib64|sys|proc|dev|root)(?:['\"]|\s|$|/|[*;|&])|['\"]|\s|$|\*|[;|&])|\s+--no-preserve-root\b)",
+        r"\brm\b(?=[^\n;|&)]*(?:-[a-z]*r[a-z]*\b|--recursive\b))(?=[^\n;|&)]*(?:-[a-z]*f[a-z]*\b|--force\b))[^\n;|&)]*(?:(?:\s+|(?:\s+-[a-z]*[rf][a-z]*))['\"`]?(?:\\*/+(?:(?:\.(?:/+(?:\*/*)?)?|\.\*/*|\*/*))?(?:['\"`]*(?:\s|$|[;|&)]))|\\*/+(?:etc|usr|bin|sbin|boot|lib|lib64|sys|proc|dev|root)(?:['\"`]*(?:\s|$|/|[;|&)*]))|\\*/+(?:home|var|opt)(?:/+(?:\*/*)?)?(?:['\"`]*(?:\s|$|[;|&)]))|(?:\\*/+|\$(?:home|\{home\})/|~[a-z0-9_.-]*/)(?:[^\s'\"`;|&)]*/)?\.\.(?:/|['\"`]*(?:\s|$|[;|&)*]))|(?:\$(?:home|\{home\})|~[a-z0-9_.-]*)(?:/+(?:\*/*)?)?(?:['\"`]*(?:\s|$|[;|&)])))|\s+['\"](?:\\*/+|\$(?:home|\{home\})/|~[a-z0-9_.-]*/)(?:[^'\"`;|&)\n]*/)?\.\.(?:/|['\"`]*(?:\s|$|[;|&)*]))|\s+--no-preserve-root\b)",
         re.IGNORECASE,
     ),
     re.compile(
@@ -440,12 +440,21 @@ def install_project_hooks(
 
 
 def main(argv: list[str] | None = None) -> int:
+    from core.paths import ensure_utf8_stdio
+
+    ensure_utf8_stdio()
     parser = argparse.ArgumentParser(
         prog="vieforge hook-install",
         description="Install project-scoped PreToolUse (Claude Code) & beforeShellExecution (Cursor) hooks.",
     )
     parser.add_argument("--target", choices=["claude", "cursor", "all"], default="all")
-    parser.add_argument("--project", default=".", help="Target repository directory (default: current directory).")
+    parser.add_argument(
+        "--project",
+        "--custom-dir",
+        dest="project",
+        default=".",
+        help="Target repository directory (default: current directory; alias: --custom-dir).",
+    )
     parser.add_argument("--dry-run", action="store_true", help="Preview files without writing to disk.")
     ns = parser.parse_args(argv)
 

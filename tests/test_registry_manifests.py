@@ -26,12 +26,15 @@ def test_official_mcp_registry_server_json_matches_version_and_readme() -> None:
     data = json.loads(path.read_text(encoding="utf-8"))
     assert data.get("name") == "io.github.vieforge/vieforge"
     assert data.get("version") == __version__
+    desc = str(data.get("description") or "")
+    assert 1 <= len(desc) <= 100, f"Official MCP Registry schema requires description <= 100 chars, got {len(desc)}"
     pkgs = data.get("packages") or []
     assert any(
         p.get("registryType") == "pypi"
         and p.get("identifier") == "vieforge"
         and p.get("version") == __version__
         and (p.get("transport") or {}).get("type") == "stdio"
+        and any(a.get("type") == "positional" and a.get("value") == "mcp" for a in (p.get("packageArguments") or []))
         for p in pkgs
     )
     readme = (REPO_ROOT / "README.md").read_text(encoding="utf-8")

@@ -585,7 +585,7 @@ def build_cdp_dom_eval_script(
     if (!node) return '';
     const c = node.cloneNode(true);
     for (const s of THINK_SELS) c.querySelectorAll(s).forEach((n) => n.remove());
-    // UP_150: Strip JSON Tree / code UI buttons ("Copy path", "Copy code") and prefer <pre><code> textContent
+    // Strip JSON Tree / code UI buttons ("Copy path", "Copy code") and prefer <pre><code> textContent
     c.querySelectorAll('button, [role="button"], .copy-button, .code-block-decoration').forEach((n) => n.remove());
     const preCodes = c.querySelectorAll('pre code');
     if (preCodes.length === 1) {{

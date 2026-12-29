@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.9.6] - 2026-12-29
+
+### Security & Hardening
+- **Closed `rm -rf` Root-Wipe, Traversal & Home-Dir Evasions (`core/policy_guard.py`, `scripts/hook_install.py`):**
+  - Tightened both `PolicyGuard` and standalone `HOOK_SCRIPT_BODY` identically to block repeated-slash roots (`rm -rf //`, `///`), path traversal (`rm -rf /tmp/../etc`, `/tmp/../../`, `/../etc`, `$HOME/..`, `~/..`), bare top-level roots (`/home`, `/var`, `/opt` including trailing `/` or `/*`), command-substitution wrappers (`$(rm -rf /)`, `` `rm -rf /` ``), home wipes (`$HOME`, `${HOME}`, `~`, `~/*`), and backslash-escaped roots (`\/`, `\\/`).
+  - Preserved safe subpath deletes (`rm -rf /tmp/my-build`, `rm -rf /var/tmp/cache`, `rm -rf /home/dev/project/dist`, `rm -rf ~/my-temp-build`).
+
+### Fixed & Improved
+- **Windows SQLite Handle Release, Accurate `actual_cost_usd` & Overlap Deduplication (`scripts/savings_report.py`):**
+  - Wrapped SQLite reads in `contextlib.closing(sqlite3.connect(..., uri=True))` with `?mode=ro` so Windows file handles are released immediately after `collect_project_savings()`, eliminating `[WinError 32]` during long-running MCP sessions.
+  - Read `StateDB`'s canonical `actual_cost_usd` column (with `cost_usd` fallback for legacy DBs) instead of ignoring recorded batch spend.
+  - Added path-resolved deduplication sets (`seen_dbs`, `seen_audit_logs`, `seen_trace_logs`) alongside `seen_bridge_logs` so overlapping scan roots `[repo, repo/.vieforge]` never double-count items, QA runs, or cache hits.
+- **Legacy Windows Console (`cp1252`) Safety & CLI Aliases (`scripts/savings_report.py`, `scripts/savings_receipt_30s.py`, `scripts/hook_install.py`, `scripts/install_skill.py`, `scripts/sbom_cli.py`):**
+  - Replaced Unicode em/en dashes with ASCII `-` in terminal reports/receipts, called `ensure_utf8_stdio()` on CLI entrypoints, resolved `.vieforge` parent directory names accurately, and added `--project` / `--custom-dir` / `--output` ergonomics.
+  - Split `--project` (installs into the IDE-specific skill directory such as `<project>/.claude/skills/three-tier-orchestrator`) from `--custom-dir` in `scripts/install_skill.py`, and fixed `--target all --project` to report real detected IDE target labels instead of `[all]`.
+- **Public Changelog Hygiene, i18n Completeness & MCP Registry Manifests (`CHANGELOG.md`, `core/cdp_bridge.py`, `extensions/tierforge-bridge/content_bridge.js`, `website/index.html`, `website/content/i18n_extra.json`, `server.json`, `glama.json`):**
+  - Removed internal tracking identifier references across public repo files, added `ja`/`de`/`ko` translations for Open-Core CTA and audit modal strings, aligned the audit request modal title with the active 48h `Proof-of-Control` pilot audit workflow (while Polar.sh handles Founding/Team checkout directly), and added `server.json` + `glama.json` registry manifests.
+
 ## [0.9.5] - 2026-12-28
 
 ### Multi-IDE First-Time User Experience, Hook Parity & Clean Packaging
@@ -69,7 +87,7 @@ All notable changes to this project will be documented in this file.
 - **Strict Hostname Matching for Browser Bridge (`core/cdp_bridge.py`, `extensions/tierforge-bridge/background.js`):** Replaced substring URL checks with strict parsed `hostname` matching (`urlparse` / `new URL`), blocking spoofed subdomains (`gemini.google.com.evil.example`), query redirects (`?next=https://gemini.google.com`), and login pages (`accounts.google.com/...?continue=...`).
 - **Expanded Secret Redaction (`core/_trimmers/rules.py`):** Added clean-room scrubbers for **PyPI tokens (`pypi-`)**, **Stripe keys (`sk_live_`/`rk_live_`)**, **URL credentials (`scheme://user:pass@host`)**, **PEM private key blocks**, and **quoted JSON secret fields (`"api_key"`, `"secret"`, `"token"`, `"password"`)**.
 - **Hardened Dangerous Shell Detection (`core/policy_guard.py`):** Blocked separated/reordered `rm -r -f /` & `rm -fr /`, PowerShell `-e`/`-ec`/`-en` shorthand flags, Windows `rd`/`rmdir /s /q` root wipes, and one-liner `shutil.rmtree('/')`.
-- **Gemini Web 2026 JSON Tree Extraction (`UP_150` — `extensions/tierforge-bridge/content_bridge.js`, `core/cdp_bridge.py`):** Stripped UI chrome buttons (`Copy path`, `Copy code`) and prioritized `<pre><code> textContent` when extracting structured code/JSON answers.
+- **Gemini Web 2026 JSON Tree Extraction (`extensions/tierforge-bridge/content_bridge.js`, `core/cdp_bridge.py`):** Stripped UI chrome buttons (`Copy path`, `Copy code`) and prioritized `<pre><code> textContent` when extracting structured code/JSON answers.
 
 ### Fixed & Improved
 - **Mobile Card Responsive Layout (`website/index.html`, `scripts/verify_ui_3viewports.py`):** Replaced flex-squishing `<td data-label>` rules with CSS Grid `minmax(0, 1fr)` + `.cell-val` wrappers across all 10 inline-code table cells (`#tiersTable` L1–L3 and `#hwTable`), backed by a zero-dependency 3-viewport UI integrity gate (`1440px`, `390px`, `360px`).

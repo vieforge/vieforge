@@ -30,6 +30,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from core import __version__
+from core.paths import ensure_utf8_stdio
 from core.telemetry import ActiveTelemetry, verify_telemetry_integrity
 from scripts.benchmark_token_savings import run_all_benchmarks
 from scripts.savings_report import collect_project_savings
@@ -115,7 +116,7 @@ def render_ascii_receipt(payload: dict[str, Any]) -> str:
 
     lines = [
         sep,
-        row(f"VIEFORGE v{payload['vieforge_version']} — 30-SECOND SAVINGS RECEIPT ($0 LOCAL RUN)"),
+        row(f"VIEFORGE v{payload['vieforge_version']} - 30-SECOND SAVINGS RECEIPT ($0 LOCAL RUN)"),
         row(f"Measured in {payload['elapsed_ms']:.1f} ms | 100% Python Stdlib | MIT"),
         sep,
         row(f"Cloud-Only Baseline : {b['without_tokens']:>9,} tokens  (${b['without_usd']:.4f} USD)"),
@@ -137,8 +138,9 @@ def render_ascii_receipt(payload: dict[str, Any]) -> str:
     local = payload.get("local_projects")
     if local:
         lt = local["totals"]
+        tier_label = str(local["usage_tier"]["name"]).replace("\u2014", "-").replace("\u2013", "-")
         lines.append(sep)
-        lines.append(row(f"Real Local Projects Scanned ({local['projects_scanned']}): {local['usage_tier']['name']}"))
+        lines.append(row(f"Real Local Projects Scanned ({local['projects_scanned']}): {tier_label}"))
         lines.append(
             row(
                 f"  Saved {lt['saved_tokens']:,} tok (-{lt['reduction_pct']:.1f}%) | "
@@ -279,11 +281,14 @@ def render_svg_receipt(payload: dict[str, Any]) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
+    ensure_utf8_stdio()
     parser = argparse.ArgumentParser(
         description="Generate a 30-second $0 VieForge Savings Receipt (ASCII, Markdown, JSON, or SVG)."
     )
     parser.add_argument(
         "--projects",
+        "--project",
+        dest="projects",
         nargs="*",
         default=None,
         help="Optional local project directories to include real checkpoint/QA telemetry.",

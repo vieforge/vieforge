@@ -13,16 +13,24 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from core import __version__
+from core.paths import ensure_utf8_stdio
 from core.sbom_exporter import generate_cyclonedx_sbom, write_cyclonedx_sbom
 
 
 def main(argv: list[str] | None = None) -> int:
+    ensure_utf8_stdio()
     parser = argparse.ArgumentParser(
         prog="vieforge sbom",
         description="Generate a zero-dependency CycloneDX 1.6 JSON SBOM with license compliance attestation.",
     )
     parser.add_argument("--project", default=".", help="Project root directory (default: current directory).")
-    parser.add_argument("--out", default="", help="Optional output file path (prints JSON to stdout if omitted).")
+    parser.add_argument(
+        "--out",
+        "--output",
+        dest="out",
+        default="",
+        help="Optional output file path (alias: --output; prints JSON to stdout if omitted).",
+    )
     parser.add_argument(
         "--include-installed",
         action="store_true",

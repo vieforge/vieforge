@@ -16,6 +16,7 @@ Usage:
 from __future__ import annotations
 
 import argparse
+import contextlib
 import html
 import json
 import sqlite3
@@ -28,7 +29,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-from core.paths import default_data_dir, resolve_asset
+from core.paths import default_data_dir, ensure_utf8_stdio, resolve_asset
 
 TIERS_CONFIG_PATH = resolve_asset("config/savings_tiers.json")
 
@@ -87,14 +88,21 @@ def _parse_record_ts(val: Any) -> float | None:
 
 def _scan_sqlite_db(db_path: Path, since_ts: float | None = None) -> dict[str, Any] | None:
     try:
-        with sqlite3.connect(db_path, timeout=3.0) as conn:
+        db_uri = f"{db_path.resolve().as_uri()}?mode=ro"
+        with contextlib.closing(sqlite3.connect(db_uri, uri=True, timeout=3.0)) as conn:
             tables = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type='table'").fetchall()}
             if "items" not in tables:
                 return None
             cols = {r[1] for r in conn.execute("PRAGMA table_info(items)").fetchall()}
-            has_cost = "cost_usd" in cols
+            has_actual_cost = "actual_cost_usd" in cols
+            has_legacy_cost = "cost_usd" in cols
             if since_ts is not None and "updated_at" in cols:
-                sel = "SELECT status, updated_at, cost_usd FROM items" if has_cost else "SELECT status, updated_at, 0.0 FROM items"
+                if has_actual_cost:
+                    sel = "SELECT status, updated_at, actual_cost_usd FROM items"
+                elif has_legacy_cost:
+                    sel = "SELECT status, updated_at, cost_usd FROM items"
+                else:
+                    sel = "SELECT status, updated_at, 0.0 FROM items"
                 done = 0
                 total = 0
                 cost = 0.0
@@ -110,7 +118,10 @@ def _scan_sqlite_db(db_path: Path, since_ts: float | None = None) -> dict[str, A
                 done = conn.execute("SELECT COUNT(*) FROM items WHERE status = 'done'").fetchone()[0]
                 total = conn.execute("SELECT COUNT(*) FROM items").fetchone()[0]
                 cost = 0.0
-                if has_cost:
+                if has_actual_cost:
+                    row = conn.execute("SELECT COALESCE(SUM(actual_cost_usd), 0.0) FROM items").fetchone()
+                    cost = float(row[0] or 0.0)
+                elif has_legacy_cost:
                     row = conn.execute("SELECT COALESCE(SUM(cost_usd), 0.0) FROM items").fetchone()
                     cost = float(row[0] or 0.0)
             return {"db": db_path.name, "done_items": int(done), "total_items": int(total), "actual_usd": round(cost, 6)}
@@ -134,6 +145,9 @@ def collect_project_savings(project_dirs: list[Path], since_ts: float | None = N
     bridge_services: dict[str, int] = {}
     total_actual_usd = 0.0
     scanned_dbs: list[str] = []
+    seen_dbs: set[Path] = set()
+    seen_audit_logs: set[Path] = set()
+    seen_trace_logs: set[Path] = set()
     seen_bridge_logs: set[Path] = set()
 
     def _scan_bridge_log(log_path: Path) -> tuple[int, int, int, dict[str, int]]:
@@ -164,14 +178,31 @@ def collect_project_savings(project_dirs: list[Path], since_ts: float | None = N
             svcs[svc] = svcs.get(svc, 0) + 1
         return jobs, toks, saved_toks, svcs
 
-    seen_dirs: set[Path] = set()
+    resolved_existing: list[Path] = []
+    seen_input: set[Path] = set()
     for raw_dir in project_dirs:
-        p = raw_dir.expanduser().resolve()
-        if p in seen_dirs or not p.exists():
+        rp = raw_dir.expanduser().resolve()
+        if rp.exists() and rp not in seen_input:
+            seen_input.add(rp)
+            resolved_existing.append(rp)
+    resolved_set = set(resolved_existing)
+
+    seen_dirs: set[Path] = set()
+    for p in resolved_existing:
+        if p in seen_dirs:
+            continue
+        if p.name in (".vieforge", "data") and p.parent in resolved_set:
             continue
         seen_dirs.add(p)
 
-        search_roots = [p / "data"] if (p / "data").is_dir() else [p]
+        project_name = (p.parent.name or p.name) if p.name == ".vieforge" else p.name
+        search_roots: list[Path] = []
+        if (p / "data").is_dir():
+            search_roots.append(p / "data")
+        if (p / ".vieforge").is_dir():
+            search_roots.append(p / ".vieforge")
+        if not search_roots:
+            search_roots = [p]
         p_done = 0
         p_qa = 0
         p_wrap_runs = 0
@@ -185,16 +216,22 @@ def collect_project_savings(project_dirs: list[Path], since_ts: float | None = N
 
         for root in search_roots:
             for db_file in sorted(root.glob("*.db")):
+                db_resolved = db_file.resolve()
+                if db_resolved in seen_dbs:
+                    continue
+                seen_dbs.add(db_resolved)
                 info = _scan_sqlite_db(db_file, since_ts=since_ts)
                 if info is not None:
                     p_dbs.append(info)
                     p_done += info["done_items"]
                     p_usd += info["actual_usd"]
-                    scanned_dbs.append(str(db_file))
+                    scanned_dbs.append(str(db_resolved))
 
             audit_log = root / "step_audit_log.jsonl"
-            if audit_log.is_file():
-                for ln in audit_log.read_text(encoding="utf-8", errors="replace").splitlines():
+            audit_resolved = audit_log.resolve()
+            if audit_log.is_file() and audit_resolved not in seen_audit_logs:
+                seen_audit_logs.add(audit_resolved)
+                for ln in audit_resolved.read_text(encoding="utf-8", errors="replace").splitlines():
                     if not ln.strip():
                         continue
                     try:
@@ -219,8 +256,10 @@ def collect_project_savings(project_dirs: list[Path], since_ts: float | None = N
                         p_qa += 1
 
             trace_log = root / "genai_traces.jsonl"
-            if trace_log.is_file():
-                for ln in trace_log.read_text(encoding="utf-8", errors="replace").splitlines():
+            trace_resolved = trace_log.resolve()
+            if trace_log.is_file() and trace_resolved not in seen_trace_logs:
+                seen_trace_logs.add(trace_resolved)
+                for ln in trace_resolved.read_text(encoding="utf-8", errors="replace").splitlines():
                     if not ln.strip():
                         continue
                     try:
@@ -254,7 +293,7 @@ def collect_project_savings(project_dirs: list[Path], since_ts: float | None = N
 
         per_project.append(
             {
-                "project": p.name,
+                "project": project_name,
                 "path": str(p),
                 "checkpoint_dbs": len(p_dbs),
                 "done_items": p_done,
@@ -366,14 +405,21 @@ def _ascii_bar(pct: float, width: int = 28) -> str:
     return "[" + ("#" * filled) + ("-" * (width - filled)) + f"] {clamped:5.1f}%"
 
 
+def _ascii_safe_dashes(text: str) -> str:
+    """Replace Unicode em/en dashes with ASCII '-' so legacy Windows consoles never mojibake."""
+    return text.replace("\u2014", "-").replace("\u2013", "-")
+
+
 def format_terminal_report(report: dict[str, Any]) -> str:
     t = report["totals"]
     tier = report["usage_tier"]
+    tier_name = _ascii_safe_dashes(str(tier["name"]))
+    tier_segment = _ascii_safe_dashes(str(tier.get("segment", "")))
     lines = [
         "=== VieForge Real-World Project Savings Report ===",
         f"Projects scanned : {report['projects_scanned']}",
-        f"Usage Tier       : {tier['name']}",
-        f"Segment          : {tier.get('segment', '')}",
+        f"Usage Tier       : {tier_name}",
+        f"Segment          : {tier_segment}",
         f"Tracked Work     : {t['checkpoint_done_items']} batch items | {t['tier0_qa_runs']} Tier-0 QA runs | {t.get('cli_wrap_runs', 0)} CLI wraps | {t['llm_cache_hits']} cache hits | {t['bridge_offload_jobs']} browser offloads",
         f"Savings Sources  : Local Code/AI = {t['local_saved_tokens']:,} tok | Browser Bridge (Gemini/Web) = {t['bridge_saved_tokens']:,} tok",
         f"Token Reduction  : {_ascii_bar(t['reduction_pct'])} ({t['multiplier']}x fewer)",
@@ -381,7 +427,7 @@ def format_terminal_report(report: dict[str, Any]) -> str:
         f"Estimated Spend  : ${t['cloud_only_usd']:.4f} -> ${t['vieforge_usd']:.4f} USD (saved ${t['saved_usd']:.4f} USD)",
     ]
     if tier.get("recommendation"):
-        lines.append(f"Recommendation   : {tier['recommendation']}")
+        lines.append(f"Recommendation   : {_ascii_safe_dashes(str(tier['recommendation']))}")
     audit = report.get("integrity_audit") or {}
     if audit:
         lines.append(
@@ -457,9 +503,12 @@ def render_html_report(report: dict[str, Any]) -> str:
 
 
 def main(argv: list[str] | None = None) -> int:
+    ensure_utf8_stdio()
     parser = argparse.ArgumentParser(description="Evaluate real local token & cost savings across your projects.")
     parser.add_argument(
         "--projects",
+        "--project",
+        dest="projects",
         nargs="*",
         default=None,
         help="One or more project directories to scan (default: current directory / VieForge data dir).",
@@ -472,7 +521,7 @@ def main(argv: list[str] | None = None) -> int:
         dirs = [Path(d) for d in args.projects]
     else:
         cwd = Path.cwd()
-        dirs = [cwd] if (cwd / "data").is_dir() else [default_data_dir()]
+        dirs = [cwd] if (cwd / "data").is_dir() or (cwd / ".vieforge").is_dir() else [default_data_dir()]
 
     report = collect_project_savings(dirs)
     if args.html is not None:

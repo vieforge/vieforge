@@ -8,7 +8,7 @@ Locks every real vulnerability discovered during the 2,004-scenario audit so non
   5. Subprocess sandbox escape & path traversal matrix — 200 cases
   6. Host & Origin loopback validators (octal/hex/decimal/IPv6-mapped/userinfo/CRLF/null) — 300 cases
   7. Live HTTP fuzz + Anti-Slowloris `Content-Length: 999999999` bounded 413 defense — 100 cases
-  8. Browser Bridge URL hostname matcher (blocks evil subdomains/query redirects) & UP_150 JSON Tree — 150 cases
+  8. Browser Bridge URL hostname matcher (blocks evil subdomains/query redirects) & JSON Tree — 150 cases
   9. StateDB SQLi/Unicode + CostTracker NaN/Inf/bool/corrupt + MCP tool poisoning — 350 cases
  10. Savings report per-job bridge math invariant & 3-viewport Mobile Responsive UI contract — 100 cases
 """
@@ -255,7 +255,7 @@ def test_adversarial_400_host_origin_and_anti_slowloris(tmp_path: Path) -> None:
         srv.stop()
 
 
-def test_adversarial_150_url_match_and_up150_json_tree() -> None:
+def test_adversarial_150_url_match_and_json_tree() -> None:
     url_cases = (
         ("https://gemini.google.com/app", "gemini", True),
         ("https://gemini.google.com.evil.example/app", "gemini", False),
@@ -279,11 +279,11 @@ def test_adversarial_150_url_match_and_up150_json_tree() -> None:
         ep = CDPEndpoint(port=9222, url="http://127.0.0.1:9222", tabs=[u])
         assert ep.has_service(svc) is expected
 
-    # Verify UP_150 JSON Tree `<pre><code>` textContent extraction in both CDP JS & MV3 content script
+    # Verify JSON Tree `<pre><code>` textContent extraction in both CDP JS & MV3 content script
     cdp_js = build_cdp_dom_eval_script("gemini", "Return JSON")
     assert "pre code" in cdp_js and "textContent" in cdp_js and ".copy-button" in cdp_js
     content_js = (Path(__file__).resolve().parent.parent / "extensions" / "tierforge-bridge" / "content_bridge.js").read_text(encoding="utf-8")
-    assert "pre code" in content_js and "textContent" in content_js and "UP_150" in content_js
+    assert "pre code" in content_js and "textContent" in content_js and ".copy-button" in content_js
 
 
 def test_adversarial_350_statedb_cost_and_mcp_poison(tmp_path: Path) -> None:

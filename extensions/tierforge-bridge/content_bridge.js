@@ -249,7 +249,7 @@ if (!window.__TIERFORGE_BRIDGE_LOADED__) {
             }
           }
         }
-        // UP_150: Gemini Web JSON Tree / code headers inject UI chrome ("Copy path", "Copy code")
+        // Gemini Web JSON Tree / code headers inject UI chrome ("Copy path", "Copy code")
         // into innerText; strip button chrome and read <pre><code> textContent cleanly when present.
         const uiChrome = clone.querySelectorAll('button, [role="button"], .copy-button, .code-block-decoration');
         for (const el of uiChrome) {

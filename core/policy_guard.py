@@ -163,7 +163,7 @@ DANGEROUS_COMMAND_REGEXES = (
         re.IGNORECASE,
     ),
     re.compile(
-        r"\brm\b(?=[^\n;|&]*(?:-[a-z]*r[a-z]*\b|--recursive\b))(?=[^\n;|&]*(?:-[a-z]*f[a-z]*\b|--force\b))[^\n;|&]*(?:\s+['\"]?/(?:(?:etc|usr|bin|sbin|boot|lib|lib64|sys|proc|dev|root)(?:['\"]|\s|$|/|[*;|&])|['\"]|\s|$|\*|[;|&])|\s+-[a-z]*[rf][a-z]*/(?:(?:etc|usr|bin|sbin|boot|lib|lib64|sys|proc|dev|root)(?:['\"]|\s|$|/|[*;|&])|['\"]|\s|$|\*|[;|&])|\s+--no-preserve-root\b)",
+        r"\brm\b(?=[^\n;|&)]*(?:-[a-z]*r[a-z]*\b|--recursive\b))(?=[^\n;|&)]*(?:-[a-z]*f[a-z]*\b|--force\b))[^\n;|&)]*(?:(?:\s+|(?:\s+-[a-z]*[rf][a-z]*))['\"`]?(?:\\*/+(?:(?:\.(?:/+(?:\*/*)?)?|\.\*/*|\*/*))?(?:['\"`]*(?:\s|$|[;|&)]))|\\*/+(?:etc|usr|bin|sbin|boot|lib|lib64|sys|proc|dev|root)(?:['\"`]*(?:\s|$|/|[;|&)*]))|\\*/+(?:home|var|opt)(?:/+(?:\*/*)?)?(?:['\"`]*(?:\s|$|[;|&)]))|(?:\\*/+|\$(?:home|\{home\})/|~[a-z0-9_.-]*/)(?:[^\s'\"`;|&)]*/)?\.\.(?:/|['\"`]*(?:\s|$|[;|&)*]))|(?:\$(?:home|\{home\})|~[a-z0-9_.-]*)(?:/+(?:\*/*)?)?(?:['\"`]*(?:\s|$|[;|&)])))|\s+['\"](?:\\*/+|\$(?:home|\{home\})/|~[a-z0-9_.-]*/)(?:[^'\"`;|&)\n]*/)?\.\.(?:/|['\"`]*(?:\s|$|[;|&)*]))|\s+--no-preserve-root\b)",
         re.IGNORECASE,
     ),
     re.compile(
