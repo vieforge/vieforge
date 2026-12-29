@@ -11,6 +11,7 @@ deployments:
 from __future__ import annotations
 
 import json
+import posixpath
 import re
 from dataclasses import dataclass
 from datetime import datetime, timezone
@@ -133,6 +134,17 @@ _ENV_VALUE_FLAGS = frozenset({"-u", "-C", "--chdir"})
 _CMD_CHAIN_SPLIT_RE = re.compile(r"(?:;|&&|\|\||\n)")
 _SINGLE_PIPE_SPLIT_RE = re.compile(r"(?<!\|)\|(?!\|)")
 
+_RM_PROTECTED_TREES = frozenset(
+    {"/etc", "/usr", "/bin", "/sbin", "/boot", "/lib", "/lib64", "/sys", "/proc", "/dev", "/root"}
+)
+_RM_PROTECTED_EXACT = frozenset({"/", "/home", "/var", "/opt", "/__vf_home__"})
+_RM_CMD_WRAPPERS = frozenset({"sudo", "env", "command", "busybox", "xargs", "nohup", "nice", "time"})
+_RM_SHELL_EVAL_CMDS = frozenset({"sh", "bash", "zsh", "dash", "ksh", "ash"})
+_RM_SEGMENT_SPLIT_RE = re.compile(r"(?:&&|\|\||[;\n|`]|\$\(|[()])")
+_RM_HOME_PREFIX_RE = re.compile(r"^(?:\$\{home\}|\$home|~[a-z0-9_.-]*)(?=/|$)", re.IGNORECASE)
+_RM_DRIVE_ROOT_RE = re.compile(r"^[a-z]:/?$", re.IGNORECASE)
+_RM_MULTI_SLASH_RE = re.compile(r"/+")
+
 DANGEROUS_COMMAND_REGEXES = (
     re.compile(
         r"\b(?:curl|wget)\b[^\n;]*\|\s*(?:[^\n;|]*\|\s*)*(?:(?:/[^\s|]+/)?(?:sudo|env)\s+(?:-[a-z0-9]+\s+(?:[^\s|]+\s+)?)*)?['\"]?(?:[a-z]:[/\\][^\s'\"]*|/[^\s|'\"]+/)?(?:sh|bash|zsh|dash|ksh|cmd|pwsh|powershell|python(?:\d+(?:\.\d+)?)?|perl|ruby|node)(?:\.exe)?\b",
@@ -163,19 +175,15 @@ DANGEROUS_COMMAND_REGEXES = (
         re.IGNORECASE,
     ),
     re.compile(
-        r"\brm\b(?=[^\n;|&)]*(?:-[a-z]*r[a-z]*\b|--recursive\b))(?=[^\n;|&)]*(?:-[a-z]*f[a-z]*\b|--force\b))[^\n;|&)]*(?:(?:\s+|(?:\s+-[a-z]*[rf][a-z]*))['\"`]?(?:\\*/+(?:(?:\.(?:/+(?:\*/*)?)?|\.\*/*|\*/*))?(?:['\"`]*(?:\s|$|[;|&)]))|\\*/+(?:etc|usr|bin|sbin|boot|lib|lib64|sys|proc|dev|root)(?:['\"`]*(?:\s|$|/|[;|&)*]))|\\*/+(?:home|var|opt)(?:/+(?:\*/*)?)?(?:['\"`]*(?:\s|$|[;|&)]))|(?:\\*/+|\$(?:home|\{home\})/|~[a-z0-9_.-]*/)(?:[^\s'\"`;|&)]*/)?\.\.(?:/|['\"`]*(?:\s|$|[;|&)*]))|(?:\$(?:home|\{home\})|~[a-z0-9_.-]*)(?:/+(?:\*/*)?)?(?:['\"`]*(?:\s|$|[;|&)])))|\s+['\"](?:\\*/+|\$(?:home|\{home\})/|~[a-z0-9_.-]*/)(?:[^'\"`;|&)\n]*/)?\.\.(?:/|['\"`]*(?:\s|$|[;|&)*]))|\s+--no-preserve-root\b)",
+        r"\b(?:rd|rmdir)\b[^\n]*(?:/s\b[^\n]*/q\b|/q\b[^\n]*/s\b)[^\n]*(?:['\"]?[a-z]:[/\\]+(?:['\"]|\s|$|\*)|\\(?:\s|$))",
         re.IGNORECASE,
     ),
     re.compile(
-        r"\b(?:rd|rmdir)\b[^\n]*(?:/s\b[^\n]*/q\b|/q\b[^\n]*/s\b)[^\n]*(?:['\"]?[a-z]:[/\\](?:['\"]|\s|$|\*)|\\(?:\s|$))",
+        r"\b(?:remove-item|ri|del|erase)\b(?=[^\n]*-(?:recurse|r)\b)(?=[^\n]*-(?:force|fo)\b)[^\n]*\s+['\"]?(?:[a-z]:[/\\]+|/+)(?:['\"]|\s|$|\*)",
         re.IGNORECASE,
     ),
     re.compile(
-        r"\b(?:remove-item|ri|del|erase)\b(?=[^\n]*-(?:recurse|r)\b)(?=[^\n]*-(?:force|fo)\b)[^\n]*\s+['\"]?(?:[a-z]:[/\\]|/)(?:['\"]|\s|$|\*)",
-        re.IGNORECASE,
-    ),
-    re.compile(
-        r"\bshutil\.rmtree\s*\(\s*['\"](?:/|[a-z]:[/\\]{1,2})['\"]",
+        r"\bshutil\.rmtree\s*\(\s*['\"](?:/+(?:(?:etc|usr|bin|sbin|boot|lib|lib64|sys|proc|dev|root)(?:/[^'\"]*)?|(?:home|var|opt)/?)?|[a-z]:[/\\]+)['\"]",
         re.IGNORECASE,
     ),
 )
@@ -261,6 +269,149 @@ def _is_piped_remote_exec(command: str) -> bool:
     return False
 
 
+def _shell_tokens_linear(segment: str) -> list[str]:
+    tokens: list[str] = []
+    buf: list[str] = []
+    in_quote: str | None = None
+    i = 0
+    n = len(segment)
+    while i < n:
+        ch = segment[i]
+        if ch == "\\" and in_quote != "'" and i + 1 < n:
+            nxt = segment[i + 1]
+            if nxt in (" ", "\t", "/", "\\", '"', "'"):
+                buf.append(nxt)
+                i += 2
+                continue
+        if in_quote is not None:
+            if ch == in_quote:
+                in_quote = None
+            else:
+                buf.append(ch)
+            i += 1
+            continue
+        if ch in ('"', "'"):
+            in_quote = ch
+            i += 1
+            continue
+        if ch.isspace():
+            if buf:
+                tokens.append("".join(buf))
+                buf.clear()
+            i += 1
+            continue
+        buf.append(ch)
+        i += 1
+    if buf:
+        tokens.append("".join(buf))
+    return tokens
+
+
+def _is_dangerous_rm_target(raw_target: str) -> bool:
+    t = raw_target.strip().replace("\\", "/")
+    if not t:
+        return False
+    t = _RM_HOME_PREFIX_RE.sub("/__vf_home__", t)
+    t_low = _RM_MULTI_SLASH_RE.sub("/", t.lower())
+    raw_parts = [p for p in t_low.split("/") if p]
+    if ".." in raw_parts:
+        return True
+    trimmed_parts = list(raw_parts)
+    while trimmed_parts and trimmed_parts[-1] in (".", "*", "**", ".*"):
+        trimmed_parts.pop()
+    if _RM_DRIVE_ROOT_RE.match("/".join(trimmed_parts)):
+        return True
+    if not t_low.startswith("/"):
+        return False
+    norm_parts = [p for p in posixpath.normpath("/" + "/".join(trimmed_parts)).split("/") if p]
+    while norm_parts and norm_parts[-1] in (".", "*", "**", ".*"):
+        norm_parts.pop()
+    norm = "/" + "/".join(norm_parts)
+    if norm in _RM_PROTECTED_EXACT:
+        return True
+    return any(norm == p or norm.startswith(p + "/") for p in _RM_PROTECTED_TREES)
+
+
+def _is_destructive_rm(command: str, _depth: int = 0) -> bool:
+    if _depth > 2 or "rm" not in command.lower():
+        return False
+    for seg in _RM_SEGMENT_SPLIT_RE.split(command):
+        if "rm" not in seg.lower():
+            continue
+        tokens = _shell_tokens_linear(seg)
+        idx = 0
+        while idx < len(tokens):
+            base = _exe_basename(tokens[idx])
+            if base in _RM_CMD_WRAPPERS:
+                idx += 1
+                while idx < len(tokens) and (
+                    tokens[idx].startswith("-")
+                    or (base == "env" and "=" in tokens[idx] and not tokens[idx].startswith(("/", "\\")))
+                ):
+                    tok = tokens[idx]
+                    idx += 1
+                    if idx < len(tokens) and (
+                        (base == "sudo" and tok in _SUDO_VALUE_FLAGS)
+                        or (base == "xargs" and tok in _XARGS_VALUE_FLAGS)
+                        or (base == "env" and tok in _ENV_VALUE_FLAGS)
+                    ):
+                        idx += 1
+                continue
+            if base == "eval":
+                if _is_destructive_rm(" ".join(tokens[idx + 1 :]), _depth + 1):
+                    return True
+                break
+            if base in _RM_SHELL_EVAL_CMDS:
+                j = idx + 1
+                while j < len(tokens):
+                    if tokens[j] in ("-c", "-lc", "-ic") and j + 1 < len(tokens):
+                        if _is_destructive_rm(tokens[j + 1], _depth + 1):
+                            return True
+                        break
+                    j += 1
+                break
+            if base == "rm":
+                has_r = False
+                has_f = False
+                after_dd = False
+                targets: list[str] = []
+                for tok in tokens[idx + 1 :]:
+                    low = tok.lower()
+                    if not after_dd and tok == "--":
+                        after_dd = True
+                        continue
+                    if not after_dd and low == "--no-preserve-root":
+                        return True
+                    if not after_dd and low == "--recursive":
+                        has_r = True
+                        continue
+                    if not after_dd and low == "--force":
+                        has_f = True
+                        continue
+                    if not after_dd and tok.startswith("-") and not tok.startswith("--") and len(tok) > 1:
+                        slash_pos = tok.find("/")
+                        if slash_pos > 1 and tok[1:slash_pos].isalpha():
+                            flags = low[1:slash_pos]
+                            if "r" in flags:
+                                has_r = True
+                            if "f" in flags:
+                                has_f = True
+                            targets.append(tok[slash_pos:])
+                            continue
+                        if tok[1:].isalpha():
+                            flags = low[1:]
+                            if "r" in flags:
+                                has_r = True
+                            if "f" in flags:
+                                has_f = True
+                            continue
+                    targets.append(tok)
+                if has_r and has_f and any(_is_dangerous_rm_target(tgt) for tgt in targets):
+                    return True
+            break
+    return False
+
+
 def _is_dangerous_command(command: str) -> bool:
     """Normalize whitespace per line and check literal destructive tokens, multi-stage pipes, and shell-injection patterns."""
     lines = [" ".join(ln.lower().split()) for ln in command.splitlines()]
@@ -270,6 +421,8 @@ def _is_dangerous_command(command: str) -> bool:
     if any(tok in normalized for tok in DANGEROUS_COMMAND_TOKENS):
         return True
     if _is_piped_remote_exec(command):
+        return True
+    if _is_destructive_rm(command):
         return True
     return any(rx.search(normalized) is not None for rx in DANGEROUS_COMMAND_REGEXES)
 

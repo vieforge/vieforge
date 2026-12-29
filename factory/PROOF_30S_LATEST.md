@@ -1,7 +1,7 @@
 # 30-Second Release Verification Proof — VieForge (`vieforge`)
 
 - **Gate Verdict:** **PASS (`100.0/100`)**
-- **Release Cycle:** `vieforge 0.9.6` (Security Audit Remediation & Windows UX Polish: Closed `rm -rf //`, `/*/`, `/./*`, Traversal, Bare `/home`/`/var`/`/opt`, `$HOME`/`~/*`/`~root`, `\/`, and `$(rm -rf /)` Across `PolicyGuard` & Isolated `python -I -S` Hooks; Immediate SQLite Handle Release + `actual_cost_usd` Accounting + Overlap Deduplication in `savings_report.py`; IDE-Scoped `--project` & Target Labels in `install_skill.py`; `cp1252` Dash Safety; Public Changelog Hygiene; `ja`/`de`/`ko` Open-Core/Audit Modal Localization; `server.json` & `glama.json` Manifests)
+- **Release Cycle:** `vieforge 0.9.6` (Security Audit Remediation & Windows UX Polish: Linear-Time `O(n)` `posixpath.normpath` `rm` Guard Closing `/**`, `/./etc`, `/./`, `/.`, `/.*`, `/home/.`, `~/.`, `$HOME/.`, `""/`, `..`, Escaped-Space Traversal & Hardened `shutil.rmtree`/`rd` Across `PolicyGuard` & Isolated `python -I -S` Hooks; Immediate SQLite Handle Release + `actual_cost_usd` Accounting + Overlap Deduplication in `savings_report.py`; IDE-Scoped `--project` & Target Labels in `install_skill.py`; `cp1252` Dash Safety; Public Changelog Hygiene; `ja`/`de`/`ko` Open-Core/Audit Modal Localization; `server.json` & `glama.json` Manifests)
 - **Verification Date (UTC):** `2026-12-29`
 - **License & Core Purity:** **100% MIT Clean-Room**, **100% Python stdlib** in `core/` (`dependencies = []`, `0` third-party runtime packages)
 
@@ -12,8 +12,8 @@
 | 1. Lint & Security (`ruff check --no-cache .`) | **PASS** | `0` lint issues, `0` Bandit (`S`) security findings |
 | 2. Static Typing (`mypy core/`) | **PASS** | `0` errors across `45` `core/` source files *(note: global Playwright stub overload warning only on untouched `scripts/verify_ui_3viewports.py:105` when running `mypy scripts/` outside isolated env)* |
 | 3. Clean-Room MIT License Audit (`python -m core.license_audit`) | **PASS** | `81/81` files clean, `0` disallowed license markers |
-| 4. Unit & Property Test Suite (`pytest --cov=core --cov-fail-under=80`) | **PASS** | `235/235` tests green (incl. full `rm -rf` evasion matrix + byte-for-byte `PolicyGuard`/`HOOK_SCRIPT_BODY` parity, Windows immediate `.db` unlink & `actual_cost_usd`, overlap path deduplication, `--project` IDE subdir & `--target all` labels, and `server.json`/`glama.json` manifests), `core/` line coverage `88.01%` (`>= 80%`) |
-| 5. Cross-OS & Clean Wheel/sdist E2E (`scripts/verify_cross_os.py` + `uv build`) | **PASS** | Clean wheel `vieforge-0.9.6-py3-none-any.whl` (`345,815` bytes, `110` entries) & clean sdist `vieforge-0.9.6.tar.gz` (`2,141,025` bytes, `214` entries, `0` cache/secret artifacts), multi-process OS lock (`30/30` `msvcrt`), interrupt-resume E2E (`130 -> 0`) |
+| 4. Unit & Property Test Suite (`pytest --cov=core --cov-fail-under=80`) | **PASS** | `235/235` tests green (incl. linear-time `O(n)` `rm` guard parity + 6,000-slash `4.2 ms` latency + full Round 2 evasion matrix + `shutil.rmtree`/`rd` hardening, Windows immediate `.db` unlink & `actual_cost_usd`, overlap path deduplication, `--project` IDE subdir & `--target all` labels, and `server.json`/`glama.json` manifests), `core/` line coverage `88.03%` (`>= 80%`) |
+| 5. Cross-OS & Clean Wheel/sdist E2E (`scripts/verify_cross_os.py` + `uv build`) | **PASS** | Clean wheel `vieforge-0.9.6-py3-none-any.whl` (`348,368` bytes, `110` entries) & clean sdist `vieforge-0.9.6.tar.gz` (`2,004,869` bytes, `213` entries, `0` cache/secret artifacts), multi-process OS lock (`30/30` `msvcrt`), interrupt-resume E2E (`130 -> 0`) |
 | 6. Zero-Illusion AST Test Hygiene (`scripts/pre_push_check.py`) | **PASS** | `0` assertionless tests, `0` `time.sleep()`, `0` silent `except: pass`, `0` `xfail`, explicit `timeout=` on `subprocess.run()` |
 | 7. Step Auditor (`scripts/audit_step.py --step auto_qa_gate`) | **PASS** | `100.0/100` (`5/5` core contracts), `235/235` tests green (`statedb_1000_ms=32.48`, `trimmer_10k_lines_ms=16.27`, elapsed `< 12s`) |
 
@@ -31,7 +31,7 @@
 - **Factory Contract Pack:** `factory/SPEC_1_PAGE.md`, `factory/feature_list.json` (schema v2.0, `5/7` slices passing, `2` pending, `7/7` verified `evidence_path` files exist), `factory/check.md` (`pass`).
 
 ## One-Way Door Boundary Checklist
-- [ ] Public `git push` for `v0.9.6` awaiting Round 2 independent QA (`CERTIFIED`) & maintainer approval
+- [ ] Public `git push` for `v0.9.6` security hardening commit awaiting Round 3 independent QA (`CERTIFIED`) & maintainer approval
 - [ ] Package publication for `v0.9.6` to PyPI awaiting maintainer approval (manual `Publish release` click on GitHub Release)
 - [ ] Polar.sh delivery benefits (`License Key` + private `.whl`) awaiting maintainer One-Way Door approval
 - [x] Local verification passed 6/6 (`scripts/pre_push_check.py`) + `auto_qa_gate` (`100.0/100`) — zero OS mutation

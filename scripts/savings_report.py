@@ -144,7 +144,6 @@ def collect_project_savings(project_dirs: list[Path], since_ts: float | None = N
     total_bridge_saved_tokens = 0
     bridge_services: dict[str, int] = {}
     total_actual_usd = 0.0
-    scanned_dbs: list[str] = []
     seen_dbs: set[Path] = set()
     seen_audit_logs: set[Path] = set()
     seen_trace_logs: set[Path] = set()
@@ -225,7 +224,6 @@ def collect_project_savings(project_dirs: list[Path], since_ts: float | None = N
                     p_dbs.append(info)
                     p_done += info["done_items"]
                     p_usd += info["actual_usd"]
-                    scanned_dbs.append(str(db_resolved))
 
             audit_log = root / "step_audit_log.jsonl"
             audit_resolved = audit_log.resolve()

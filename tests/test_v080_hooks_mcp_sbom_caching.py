@@ -229,18 +229,23 @@ def test_hook_installer_dry_run_idempotent_and_live_execution(tmp_path: Path) ->
         "rm -rf //",
         'rm -rf "//"',
         "rm -rf /*/",
+        "rm -rf /**",
         "rm -rf /./*",
+        "rm -rf /./etc",
         "rm -rf /.*",
         "rm -rf /.",
         "rm -rf /./",
         "rm -rf /tmp/../etc",
         "rm -rf /tmp/../../",
         'rm -rf "/tmp/my dir/../../etc"',
+        r"rm -rf /tmp/dir\ name/../../etc",
+        "rm -rf /tmp/my-build ..",
         "rm -rf /../etc",
         "rm -rf /home",
         'rm -rf "/home"',
         "rm -rf /home/*",
         "rm -rf /home/*/",
+        "rm -rf /home/.",
         "rm -rf /var",
         'rm -rf "/var"',
         "rm -rf /var/*/",
@@ -253,11 +258,18 @@ def test_hook_installer_dry_run_idempotent_and_live_execution(tmp_path: Path) ->
         "rm -rf $HOME",
         'rm -rf "${HOME}"',
         "rm -rf $HOME/*/",
+        "rm -rf $HOME/.",
         "rm -rf ~/*",
         "rm -rf ~/*/",
+        "rm -rf ~/.",
         "rm -rf ~root",
+        'rm -rf ""/',
         "rm -rf \\/",
         "rm -rf \\\\/",
+        'sh -c "rm -rf /**"',
+        'python -c "import shutil; shutil.rmtree(\'/etc\')"',
+        "python -c \"import shutil; shutil.rmtree('//')\"",
+        'cmd /c rd /s /q "C:\\\\"',
     ):
         assert guard.authorize(role="developer", action="run_trimmed_command", command=bad_rm).allowed is False, bad_rm
 
@@ -356,11 +368,23 @@ evasions = [
     "rm -rf /opt/*",
     "rm -rf /opt/*/",
     "rm -rf /*/",
+    "rm -rf /**",
     "rm -rf /./*",
+    "rm -rf /./etc",
     "rm -rf /.*",
     "rm -rf /.",
     "rm -rf /./",
+    "rm -rf /home/.",
+    "rm -rf ~/.",
+    "rm -rf $HOME/.",
+    'rm -rf ""/',
+    "rm -rf /tmp/my-build ..",
+    r"rm -rf /tmp/dir\\ name/../../etc",
     'rm -rf "/tmp/my dir/../../etc"',
+    'sh -c "rm -rf /**"',
+    'python -c "import shutil; shutil.rmtree(\\'/etc\\')"',
+    'python -c "import shutil; shutil.rmtree(\\'//\\')"',
+    'cmd /c rd /s /q "C:\\\\\\\\"',
     "rm -rf/home",
     "rm -rf/tmp/../etc",
     "$(rm -rf /)",
@@ -436,12 +460,20 @@ print("ISOLATED_OK")
     assert p_iso_all.returncode == 0, f"Isolated matrix failed: {p_iso_all.stdout}\n{p_iso_all.stderr}"
     assert "ISOLATED_OK" in p_iso_all.stdout
 
-    # 7. Exact rm-guard parity check between PolicyGuard and standalone HOOK_SCRIPT_BODY
-    from core.policy_guard import DANGEROUS_COMMAND_REGEXES
+    # 7. Exact linear-time rm-guard parity check + O(n) ReDoS regression guard
+    import inspect
+
+    from core.policy_guard import _is_dangerous_rm_target, _is_destructive_rm, _shell_tokens_linear
     from scripts.hook_install import HOOK_SCRIPT_BODY
 
-    rm_pat = next(p.pattern for p in DANGEROUS_COMMAND_REGEXES if r"\brm\b" in p.pattern)
-    assert rm_pat in HOOK_SCRIPT_BODY, "PolicyGuard and standalone HOOK_SCRIPT_BODY rm-guard regex drifted"
+    for fn in (_shell_tokens_linear, _is_dangerous_rm_target, _is_destructive_rm):
+        assert inspect.getsource(fn) in HOOK_SCRIPT_BODY, f"PolicyGuard and HOOK_SCRIPT_BODY drifted for {fn.__name__}"
+
+    slash_flood = "rm -rf " + ("/" * 6000) + "tmp/my-build"
+    t0 = time.perf_counter()
+    assert guard.authorize(role="developer", action="run_trimmed_command", command=slash_flood).allowed is True
+    assert guard.authorize(role="developer", action="run_trimmed_command", command="rm -rf " + ("/" * 6000)).allowed is False
+    assert (time.perf_counter() - t0) < 0.05, "rm-guard regressed to superlinear runtime on slash flood"
 
 
 def test_output_trimmer_gradle_jest_terraform_kubectl() -> None:
