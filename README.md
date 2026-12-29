@@ -15,6 +15,8 @@
 [![Crafted in Vietnam](https://img.shields.io/badge/Crafted%20in-Vietnam%20%F0%9F%87%BB%F0%9F%87%B3-da251d.svg)](README.vi.md)
 [![Website: vieforge.dev](https://img.shields.io/badge/Website-vieforge.dev-2563eb.svg)](https://vieforge.dev)
 [![Glama MCP Server](https://glama.ai/mcp/servers/vieforge/vieforge/badges/score.svg)](https://glama.ai/mcp/servers/vieforge/vieforge)
+[![Indexed on TensorBlock MCP Index](https://mcp-index.tensorblock.co/v1/servers/github-vieforge-vieforge-77475acb/badge.svg)](https://www.tensorblock.co/mcp/servers/github-vieforge-vieforge-77475acb)
+
 
 <p align="center">
   <a href="https://vieforge.dev">
