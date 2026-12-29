@@ -59,7 +59,7 @@ def generate_cyclonedx_sbom(
     project_root: Path,
     *,
     include_installed_packages: bool = False,
-    tool_version: str = "0.9.6",
+    tool_version: str = "0.9.7",
 ) -> dict[str, Any]:
     """Generate a minimal, spec-compliant CycloneDX 1.6 JSON SBOM with license-audit attestation."""
     root = project_root.expanduser().resolve()
@@ -140,7 +140,7 @@ def write_cyclonedx_sbom(
     output_path: Path,
     *,
     include_installed_packages: bool = False,
-    tool_version: str = "0.9.6",
+    tool_version: str = "0.9.7",
 ) -> dict[str, Any]:
     """Generate and atomically write a CycloneDX 1.6 SBOM JSON file."""
     sbom = generate_cyclonedx_sbom(

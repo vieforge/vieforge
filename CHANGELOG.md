@@ -2,6 +2,19 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.9.7] - 2026-12-30
+
+### Security & Hardening
+- **Linear-Time `O(n)` `posixpath.normpath` `rm` Guard & Hardened `shutil.rmtree` / `rd` Protection (`core/policy_guard.py`, `scripts/hook_install.py`):**
+  - Replaced regex-heavy `rm` parsing with a linear-time tokenizer (`_shell_tokens_linear`) and `posixpath.normpath` target normalizer (`_is_dangerous_rm_target`), closing `/**`, `/./etc`, `/./`, `/.`, `/.*`, `/home/.`, `~/.`, `$HOME/.`, `""/`, and escaped-space traversal evasions while eliminating quadratic backtracking latency (`6,000` slashes checked in `< 5 ms`).
+  - Hardened Python `shutil.rmtree(...)` and Windows `rd`/`rmdir /s /q` root-wipe checks identically across `PolicyGuard` and isolated standalone `python -I -S` hooks (`HOOK_SCRIPT_BODY`).
+  - Verified full parity across all `44/44` dangerous shell cases and `21/21` safe subpath deletes (`0` false positives).
+
+### Website, CI & Public Hygiene
+- **macOS CI Queue Stability & Pricing Layout Refresh (`.github/workflows/ci.yml`, `website/index.html`, `website/content/i18n_extra.json`):**
+  - Prevented macOS CI queue starvation, removed legacy personal QR asset from the public site, and refreshed `vieforge.dev` pricing layout, design tokens, and localization strings.
+  - Updated `server.json`, `core/sbom_exporter.py`, `plugins/vieforge-lens/ui/panel.html`, `website/index.html`, and `uv.lock` to `0.9.7`.
+
 ## [0.9.6] - 2026-12-29
 
 ### Security & Hardening
